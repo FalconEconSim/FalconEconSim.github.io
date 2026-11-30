@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-EC224 RAG ingest: run once locally.
+EC224 RAG ingest (v2, Nov 2026).
 
-Crawls https://falconeconsim.github.io, extracts meaningful page text (skipping
-nav/footer/script/etc.), chunks it (~500 words, 50-word overlap), embeds each
-chunk with Google text-embedding-004, and upserts the vectors + {text,url,title}
-metadata into the Pinecone index `ec224`.
+Builds the course AI's search index from two sources:
+  1. the student pages of the site (home, week hubs, figures, slides, videos, practice);
+     only those, matched by INCLUDE below, so dev pages, audits and references stay out;
+  2. Naveen's student textbook, assets/textbooks/weekN-textbook.pdf, chunked so every
+     passage remembers its PDF page (the course AI links straight to it).
 
-Secrets are read from the environment (or a local .env file), never hardcode them:
-    GEMINI_API_KEY, PINECONE_API_KEY
+Embeddings come from Pinecone's hosted model (llama-text-embed-v2, 1024-dim), so the
+course AI has no Gemini embedding quota to run out of. Chunks whose text has not changed
+since the last run are not embedded again (a hash is stored with each vector), and
+vectors whose page or chapter no longer exists are deleted, so the index always matches
+the repo exactly.
+
+Secrets (environment or a local .env file): PINECONE_API_KEY
 
 Usage:
-    pip install -r requirements.txt
-    # put your keys in .env (see .env.example), then:
-    python ingest.py
+    python rag-chatbot/ingest.py --local .        # from the site repo root (what CI runs)
+    python rag-chatbot/ingest.py --local . --dry  # list what would be indexed, no API calls
 """
 
 import os
@@ -22,6 +27,7 @@ import sys
 import time
 import json
 import hashlib
+import unicodedata
 from collections import deque
 from urllib.parse import urljoin, urldefrag, urlparse
 
@@ -31,29 +37,29 @@ from bs4 import BeautifulSoup
 # ─────────────────────────── config ───────────────────────────
 BASE_URL       = "https://falconeconsim.github.io/"
 ALLOWED_HOST   = "falconeconsim.github.io"
-PINECONE_HOST  = "https://ec224-rfj22rt.svc.aped-4627-b74a.pinecone.io"
-PINECONE_INDEX = "ec224"          # informational; data-plane calls use the host
-NAMESPACE      = ""               # "" = default namespace
-EMBED_MODEL    = "gemini-embedding-001"   # 768-dim output (see EMBED_DIM); matches the index
-EMBED_DIM      = 768
+PINECONE_INDEX = "ec224-v2"       # the old Gemini-embedded index "ec224" is left untouched (rollback)
+NAMESPACE      = "__default__"
+EMBED_MODEL    = "llama-text-embed-v2"
+EMBED_DIM      = 1024
+PC_API         = "https://api.pinecone.io"
+PC_VERSION     = "2025-04"
 
-CHUNK_WORDS    = 500
-CHUNK_OVERLAP  = 50
-MAX_PAGES      = 200              # safety cap
-REQUEST_PAUSE  = 0.3             # politeness between page fetches (seconds)
-UPSERT_BATCH   = 100
+CHUNK_WORDS    = 400
+CHUNK_OVERLAP  = 60
+MAX_PAGES      = 200
+REQUEST_PAUSE  = 0.3
+EMBED_BATCH    = 48
+UPSERT_BATCH   = 96
+TEXTBOOK_DIR   = "assets/textbooks"
 
-# Pages whose path matches any of these are skipped (dev / experimental / non-content).
-EXCLUDE_PATTERNS = [
-    "dev.html", "-dev.html", "testing.html", "notebooklm-dev.html",
-]
-# Only follow links ending in these (plus directory URLs). External links are ignored.
+# Only these site pages are indexed (path relative to the site root).
+INCLUDE = re.compile(r"^(index\.html|week\d+(-(viz|slides|videos|practice))?\.html)$")
 HTML_SUFFIXES = (".html", "/")
 
-GEMINI_API_KEY   = None  # filled from env in main()
 PINECONE_API_KEY = None
+PINECONE_HOST    = None
 
-HEADERS_HTML = {"User-Agent": "ec224-rag-ingest/1.0 (+course site indexer)"}
+HEADERS_HTML = {"User-Agent": "ec224-rag-ingest/2.0 (+course site indexer)"}
 
 
 # ─────────────────────── tiny .env loader (no dep) ───────────────────────
@@ -77,20 +83,13 @@ def normalize(url):
     return url
 
 
+
 def is_crawlable(url):
     p = urlparse(url)
-    if p.scheme not in ("http", "https"):
+    if p.scheme not in ("http", "https") or p.netloc != ALLOWED_HOST:
         return False
-    if p.netloc != ALLOWED_HOST:
-        return False
-    path = p.path.lower()
-    if any(pat in path for pat in EXCLUDE_PATTERNS):
-        return False
-    # follow .html pages and directory roots only (skip .png/.pdf/.mp4/.css/.js …)
-    if path.endswith("/") or path == "":
-        return True
-    return path.endswith(".html")
-
+    path = p.path.lstrip("/")
+    return path == "" or bool(INCLUDE.match(path))
 
 def fetch(url):
     try:
@@ -218,73 +217,156 @@ def chunk_words(text, size=CHUNK_WORDS, overlap=CHUNK_OVERLAP):
     return chunks
 
 
+def chunk_hash(*parts):
+    return hashlib.sha1("\x1f".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:16]
+
+
 def build_chunks(pages):
     out = []
     for pg in pages:
         for idx, ch in enumerate(chunk_words(pg["text"])):
             slug = re.sub(r"[^a-z0-9]+", "-", pg["url"].lower()).strip("-")
             vid = f"{slug}-{idx}"
-            if len(vid) > 100:               # Pinecone id length safety
+            if len(vid) > 100:
                 vid = hashlib.md5(pg["url"].encode()).hexdigest() + f"-{idx}"
-            out.append({
-                "id": vid,
-                "text": ch,
-                "url": pg["url"],
-                "title": pg["title"],
-                "chunk": idx,
-            })
-    print(f"[chunk] {len(out)} chunks from {len(pages)} pages\n")
+            out.append({"id": vid, "text": ch, "meta": {
+                "text": ch, "url": pg["url"], "title": pg["title"], "chunk": idx, "source_type": "page"}})
     return out
 
 
-# ─────────────────────────── embedding ───────────────────────────
-def embed(text, task_type="RETRIEVAL_DOCUMENT", title=None, retries=4):
-    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{EMBED_MODEL}:embedContent?key={GEMINI_API_KEY}")
-    body = {
-        "model": f"models/{EMBED_MODEL}",
-        "content": {"parts": [{"text": text}]},
-        "taskType": task_type,
-        "outputDimensionality": EMBED_DIM,   # truncate to 768 to match the Pinecone index
-    }
-    if title:
-        body["title"] = title
+# ─────────────────────────── textbook ───────────────────────────
+def clean_pdf_text(t):
+    t = unicodedata.normalize("NFKC", t)          # math italic X -> X, ligatures -> letters
+    t = t.replace("−", "-")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def textbook_chunks(root):
+    """Chunk each weekN-textbook.pdf across pages; each chunk keeps the page it starts on."""
+    from pypdf import PdfReader
+    out = []
+    folder = os.path.join(root, TEXTBOOK_DIR)
+    if not os.path.isdir(folder):
+        print(f"[textbook] no folder {folder}")
+        return out
+    for fn in sorted(os.listdir(folder), key=lambda s: int(re.sub(r"\D", "", s) or 0)):
+        m = re.match(r"week(\d+)-textbook\.pdf$", fn)
+        if not m:
+            continue
+        ch = int(m.group(1))
+        words = []                       # (word, page)
+        for pno, page in enumerate(PdfReader(os.path.join(folder, fn)).pages, start=1):
+            for w in clean_pdf_text(page.extract_text() or "").split():
+                words.append((w, pno))
+        step, i, idx = CHUNK_WORDS - CHUNK_OVERLAP, 0, 0
+        while i < len(words):
+            seg = words[i: i + CHUNK_WORDS]
+            text = " ".join(w for w, _ in seg)
+            page = seg[0][1]
+            url = f"{BASE_URL}{TEXTBOOK_DIR}/{fn}#page={page}"
+            out.append({"id": f"textbook-w{ch:02d}-{idx}", "text": f"Textbook chapter {ch}. {text}", "meta": {
+                "text": text, "url": url, "title": f"Textbook, Ch. {ch}", "chapter": ch, "page": page,
+                "chunk": idx, "source_type": "textbook"}})
+            idx += 1
+            if i + CHUNK_WORDS >= len(words):
+                break
+            i += step
+        print(f"[textbook] ch {ch}: {idx} chunks, {len(words)} words")
+    return out
+
+
+# ─────────────────────────── pinecone ───────────────────────────
+def pc_headers():
+    return {"Api-Key": PINECONE_API_KEY, "Content-Type": "application/json", "X-Pinecone-API-Version": PC_VERSION}
+
+
+def pc(method, url, retries=6, **kw):
     for attempt in range(retries):
-        r = requests.post(url, json=body, timeout=30)
-        if r.status_code == 200:
-            return r.json()["embedding"]["values"]
-        if r.status_code in (429, 500, 503):
-            wait = 2 ** attempt
-            print(f"    … embed {r.status_code}, retry in {wait}s")
+        r = requests.request(method, url, headers=pc_headers(), timeout=60, **kw)
+        if r.status_code in (429, 500, 502, 503):
+            wait = min(60, 2 ** attempt * 2)
+            print(f"    ... pinecone {r.status_code}, retry in {wait}s")
             time.sleep(wait)
             continue
-        raise RuntimeError(f"Embed failed {r.status_code}: {r.text[:200]}")
-    raise RuntimeError("Embed failed after retries")
+        return r
+    return r
 
 
-# ─────────────────────────── pinecone upsert ───────────────────────────
+def ensure_index():
+    r = pc("GET", f"{PC_API}/indexes/{PINECONE_INDEX}")
+    if r.status_code == 404:
+        print(f"[index] creating {PINECONE_INDEX} ({EMBED_DIM}-dim cosine)")
+        r = pc("POST", f"{PC_API}/indexes", json={"name": PINECONE_INDEX, "dimension": EMBED_DIM, "metric": "cosine",
+               "spec": {"serverless": {"cloud": "aws", "region": "us-east-1"}}})
+        if r.status_code not in (200, 201, 202):
+            raise RuntimeError(f"create index failed {r.status_code}: {r.text[:300]}")
+        for _ in range(60):
+            time.sleep(3)
+            r = pc("GET", f"{PC_API}/indexes/{PINECONE_INDEX}")
+            if r.ok and r.json().get("status", {}).get("ready"):
+                break
+    if not r.ok:
+        raise RuntimeError(f"describe index failed {r.status_code}: {r.text[:300]}")
+    return "https://" + r.json()["host"]
+
+
+def embed_batch(texts):
+    r = pc("POST", f"{PC_API}/embed", json={"model": EMBED_MODEL,
+           "parameters": {"input_type": "passage", "dimension": EMBED_DIM, "truncate": "END"},
+           "inputs": [{"text": t} for t in texts]})
+    if not r.ok:
+        raise RuntimeError(f"embed failed {r.status_code}: {r.text[:300]}")
+    return [d["values"] for d in r.json()["data"]]
+
+
+def existing_hashes(ids):
+    """{id: stored hash} for the ids already in the index."""
+    out = {}
+    for i in range(0, len(ids), 100):
+        part = ids[i: i + 100]
+        r = pc("GET", f"{PINECONE_HOST}/vectors/fetch", params=[("ids", x) for x in part] + [("namespace", NAMESPACE)])
+        if not r.ok:
+            raise RuntimeError(f"fetch failed {r.status_code}: {r.text[:300]}")
+        for vid, v in (r.json().get("vectors") or {}).items():
+            out[vid] = (v.get("metadata") or {}).get("h")
+    return out
+
+
+def all_ids():
+    ids, token = [], None
+    while True:
+        params = {"namespace": NAMESPACE, "limit": 100}
+        if token:
+            params["paginationToken"] = token
+        r = pc("GET", f"{PINECONE_HOST}/vectors/list", params=params)
+        if r.status_code == 404:
+            return ids
+        if not r.ok:
+            raise RuntimeError(f"list failed {r.status_code}: {r.text[:300]}")
+        d = r.json()
+        ids += [v["id"] for v in d.get("vectors", [])]
+        token = (d.get("pagination") or {}).get("next")
+        if not token:
+            return ids
+
+
 def upsert(vectors):
-    url = f"{PINECONE_HOST}/vectors/upsert"
-    headers = {
-        "Api-Key": PINECONE_API_KEY,
-        "Content-Type": "application/json",
-        "X-Pinecone-API-Version": "2024-10",
-    }
-    body = {"vectors": vectors}
-    if NAMESPACE:
-        body["namespace"] = NAMESPACE
-    r = requests.post(url, headers=headers, json=body, timeout=30)
-    if r.status_code != 200:
-        raise RuntimeError(f"Upsert failed {r.status_code}: {r.text[:300]}")
-    return r.json()
+    r = pc("POST", f"{PINECONE_HOST}/vectors/upsert", json={"vectors": vectors, "namespace": NAMESPACE})
+    if not r.ok:
+        raise RuntimeError(f"upsert failed {r.status_code}: {r.text[:300]}")
+
+
+def delete(ids):
+    for i in range(0, len(ids), 1000):
+        r = pc("POST", f"{PINECONE_HOST}/vectors/delete", json={"ids": ids[i: i + 1000], "namespace": NAMESPACE})
+        if not r.ok:
+            raise RuntimeError(f"delete failed {r.status_code}: {r.text[:300]}")
 
 
 # ─────────────────────────── main ───────────────────────────
 def main():
-    global GEMINI_API_KEY, PINECONE_API_KEY
+    global PINECONE_API_KEY, PINECONE_HOST
     load_dotenv()
-
-    # ---- args: --local [DIR] embeds files on disk; --dry stops after crawl ----
     argv = sys.argv[1:]
     dry = "--dry" in argv
     local_dir = None
@@ -293,44 +375,47 @@ def main():
         local_dir = argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("-") else "."
     elif os.environ.get("INGEST_LOCAL_DIR"):
         local_dir = os.environ["INGEST_LOCAL_DIR"]
+    if not local_dir:
+        sys.exit("Run from the site repo with --local . (the textbook PDFs are read from disk).")
 
-    # --dry only crawls/enumerates, so it needs no API keys.
-    if not dry:
-        GEMINI_API_KEY   = os.environ.get("GEMINI_API_KEY")
-        PINECONE_API_KEY = os.environ.get("PINECONE_API_KEY")
-        if not GEMINI_API_KEY or not PINECONE_API_KEY:
-            sys.exit("ERROR: set GEMINI_API_KEY and PINECONE_API_KEY (env or .env file).")
-
-    pages = crawl_local(local_dir) if local_dir else crawl()
-    if dry:
-        print(f"[dry] would embed+upsert {len(pages)} pages "
-              f"({sum(len(p['text'].split()) for p in pages)} words total). Exiting (no API calls).")
-        return
+    pages = crawl_local(local_dir)
     if not pages:
-        sys.exit("No pages crawled: check the base URL / network.")
-    chunks = build_chunks(pages)
+        sys.exit("No pages found: run from the site repo root.")
+    chunks = build_chunks(pages) + textbook_chunks(local_dir)
+    for c in chunks:
+        c["meta"]["h"] = chunk_hash(c["text"], c["meta"]["url"], c["meta"]["title"])
+    print(f"[chunk] {len(chunks)} chunks ({sum(1 for c in chunks if c['meta']['source_type'] == 'textbook')} textbook)")
+    if dry:
+        print("[dry] no API calls.")
+        return
 
-    print("[embed+upsert] starting…")
-    batch, done = [], 0
-    for i, c in enumerate(chunks):
-        values = embed(c["text"], "RETRIEVAL_DOCUMENT", title=c["title"])
-        batch.append({
-            "id": c["id"],
-            "values": values,
-            "metadata": {"text": c["text"], "url": c["url"], "title": c["title"], "chunk": c["chunk"]},
-        })
-        print(f"  embedded {i + 1}/{len(chunks)}  ({c['url']})")
-        time.sleep(0.1)                      # gentle on the rate limit
+    PINECONE_API_KEY = os.environ.get("PINECONE_API_KEY")
+    if not PINECONE_API_KEY:
+        sys.exit("ERROR: set PINECONE_API_KEY (env or .env file).")
+    PINECONE_HOST = ensure_index()
+
+    have = existing_hashes([c["id"] for c in chunks])
+    todo = [c for c in chunks if have.get(c["id"]) != c["meta"]["h"]]
+    print(f"[embed] {len(todo)} new or changed chunks, {len(chunks) - len(todo)} unchanged")
+
+    batch = []
+    for i in range(0, len(todo), EMBED_BATCH):
+        part = todo[i: i + EMBED_BATCH]
+        vecs = embed_batch([c["text"] for c in part])
+        batch += [{"id": c["id"], "values": v, "metadata": c["meta"]} for c, v in zip(part, vecs)]
+        print(f"  embedded {min(i + EMBED_BATCH, len(todo))}/{len(todo)}")
         if len(batch) >= UPSERT_BATCH:
-            upsert(batch); done += len(batch)
-            print(f"  ↑ upserted {done}/{len(chunks)}")
-            batch = []
+            upsert(batch); batch = []
+        time.sleep(0.5)
     if batch:
-        upsert(batch); done += len(batch)
-        print(f"  ↑ upserted {done}/{len(chunks)}")
+        upsert(batch)
 
-    print(f"\n✅ Done. {done} vectors in index '{PINECONE_INDEX}'"
-          f"{(' namespace ' + NAMESPACE) if NAMESPACE else ''}.")
+    keep = {c["id"] for c in chunks}
+    stale = [x for x in all_ids() if x not in keep]
+    if stale:
+        print(f"[purge] deleting {len(stale)} vectors whose page or chapter is gone")
+        delete(stale)
+    print(f"\nDone. {len(chunks)} chunks in index '{PINECONE_INDEX}' ({len(todo)} embedded this run).")
 
 
 if __name__ == "__main__":

@@ -74,10 +74,20 @@
   // HTTP errors, it reports a Gemini quota hit as a 200 whose only content is a
   // "rate limit" sentence (no `answered` field): that is treated as "busy" too.
   // extra (optional): { mode: "tutor", history: [{ role: "student"|"tutor", text }] } for tutor mode
+  // an anonymous id for this browser, so the course AI can rate-limit per student rather than per
+  // IP address (a whole lecture hall on campus Wi-Fi shares one IP). Random; identifies no one.
+  function clientId() {
+    try {
+      var c = localStorage.getItem("ec224-cid");
+      if (!c) { c = (Math.random().toString(36).slice(2, 12) + Date.now().toString(36)).replace(/[^a-z0-9]/g, ""); localStorage.setItem("ec224-cid", c); }
+      return c;
+    } catch (e) { return ""; }
+  }
+
   async function ask(workerUrl, question, extra) {
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, extra && extra.mode === "tutor" ? TIMEOUT_MS * 2 : TIMEOUT_MS) : null;
-    var res, body = { question: question };
+    var res, body = { question: question, cid: clientId() };
     if (extra && extra.mode) { body.mode = extra.mode; body.history = extra.history || []; }
     try {
       res = await fetch(workerUrl || DEFAULT_WORKER, {
@@ -91,7 +101,8 @@
     } finally {
       if (timer) clearTimeout(timer);
     }
-    if (res.status === 429 || res.status === 503) throw failure("busy", "HTTP " + res.status);
+    if (res.status === 429) throw failure("fast", "HTTP 429");
+    if (res.status === 503) throw failure("busy", "HTTP 503");
     var data;
     try { data = await res.json(); } catch (e) { throw failure("server", "HTTP " + res.status + " (not JSON)"); }
     if (!res.ok && !(data && data.answer)) throw failure("server", (data && data.error) || ("HTTP " + res.status));
@@ -120,6 +131,7 @@
   }
   // "Textbook · Ch. 3" from the worker reads as "Textbook, chapter 3"
   function bookLabel(m) {
+    if (m.chapter) return "Textbook, chapter " + m.chapter + (m.page ? ", page " + m.page : "");
     var l = String(m.label || m.title || "Course textbook");
     var ch = l.match(/ch(?:apter)?\.?\s*(\d+)/i);
     return ch ? "Textbook, chapter " + ch[1] : l.replace(/\s*·\s*/g, ", ");
@@ -336,6 +348,7 @@
   var STATUS = {
     busy:    ["The course AI is busy right now.", "Lots of people are asking at once. Wait a minute, then try again."],
     slow:    ["The course AI is taking too long to answer.", "Try again in a minute."],
+    fast:    ["That's a lot of questions in a row.", "Wait a few seconds, then try again."],
     offline: ["Could not reach the course AI.", "Check your connection, then try again."],
     server:  ["The course AI hit a problem with that question.", "Try again, or ask it a different way."],
   };
@@ -456,8 +469,22 @@
       row.appendChild(el("span", null, "From"));
       var buttons = [];
       matches.forEach(function (m) {
+        if (m.kind === "textbook" && m.url) {
+          // the student textbook is on the site: link straight to the page the passage is on
+          var tb = el("button", "ecbot-cite ecbot-cite-book");
+          tb.type = "button";
+          tb.innerHTML = BOOK_ICON + _escHtml(bookLabel(m));
+          tb.title = "Open the textbook at this page";
+          tb.addEventListener("click", function () {
+            if (opts.onSourceClick) opts.onSourceClick(m, tb, buttons);
+            else window.open(m.url, "_blank", "noopener");
+          });
+          buttons.push(tb);
+          row.appendChild(tb);
+          return;
+        }
         if (m.kind === "textbook" || !m.url) {
-          // the course textbook: named, never linked (it is not published online)
+          // a textbook passage with no link (older index): named, not linked
           var s = el("span", "ecbot-cite ecbot-cite-book");
           s.innerHTML = BOOK_ICON + _escHtml(bookLabel(m));
           s.title = "From the course textbook, which is not online";
@@ -532,7 +559,7 @@
         var kind = (err && err.kind) || "server";
         var words = STATUS[kind] || STATUS.server;
         slot.innerHTML = "";
-        var st = el("div", "ecbot-status" + (kind === "busy" || kind === "slow" ? "" : " is-error"));
+        var st = el("div", "ecbot-status" + (kind === "busy" || kind === "slow" || kind === "fast" ? "" : " is-error"));
         st.setAttribute("role", "status");
         st.appendChild(el("b", null, words[0]));
         st.appendChild(document.createTextNode(words[1]));
@@ -585,6 +612,7 @@
       prefill: function (q) { input.value = q || ""; input.dispatchEvent(new Event("input")); },
       setContext: setContext,
       setStarters: function (list) { drawIntro(list); },
+      setTutor: function (v) { if (tutor.sw) setTutor(!!v); },
       hasTurns: function () { return !!log.querySelector(".ecbot-turn"); },
     };
   }

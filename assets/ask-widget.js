@@ -50,8 +50,9 @@
 
   // Two questions per week that the course pages answer well; other pages get the general set.
   var STARTERS = {
+    1: ["What is opportunity cost?", "Why are indifference curves bowed in toward the origin?"],
     2: ["Why can't indifference curves cross?", "What does the MRS measure?"],
-    3: ["What is the difference between Slutsky and Hicks?", "How can I tell a shift in demand from a movement along it?"],
+    3: ["What is the Hicks decomposition?", "How can I tell a shift in demand from a movement along it?"],
     4: ["When does raising the price raise revenue?", "What is the difference between point and arc elasticity?"],
     5: ["Why does the MRTS diminish along an isoquant?", "How do returns to scale differ from diminishing marginal product?"],
     6: ["Why is the long-run average cost curve an envelope?", "How does a firm pick the cheapest mix of labor and capital?"],
@@ -61,7 +62,7 @@
     10: ["How does Stackelberg differ from Cournot?", "Why do Hotelling competitors cluster in the middle?"],
     11: ["How does a Pigouvian tax fix an externality?", "What does the Coase theorem say?"],
     12: ["Why can lemons drive good cars out of a market?", "How does signaling separate worker types?"],
-    all: ["What is the difference between Slutsky and Hicks?", "Why does the MRTS diminish along an isoquant?", "When is marginal revenue less than price?"],
+    all: ["What is the Hicks decomposition?", "Why does the MRTS diminish along an isoquant?", "When is marginal revenue less than price?"],
   };
   var FIGURE_STARTERS = ["Explain the idea behind this figure", "Give me a hint, not the answer"];
 
@@ -208,6 +209,7 @@
       open: function (o) {
         o = o || {};
         handle.setContext(o.context || null);
+        if (o.tutor && handle.setTutor) handle.setTutor(true);
         if (!handle.hasTurns()) handle.setStarters(o.context ? (o.starters || FIGURE_STARTERS) : weekStarters());
         setOpen(true, o.opener);
       },

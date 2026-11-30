@@ -1,14 +1,16 @@
 name: Embed site for chatbot
 
 # Keeps the EC224 chatbot's Pinecone search index in sync with the site.
-# Runs whenever page content changes (or on demand). It re-embeds only the
-# SITE pages; the private instructor-textbook vectors are never touched.
+# Runs whenever page content or the textbook PDFs change (or on demand). Indexes the
+# student pages and assets/textbooks/*.pdf into Pinecone index ec224-v2 (ingest.py v2):
+# only changed passages are embedded, and passages from deleted pages are removed.
 
 on:
   push:
     branches: [main]
     paths:
       - "**.html"
+      - "assets/textbooks/**"
       - "rag-chatbot/ingest.py"
       - "rag-chatbot/requirements.txt"
       - ".github/workflows/embed-site.yml"
@@ -38,6 +40,5 @@ jobs:
       # so we never race the GitHub Pages redeploy or embed stale content.
       - name: Embed site pages into Pinecone
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
         run: python rag-chatbot/ingest.py --local .

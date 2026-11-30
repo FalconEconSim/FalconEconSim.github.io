@@ -131,6 +131,15 @@
     (buttons || []).forEach(function (c) { c.classList.toggle("active", c === btn); c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
     empty.hidden = true;
     frame.hidden = false;
+    if (match.kind === "textbook") {
+      // the textbook PDF, opened at the page the passage is on
+      title.textContent = Bot.bookLabel(match);
+      openLink.href = match.url; openLink.hidden = false;
+      status.textContent = "Opened at the page the answer came from";
+      frame.onload = null;
+      frame.src = match.url;
+      return;
+    }
     title.textContent = Bot.prettyLabel(match.url);
     openLink.href = match.url; openLink.hidden = false;
     status.textContent = "Loading the page";
@@ -145,7 +154,7 @@
   var handle = Bot.mountThread(document.getElementById("ea-thread"), {
     bare: true,
     starters: [
-      "What is the difference between Slutsky and Hicks?",
+      "What is the Hicks decomposition?",
       "Why does the MRTS diminish along an isoquant?",
       "When is marginal revenue less than price?",
       "What causes deadweight loss under monopoly?"
@@ -158,9 +167,9 @@
         showEmpty("No source page", "That question is outside the course materials, so there is no page to show.");
         return;
       }
-      var pages = (data.matches || []).filter(function (m) { return m.url && m.kind !== "textbook"; });
+      var pages = (data.matches || []).filter(function (m) { return m.url; });
       if (pages.length && buttons.length) showSource(pages[0], buttons[0], buttons);
-      else showEmpty("From the textbook", "This answer came from the course textbook, which is not online, so there is no page to show.");
+      else showEmpty("From the textbook", "This answer came from the course textbook.");
     },
   });
 
