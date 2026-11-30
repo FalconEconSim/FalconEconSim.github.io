@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-US" data-ds="v2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Run an EC224 classroom game: students join from their phones and their choices appear live." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Host a Classroom Game · EC224</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="assets/features/games/games.css" />
+  <script src="assets/theme.js"></script>
+  <script src="assets/features/features.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="wordmark" href="index.html">EC224</a>
+  <span class="crumb-sep">/</span>
+  <span class="crumb-here">Host a Classroom Game</span>
+  <span class="topbar-end"><button class="btn" data-nav-open>All weeks</button></span>
+</div>
+
+<main class="gm-page gm-wide" id="main-content">
+  <div id="app"></div>
+</main>
+
+<script src="assets/features/games/games.js"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var G = window.EC224Games, esc = G.esc;
+  var KEY = 'ec224-host', TTL = 8 * 3600 * 1000;
+
+  if (!window.EC224Features || !EC224Features.on('games')) {
+    app.innerHTML = '<p class="gm-off">Classroom games are not available right now. <a href="index.html">Back to the course home</a>.</p>';
+    return;
+  }
+
+  function saved() {
+    try { var r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r && Date.now() - r.created < TTL ? r : null; } catch (e) { return null; }
+  }
+  function keep(r) { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY); } catch (e) {} }
+
+  var room = null, sock = null, st = null, link = 'live', showTheory = false;
+
+  function picker(msg) {
+    var old = saved();
+    var h = '<p class="gm-kicker">Classroom games</p><h1>Host a game</h1>' +
+      '<p class="gm-lede">Pick a game. You get a room code to put on the projector; students join on their phones at <b>' + esc(joinBase()) + '</b> and play anonymously. Each round you open it, give them a minute, then close it to show what the class did.</p>';
+    if (old) h += '<div class="gm-card"><p class="gm-kicker">Still running</p><p>Room <b>' + esc(old.code) + '</b>, ' + esc(G.GAMES[old.game].title) + '.</p><div class="gm-row"><button class="gm-btn" id="resume" type="button">Go back to room ' + esc(old.code) + '</button></div></div>';
+    if (msg) h += '<p class="gm-status is-bad" role="alert">' + esc(msg) + '</p>';
+    h += '<div class="gm-pick">' + Object.keys(G.GAMES).map(function (k) {
+      var g = G.GAMES[k];
+      return '<button type="button" data-game="' + k + '"><p class="gm-kicker">Week ' + g.week + ' · ' + esc(g.short) + '</p><h2>' + esc(g.title) + '</h2><p>' + esc(g.pitch) + '</p></button>';
+    }).join('') + '</div>';
+    app.innerHTML = h;
+    app.querySelectorAll('[data-game]').forEach(function (b) { b.addEventListener('click', function () { create(b.getAttribute('data-game')); }); });
+    var rb = document.getElementById('resume');
+    if (rb) rb.addEventListener('click', function () { start(old); });
+  }
+
+  function joinBase() { return location.host + location.pathname.replace(/host\.html$/, 'play.html'); }
+  function joinUrl(code) { return location.origin + location.pathname.replace(/host\.html$/, 'play.html') + '?code=' + code + (/[?&]server=/.test(location.search) ? '&' + location.search.match(/server=[^&]+/)[0] : ''); }
+
+  function create(game) {
+    app.innerHTML = '<p class="gm-wait"><span class="gm-pulse"></span>Making a room</p>';
+    fetch(G.SERVER + '/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: game }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.code) throw new Error(d.error || 'no code');
+        var r = { code: d.code, hostKey: d.hostKey, game: game, created: Date.now() };
+        keep(r); start(r);
+      })
+      .catch(function () { picker('Could not reach the game server. Check the connection and try again.'); });
+  }
+
+  function qrSvg(text) {
+    if (typeof qrcode !== 'function') return '';
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), m = 2, p = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + (n + 2 * m) + ' ' + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="QR code that opens the join page"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#000"/></svg>';
+  }
+
+  function start(r) {
+    room = r; st = null; showTheory = false;
+    if (sock) sock.close();
+    sock = G.connect(G.SERVER.replace(/^http/, 'ws') + '/room/' + r.code + '/ws?role=host&key=' + r.hostKey,
+      function (m) { if (m.t === 'host') { st = m; render(); } },
+      function (s) {
+        link = s;
+        if (s === 'expired') { keep(null); picker('That room has expired. Start a new game.'); return; }
+        if (st) render();
+      });
+    app.innerHTML = '<p class="gm-wait"><span class="gm-pulse"></span>Opening room ' + esc(r.code) + '</p>';
+  }
+
+  function render() {
+    var g = G.GAMES[st.game], last = st.rounds.length ? st.rounds[st.rounds.length - 1] : null;
+    var h = '<div class="gm-host"><div>';
+    h += '<p class="gm-kicker">Week ' + g.week + ' · ' + esc(g.short) + ' · ' + esc(g.ref) + '</p><h1>' + esc(g.title) + '</h1>';
+    h += '<p class="gm-lede">' + esc(g.intro) + '</p>';
+    if (g.table) h += '<table class="gm-table" style="max-width:34rem">' + g.table.map(function (row, i) { return '<tr>' + row.map(function (c, j) { return (i === 0 || j === 0 ? '<th>' : '<td>') + esc(c) + (i === 0 || j === 0 ? '</th>' : '</td>'); }).join('') + '</tr>'; }).join('') + '</table>';
+
+    h += '<div class="gm-card">';
+    if (st.phase === 'lobby') {
+      h += '<p class="gm-kicker">Ready</p><p>Students join with the code on the right. Start the first round when most of the room is in.</p>' +
+        '<div class="gm-row"><button class="gm-btn" data-act="open" type="button">Start round 1</button></div>';
+    } else if (st.phase === 'open') {
+      h += '<p class="gm-kicker">Round ' + st.round + ' is open</p><p class="gm-result"><b>' + st.submitted + '</b> of ' + st.players + ' have chosen.</p>' +
+        '<p class="gm-muted gm-small">Choices stay hidden until you close the round. Students can change their minds until then.</p>' +
+        '<div class="gm-row"><button class="gm-btn" data-act="close" type="button">Close round ' + st.round + ' and show results</button></div>';
+    } else if (last) {
+      h += '<p class="gm-kicker">Round ' + last.round + ' results</p><p class="gm-result">' + last.values.length + ' played: ' + esc(g.summary(last.values)) + '.</p>';
+      if (last.payoffs.length) {
+        var avg = last.payoffs.reduce(function (a, b) { return a + b; }, 0) / last.payoffs.length;
+        h += '<p class="gm-muted">Average payoff ' + g.unit(avg) + '.</p>';
+      }
+      h += '<div class="gm-two"><div><h2>This round</h2>' + G.hist(g, last.values, null) + '</div><div><h2>' + esc(cap(g.statName)) + ', round by round</h2>' + G.trend(g, st.rounds) + '</div></div>';
+      h += '<div class="gm-row" style="margin-top:var(--s-4)"><button class="gm-btn" data-act="open" type="button">Start round ' + (st.round + 1) + '</button>' +
+        '<button class="gm-btn gm-ghost" data-act="theory" type="button" aria-expanded="' + showTheory + '">' + (showTheory ? 'Hide' : 'Show') + ' what the model predicts</button></div>';
+      if (showTheory) h += '<div class="gm-theory"><p>' + g.theory + '</p><p class="gm-small gm-muted">' + esc(g.ref) + '.</p></div>';
+    }
+    h += '</div>';
+    h += '<div class="gm-row"><button class="gm-btn gm-ghost" data-act="reset" type="button">Restart from round 1</button><button class="gm-btn gm-ghost" data-act="new" type="button">Pick a different game</button></div>';
+    h += '</div>';
+
+    // join panel
+    h += '<aside class="gm-card gm-join" aria-label="How to join"><p class="gm-kicker">Join on your phone</p><p class="gm-url">' + esc(joinBase()) + '</p>' +
+      '<p class="gm-muted gm-small" style="margin:0">and enter</p><p class="gm-code" aria-label="Room code ' + esc(st.code.split('').join(' ')) + '">' + esc(st.code) + '</p>' +
+      '<div class="gm-qr">' + qrSvg(joinUrl(st.code)) + '</div>' +
+      '<div class="gm-counts"><div class="gm-count"><b>' + st.players + '</b><span>in the room</span></div>' + (st.phase === 'open' ? '<div class="gm-count"><b>' + st.submitted + '</b><span>have chosen</span></div>' : '') + '</div>' +
+      '<p class="gm-status' + (link === 'live' ? '' : ' is-bad') + '" role="status">' + (link === 'live' ? 'Connected' : link === 'lost' ? 'Connection lost. Trying to reconnect.' : 'Reconnecting') + '</p></aside>';
+    h += '</div>';
+    app.innerHTML = h;
+    app.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-act');
+        if (a === 'theory') { showTheory = !showTheory; render(); return; }
+        if (a === 'new') { sock.close(); keep(null); picker(); return; }
+        if (a === 'reset' && !confirmReset()) return;
+        if (a === 'open') showTheory = false;
+        sock.send({ t: a });
+      });
+    });
+  }
+  // a second click within 4 seconds confirms the restart (no browser dialog)
+  var resetArmed = 0;
+  function confirmReset() {
+    if (Date.now() - resetArmed < 4000) { resetArmed = 0; return true; }
+    resetArmed = Date.now();
+    var b = app.querySelector('[data-act="reset"]');
+    if (b) b.textContent = 'Click again to restart and clear all rounds';
+    setTimeout(function () { var b2 = app.querySelector('[data-act="reset"]'); if (b2 && Date.now() - resetArmed >= 4000) b2.textContent = 'Restart from round 1'; }, 4100);
+    return false;
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  var old = saved();
+  if (old && /[?&]resume\b/.test(location.search)) start(old); else picker();
+})();
+</script>
+<script src="assets/nav.js" defer></script>
+</body>
+</html>

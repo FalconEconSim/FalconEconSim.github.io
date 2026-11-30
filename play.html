@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en-US" data-ds="v2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Join an EC224 classroom game from your phone with the code your professor shows." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Classroom Game · EC224</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="assets/features/games/games.css" />
+  <script src="assets/theme.js"></script>
+  <script src="assets/features/features.js"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="wordmark" href="index.html">EC224</a>
+  <span class="crumb-sep">/</span>
+  <span class="crumb-here">Classroom Game</span>
+  <span class="topbar-end"><button class="btn" data-nav-open>All weeks</button></span>
+</div>
+
+<main class="gm-page" id="main-content">
+  <div id="app" aria-live="polite"></div>
+  <p class="gm-small gm-muted" id="foot" hidden>You play anonymously: no name is asked for or kept. Running the class? <a href="host.html">Open the host screen</a>.</p>
+</main>
+
+<script src="assets/features/games/games.js"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app'), foot = document.getElementById('foot');
+  var G = window.EC224Games, esc = G.esc;
+
+  if (!window.EC224Features || !EC224Features.on('games')) {
+    app.innerHTML = '<p class="gm-off">Classroom games are not available right now. <a href="index.html">Back to the course home</a>.</p>';
+    return;
+  }
+  foot.hidden = false;
+
+  // an anonymous id for this browser, so a refresh or a dropped connection keeps your score
+  var pid = null;
+  try { pid = localStorage.getItem('ec224-game-id'); } catch (e) {}
+  if (!pid || !/^[a-z0-9-]{8,40}$/i.test(pid)) {
+    pid = 'p-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    try { localStorage.setItem('ec224-game-id', pid); } catch (e) {}
+  }
+
+  var sock = null, state = null, code = null, draft = null, link = 'live';
+  var qs = /[?&]code=([A-Za-z]{4})\b/.exec(location.search);
+
+  function joinForm(msg) {
+    app.innerHTML =
+      '<p class="gm-kicker">Classroom game</p><h1>Join the game</h1>' +
+      '<p class="gm-lede">Enter the 4-letter code on the screen at the front of the room.</p>' +
+      '<form id="jf" class="gm-card" autocomplete="off">' +
+      '<label for="code" class="gm-small gm-muted">Room code</label>' +
+      '<input id="code" class="gm-code-in" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" aria-describedby="jmsg" required>' +
+      '<p id="jmsg" class="gm-status' + (msg ? ' is-bad' : '') + '">' + esc(msg || '') + '</p>' +
+      '<button class="gm-btn" type="submit" style="width:100%">Join</button></form>';
+    var input = document.getElementById('code');
+    input.addEventListener('input', function () { input.value = input.value.replace(/[^a-z]/gi, '').toUpperCase(); });
+    document.getElementById('jf').addEventListener('submit', function (e) { e.preventDefault(); join(input.value); });
+    input.focus();
+  }
+
+  function join(c) {
+    c = String(c || '').toUpperCase();
+    if (!/^[A-Z]{4}$/.test(c)) { joinForm('The code is 4 letters.'); return; }
+    app.innerHTML = '<p class="gm-wait"><span class="gm-pulse"></span>Joining room ' + esc(c) + '</p>';
+    fetch(G.SERVER + '/room/' + c + '/info').then(function (r) { return r.json(); }).then(function (info) {
+      if (!info.ok) { joinForm('No game with code ' + c + '. Check the screen and try again.'); return; }
+      code = c;
+      try { history.replaceState(null, '', location.pathname + '?code=' + c + location.search.replace(/^\?/, '&').replace(/&code=[A-Za-z]{4}/, '')); } catch (e) {}
+      sock = G.connect(G.SERVER.replace(/^http/, 'ws') + '/room/' + c + '/ws?role=player&pid=' + encodeURIComponent(pid), function (m) {
+        if (m.t !== 'player') return;
+        if (!state || state.round !== m.round || state.phase !== m.phase) draft = null;
+        state = m; render();
+      }, function (st) { link = st; if (st === 'expired') { state = null; joinForm('That game has ended.'); } else if (state) render(); });
+    }).catch(function () { joinForm('Could not reach the game server. Check your connection and try again.'); });
+  }
+
+  function choose(v) {
+    draft = v;
+    if (!sock.send({ t: 'choose', v: v })) link = 'reconnecting';
+    render();
+  }
+
+  function render() {
+    var g = G.GAMES[state.game], s = state, h = '';
+    h += '<p class="gm-kicker">Week ' + g.week + ' · ' + esc(g.short) + ' · room ' + esc(code) + '</p>';
+    h += '<h1>' + esc(g.title) + '</h1>';
+    h += '<p class="gm-lede">' + esc(g.intro) + '</p>';
+    if (g.table) {
+      h += '<table class="gm-table"><caption class="gm-small gm-muted" style="caption-side:bottom;padding-top:.4em">Your profit first, then theirs.</caption>' +
+        g.table.map(function (row, i) { return '<tr>' + row.map(function (c, j) { return (i === 0 || j === 0 ? '<th scope="' + (i === 0 ? 'col' : 'row') + '">' : '<td>') + esc(c) + (i === 0 || j === 0 ? '</th>' : '</td>'); }).join('') + '</tr>'; }).join('') + '</table>';
+    }
+    h += '<div class="gm-card">';
+    if (s.phase === 'lobby') {
+      h += '<p class="gm-wait"><span class="gm-pulse"></span>You are in. Waiting for your professor to start round 1.</p>';
+    } else if (s.phase === 'open') {
+      var mine = draft != null ? draft : s.mine;
+      h += '<p class="gm-kicker">Round ' + s.round + ' is open</p>';
+      if (g.kind === 'choice') {
+        h += '<div class="gm-opts" role="group" aria-label="Your choice">' + g.options.map(function (o) {
+          return '<button type="button" class="gm-opt" data-v="' + o[0] + '" aria-pressed="' + (mine === o[0]) + '">' + esc(o[1]) + '</button>';
+        }).join('') + '</div>';
+      } else {
+        var v = mine != null ? mine : (draftNum != null ? draftNum : g.start);
+        h += '<div class="gm-num"><button type="button" class="gm-step" data-d="-1" aria-label="One less">−</button>' +
+          '<output class="gm-val" id="val">' + v + '<small>' + esc(g.noun) + '</small></output>' +
+          '<button type="button" class="gm-step" data-d="1" aria-label="One more">+</button></div>' +
+          '<input class="gm-range" id="rng" type="range" min="' + g.min + '" max="' + g.max + '" step="' + g.step + '" value="' + v + '" aria-label="Your choice, ' + esc(g.noun) + '">' +
+          '<p class="gm-preview" id="prev">' + preview(g, v) + '</p>' +
+          '<button type="button" class="gm-btn" id="lock" style="width:100%"' + (s.mine === v ? ' disabled' : '') + '>' + lockLabel(v) + '</button>';
+      }
+      if (s.mine != null || draft != null) {
+        h += '<p class="gm-locked" role="status">' + (s.mine != null && (draft == null || draft === s.mine) ? 'Locked in: ' + esc(g.label(s.mine)) + '. You can change it until the round closes.' : 'Sending your choice') + '</p>';
+      }
+    } else if (s.phase === 'closed' && s.last) {
+      var L = s.last;
+      h += '<p class="gm-kicker">Round ' + s.round + ' results</p>';
+      var partner = L.others.length === 1 ? (g.kind === 'choice' ? 'The other country chose <b>' + esc(g.label(L.others[0])) + '</b>' : 'Your rival chose <b>' + esc(g.label(L.others[0])) + '</b>')
+        : 'The others in your group put in <b>' + L.others.reduce(function (a, b) { return a + b; }, 0) + ' tokens</b> between them';
+      h += '<p class="gm-result">You chose <b>' + esc(g.label(L.mine)) + '</b>. ' + partner + (L.bots ? ' (a stand-in player, since you were the only one this round)' : '') + '.</p>';
+      h += '<p class="gm-result">You earned <span class="gm-big">' + g.unit(L.payoff) + '</span></p>';
+      h += '<p class="gm-muted">Your total so far: <b>' + g.unit(s.total) + '</b></p>';
+      h += '<h2 style="margin-top:var(--s-5)">What the class chose</h2>' + G.hist(g, L.classValues, L.mine);
+      h += '<p class="gm-wait gm-small" style="margin-top:var(--s-4)"><span class="gm-pulse"></span>Waiting for the next round.</p>';
+    } else {
+      h += '<p class="gm-wait"><span class="gm-pulse"></span>Round ' + s.round + ' has closed. You did not choose this time; you will be in the next round.</p>';
+    }
+    h += '</div>';
+    if (link !== 'live') h += '<p class="gm-status is-bad" role="status">' + (link === 'lost' ? 'Connection lost. Trying to reconnect.' : 'Reconnecting') + '</p>';
+    h += '<p class="gm-small gm-muted">' + s.players + (s.players === 1 ? ' player' : ' players') + ' in the room.</p>';
+    app.innerHTML = h;
+    wire(g);
+  }
+
+  var draftNum = null;
+  function lockLabel(v) {
+    if (state.mine == null) return 'Lock in ' + v;
+    return state.mine === v ? 'Locked in ' + v : 'Change to ' + v;
+  }
+  function preview(g, v) {
+    if (state.game === 'cournot') {
+      return 'If your rival also chose ' + v + ': price $' + Math.max(0, 120 - 2 * v) + ', your profit ' + G.money(Math.max(0, 120 - 2 * v) * v) + '.';
+    }
+    if (state.game === 'pg') return 'You keep ' + (10 - v) + ' (worth $' + (10 - v) + '). Each token in the pot pays everyone in your group $0.50.';
+    return '';
+  }
+
+  function wire(g) {
+    app.querySelectorAll('.gm-opt').forEach(function (b) { b.addEventListener('click', function () { choose(b.getAttribute('data-v')); }); });
+    var rng = document.getElementById('rng');
+    if (!rng) return;
+    function set(v) {
+      v = Math.max(g.min, Math.min(g.max, v)); draftNum = v; rng.value = v;
+      document.getElementById('val').firstChild.nodeValue = v;
+      var lb = document.getElementById('lock');
+      lb.textContent = lockLabel(v); lb.disabled = state.mine === v;
+      document.getElementById('prev').textContent = preview(g, v);
+    }
+    rng.addEventListener('input', function () { set(+rng.value); });
+    app.querySelectorAll('.gm-step').forEach(function (b) { b.addEventListener('click', function () { set(+rng.value + (+b.getAttribute('data-d'))); }); });
+    document.getElementById('lock').addEventListener('click', function () { choose(+rng.value); draftNum = null; });
+  }
+
+  if (qs) join(qs[1]); else joinForm();
+})();
+</script>
+<script src="assets/nav.js" defer></script>
+</body>
+</html>
