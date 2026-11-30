@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en-US" data-ds="v2" style="--unit:var(--u1);--unit-ink:var(--u1-ink)">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Textbook practice questions for EC224 Intermediate Microeconomics, by chapter and level, with help from the course AI tutor." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Textbook Questions &middot; EC224</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="assets/features/practice/practice.css" />
+  <script src="assets/theme.js"></script>
+  <script>
+    /* the unit colour of the chosen week, before first paint */
+    (function () {
+      var m = /[?&]w=(\d+)/.exec(location.search), w = m ? +m[1] : 1;
+      var u = w <= 4 ? 1 : w <= 7 ? 2 : w <= 10 ? 3 : 4;
+      if (w >= 1 && w <= 12) {
+        document.documentElement.style.setProperty('--unit', 'var(--u' + u + ')');
+        document.documentElement.style.setProperty('--unit-ink', 'var(--u' + u + '-ink)');
+      }
+    })();
+  </script>
+  <script src="assets/features/features.js"></script>
+  <script defer src="assets/features/practice/textbook-questions.js"></script>
+  <style>
+    .site-foot { margin-top: var(--s-9); padding-top: var(--s-5); border-top: 1px solid var(--rule2);
+                 display: flex; align-items: center; justify-content: space-between;
+                 flex-wrap: wrap; gap: var(--s-3); font-size: var(--t-small); color: var(--ink-soft); }
+    .site-foot a { color: var(--ink-soft) !important; text-decoration: none; }
+    .footer-logo { height: 22px; opacity: 0.5; }
+    .page-hd .numeral { position: absolute; left: -4.75rem; right: auto; top: -0.45rem; }
+    @media (max-width: 1360px) { .page-hd .numeral { display: none; } }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="wordmark" href="index.html">EC224</a>
+  <span class="crumb-sep">/</span>
+  <a id="tq-crumb-week" href="week1.html">Week 1</a>
+  <span class="crumb-sep">/</span>
+  <span class="crumb-here">Textbook Questions</span>
+  <span class="topbar-end"><button class="btn" data-nav-open>All weeks</button></span>
+</div>
+
+<main class="layout-solo wk-page" id="main-content">
+  <noscript><p>This page needs JavaScript. The questions are also at the end of each chapter of the <a href="assets/textbooks/week1-textbook.pdf">textbook</a>.</p></noscript>
+</main>
+
+<div class="layout-solo wk-page" style="padding-top:0">
+  <footer class="site-foot">
+    <div>
+      <a href="https://www.bentley.edu" target="_blank" rel="noopener">Bentley University</a>
+      <span class="foot-sep"></span> EC224 Intermediate Microeconomics
+    </div>
+    <img src="assets/bentleylogo.png" alt="Bentley University" class="footer-logo" />
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var TITLES = {
+    1: 'Mathematical Review, Utility, Preferences, and Indifference Curves', 2: 'Indifference Curves, Budget Constraints, and the Consumer Optimum',
+    3: 'Demand Theory: Price Changes and Income Effects', 4: 'Elasticity, Revenue, and Consumer Surplus', 5: 'Production Theory',
+    6: 'Production Costs', 7: 'Profit Maximization and the Competitive Firm', 8: 'Welfare, Monopoly, and Price Discrimination',
+    9: 'Non-Linear Pricing, Natural Monopoly, and Game Theory', 10: 'Oligopoly Models and Spatial Competition',
+    11: 'Public Goods and Externalities', 12: 'Adverse Selection and Moral Hazard'
+  };
+  var LEVELS = {
+    1: ['Level 1: Conceptual and foundational', 'Vocabulary and computational fluency.'],
+    2: ['Level 2: Analysis and diagrams', 'Analyze, draw and read diagrams.'],
+    3: ['Level 3: Synthesis', 'Combine ideas from across the chapter.']
+  };
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function boot() {
+    var main = document.getElementById('main-content');
+    var F = window.EC224Features;
+    if (!F || !F.on('practice')) {
+      main.innerHTML = '<header class="page-hd"><h1>Textbook Questions</h1></header><p>This page is not available right now. <a href="index.html">Back to the course home</a>.</p>';
+      return;
+    }
+    var m = /[?&]w=(\d+)/.exec(location.search), w = m ? +m[1] : 1;
+    if (!(w >= 1 && w <= 12)) w = 1;
+    var data = (window.EC224TextbookQuestions || {})[w] || { questions: [] };
+    var pdf = 'assets/textbooks/week' + w + '-textbook.pdf';
+    document.title = 'Week ' + w + ': Textbook Questions · EC224';
+    var cr = document.getElementById('tq-crumb-week');
+    if (cr) { cr.textContent = 'Week ' + w; cr.href = 'week' + w + '.html'; }
+    var tutor = F.on('tutor');
+
+    var opts = '';
+    for (var k = 1; k <= 12; k++) opts += '<option value="' + k + '"' + (k === w ? ' selected' : '') + '>Chapter ' + k + ': ' + esc(TITLES[k]) + '</option>';
+
+    var html =
+      '<header class="page-hd">' +
+        '<span class="numeral" aria-hidden="true">' + (w < 10 ? '0' : '') + w + '</span>' +
+        '<h1>Textbook Questions</h1>' +
+        '<p class="byline">Chapter ' + w + ': ' + esc(TITLES[w]) + '</p>' +
+      '</header>' +
+      '<p class="tq-intro">The practice questions at the end of chapter ' + w + ', the same mix of calculations, graphs and explanations you will see on exams. ' +
+        'Each one opens on its page in the textbook. Try it on your own first' +
+        (tutor ? '; if you get stuck, <b>Help me with this</b> opens the course AI as a tutor that guides you one step at a time without giving the answer away.' : '.') +
+        (data.cyuPage ? ' The answers to the chapter’s Check Your Understanding questions are on <a href="' + pdf + '#page=' + data.cyuPage + '" target="_blank" rel="noopener">page ' + data.cyuPage + '</a>.' : '') +
+      '</p>' +
+      '<div class="tq-weeks"><label for="tq-week">Chapter</label><select id="tq-week" class="sel">' + opts + '</select></div>';
+
+    [1, 2, 3].forEach(function (lv) {
+      var qs = data.questions.filter(function (q) { return q.stars === lv; });
+      if (!qs.length) return;
+      html += '<section class="tq-level" aria-labelledby="tq-l' + lv + '"><h2 id="tq-l' + lv + '">' + esc(LEVELS[lv][0]) + '</h2><p>' + esc(LEVELS[lv][1]) + '</p></section>';
+      html += '<ol class="tq-list">' + qs.map(function (q) {
+        return '<li class="tq-item">' +
+          '<span class="tq-n">Q' + q.n + '</span>' +
+          '<span class="tq-title">' + esc(q.title) + '</span>' +
+          '<p class="tq-text">' + esc(q.text) + '</p>' +
+          '<span class="tq-acts">' +
+            '<a class="tq-btn" href="' + pdf + '#page=' + q.page + '" target="_blank" rel="noopener" aria-label="Open Q' + q.n + ' on page ' + q.page + ' of the textbook">Page ' + q.page + '</a>' +
+            (tutor ? '<button type="button" class="tq-btn tq-help" data-q="' + q.n + '">Help me with this</button>' : '') +
+          '</span></li>';
+      }).join('') + '</ol>';
+    });
+    main.innerHTML = html;
+
+    document.getElementById('tq-week').addEventListener('change', function () { location.search = '?w=' + this.value; });
+    Array.prototype.forEach.call(main.querySelectorAll('.tq-help'), function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();   // a click outside the Ask panel closes it, so keep this one from reaching the page
+        var n = +b.getAttribute('data-q');
+        var q = data.questions.filter(function (x) { return x.n === n; })[0];
+        if (!q) return;
+        var ctx = {
+          label: 'Textbook Q' + q.n + ', ' + q.title,
+          placeholder: 'What have you tried so far?',
+          prompt: 'I am working on practice question Q' + q.n + ' ("' + q.title + '") at the end of chapter ' + w +
+            ' of the EC224 textbook. The question: ' + q.text + '\nTutor me through it. Do not give me the final answer.'
+        };
+        if (window.EC224Ask) window.EC224Ask.open({ context: ctx, opener: b, tutor: true,
+          starters: ['Help me get started', 'Which idea from the chapter do I need?', 'Can you check my working?'] });
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+
+  <!-- Ask the Course AI, floating 24/7 assistant -->
+  <script src="assets/chatbot.js"></script>
+  <script src="assets/ask-widget.js"></script>
+<script src="assets/nav.js" defer></script>
+</body>
+</html>

@@ -325,10 +325,10 @@
     if (cr && wq >= 1 && wq <= 12) { cr.textContent = 'Week ' + wq; cr.setAttribute('href', 'week' + wq + '.html'); }
     if (!F || !F.on('drills')) {
       main.innerHTML =
-        '<header class="page-hd"><h1>Practice Problems</h1></header>' +
+        '<header class="page-hd"><h1>Worked Problems</h1></header>' +
         '<p class="dr-off">This practice tool is not available right now. ' +
         '<a href="index.html">Back to the course home</a>.</p>';
-      document.title = 'Practice Problems · EC224';
+      document.title = 'Worked Problems · EC224';
       return;
     }
     var weeks = D.weeks();
@@ -343,7 +343,7 @@
     var u = unitOf(w);
     document.documentElement.style.setProperty('--unit', 'var(--u' + u + ')');
     document.documentElement.style.setProperty('--unit-ink', 'var(--u' + u + '-ink)');
-    document.title = 'Week ' + w + ': Practice Problems · EC224';
+    document.title = 'Week ' + w + ': Worked Problems · EC224';
     var crumb = document.getElementById('dr-crumb-week');
     if (crumb) { crumb.textContent = 'Week ' + w; crumb.setAttribute('href', 'week' + w + '.html'); }
 
@@ -357,7 +357,7 @@
     main.innerHTML =
       '<header class="page-hd">' +
         '<span class="numeral" aria-hidden="true">' + (w < 10 ? '0' : '') + w + '</span>' +
-        '<h1>Practice Problems</h1>' +
+        '<h1>Worked Problems</h1>' +
         '<p class="byline">Week ' + w + ': ' + esc(D.weekTitles[w] || '') + '</p>' +
       '</header>' +
       '<div class="dr-intro"><p>Exam-style problems with new numbers every time. Work each step and check it on its own: ' +

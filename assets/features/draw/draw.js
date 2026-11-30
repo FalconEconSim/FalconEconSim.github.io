@@ -225,8 +225,8 @@
     var main = document.getElementById('main-content');
     var F = window.EC224Features;
     if (!F || !F.on('draw')) {
-      main.innerHTML = '<section class="di-off"><h1>Draw It</h1><p>This tool is not available right now.</p><p><a href="index.html">Go to the course home</a></p></section>';
-      document.title = 'Draw It · EC224';
+      main.innerHTML = '<section class="di-off"><h1>Graph Questions</h1><p>This tool is not available right now.</p><p><a href="index.html">Go to the course home</a></p></section>';
+      document.title = 'Graph Questions · EC224';
       return;
     }
     var weeks = ((F.list && F.list.draw && F.list.draw.weeks) || []).slice().sort(function (a, b) { return a - b; });
@@ -239,7 +239,7 @@
     }
     if (!(weeks.indexOf(w) >= 0)) {
       switcher(null);
-      document.getElementById('di-stage').innerHTML = '<p class="di-note">' + (isFinite(w) ? 'Draw It has no questions for week ' + w + ' yet. ' : '') + 'Pick a week above.</p>';
+      document.getElementById('di-stage').innerHTML = '<p class="di-note">' + (isFinite(w) ? 'There are no graph questions for week ' + w + ' yet. ' : '') + 'Pick a week above.</p>';
       document.getElementById('di-session').hidden = true;
       document.getElementById('di-next-row').hidden = true;
       return;
@@ -252,7 +252,7 @@
     crumb.textContent = 'Week ' + w; crumb.href = 'week' + w + '.html';
     document.getElementById('di-numeral').textContent = (w < 10 ? '0' : '') + w;
     document.getElementById('di-sub').textContent = 'Week ' + w + ': ' + (NAMES[w] || '');
-    document.title = 'Week ' + w + ': Draw It · EC224';
+    document.title = 'Week ' + w + ': Graph Questions · EC224';
     var s = document.createElement('script');
     s.src = 'assets/features/draw/week' + w + '.js';
     s.onload = function () { run(w); };

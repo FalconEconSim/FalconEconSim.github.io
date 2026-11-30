@@ -23,11 +23,22 @@
   if (window.EC224Features) return;
 
   var FEATURES = {
+    // One "Practice" card on each week hub instead of the separate practice and flashcard
+    // cards, and a tab bar across the week's practice pages (assets/features/practice/).
+    practice: {
+      state: 'preview',
+      title: 'Practice',
+      desc: 'Everything for practicing this week in one place: worked problems with new numbers every time, checked step by step; graph questions; flashcards; and the textbook’s practice questions, with an AI tutor if you get stuck.',
+      href: 'practice-problems.html?w={w}',
+      weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      replaces: /^week\d+-(practice|flashcards)\.html$/,   // hub cards this one stands in for
+      files: ['practice-textbook.html', 'assets/features/practice/']
+    },
     drills: {
       state: 'preview',
       title: 'Practice Problems',
       desc: 'Exam-style problems with new numbers every time. Work them step by step and each step is checked, so you see exactly where an answer went wrong.',
-      href: 'practice-problems.html?w={w}',
+      // reached through the Practice card (tab "Worked Problems")
       weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],   // one generator file per week in assets/features/drills/
       files: ['practice-problems.html', 'assets/features/drills/']
     },
@@ -35,7 +46,7 @@
       state: 'preview',
       title: 'Draw It',
       desc: 'Exam-style graph questions: shift the curve, place the new equilibrium, tap the deadweight loss. Each answer is graded on the graph, with new numbers every time.',
-      href: 'draw-it.html?w={w}',
+      // reached through the Practice card (tab "Graph Questions")
       weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       files: ['draw-it.html', 'assets/features/draw/']
     },
@@ -82,6 +93,24 @@
     document.head.appendChild(st);
   }
 
+  function card(k, f, w) {
+    var tag = f.state === 'preview' ? 'Preview' : 'New';
+    return '<a class="hub-item" data-feature="' + k + '" href="' + esc(f.href.replace('{w}', w)) + '">' +
+      '<div><div class="hub-title">' + esc(f.title) + '<span class="feat-tag">' + tag + '</span></div>' +
+      '<div class="hub-desc">' + esc(f.desc) + '</div></div>' +
+      '<span class="hub-go" aria-hidden="true">&rsaquo;</span></a>';
+  }
+
+  // the practice pages of a week share a tab bar (assets/features/practice/practice.js)
+  function practiceNav() {
+    if (!on('practice')) return;
+    var p = location.pathname.split('/').pop() || '';
+    if (!/^(practice-problems|draw-it|practice-textbook)\.html$|^week\d+-flashcards\.html$/.test(p)) return;
+    var s = document.createElement('script');
+    s.src = 'assets/features/practice/practice.js';
+    document.head.appendChild(s);
+  }
+
   // week hubs: one card per feature that is on and covers this week
   function hubCards() {
     var wm = /(?:^|\/)week(\d+)\.html$/.exec(location.pathname);
@@ -91,11 +120,16 @@
     Object.keys(FEATURES).forEach(function (k) {
       var f = FEATURES[k];
       if (!f.href || !weekOf(k, w)) return;
-      var tag = f.state === 'preview' ? 'Preview' : 'New';
-      cards += '<a class="hub-item" data-feature="' + k + '" href="' + esc(f.href.replace('{w}', w)) + '">' +
-        '<div><div class="hub-title">' + esc(f.title) + '<span class="feat-tag">' + tag + '</span></div>' +
-        '<div class="hub-desc">' + esc(f.desc) + '</div></div>' +
-        '<span class="hub-go" aria-hidden="true">&rsaquo;</span></a>';
+      if (f.replaces) {
+        // stand in for the hub's own cards: put this card where the first of them was
+        var old = Array.prototype.filter.call(list.querySelectorAll('a.hub-item'), function (a) { return f.replaces.test(a.getAttribute('href') || ''); });
+        var html = card(k, f, w);
+        if (old.length) { old[0].insertAdjacentHTML('beforebegin', html); old.forEach(function (a) { a.remove(); }); }
+        else list.insertAdjacentHTML('beforeend', html);
+        css();
+        return;
+      }
+      cards += card(k, f, w);
     });
     if (!cards) return;
     css();
@@ -109,10 +143,10 @@
     d.className = 'feat-strip';
     var off = location.pathname + (location.search.replace(/[?&]preview=(on|off)\b/, '').replace(/^&/, '?') || '');
     off += (off.indexOf('?') >= 0 ? '&' : '?') + 'preview=off';
-    d.innerHTML = '<span>Preview features are on in this browser (practice problems, Draw It, tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
+    d.innerHTML = '<span>Preview features are on in this browser (the Practice section and tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
     document.body.insertBefore(d, document.body.firstChild);
   }
 
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
-  ready(function () { hubCards(); strip(); });
+  ready(function () { hubCards(); strip(); practiceNav(); });
 })();
