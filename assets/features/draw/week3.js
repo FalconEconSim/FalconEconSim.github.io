@@ -103,7 +103,7 @@
     question: function (f) { return 'The price of X ' + (f.p.P1 < f.p.P0 ? 'falls' : 'rises') + ' from ' + money(f.p.P0) + ' to ' + money(f.p.P1) + '. Draw the compensated budget line, then tap bundle C.'; },
     setup: function (f) { var p = f.p, s = f.sol; return 'Her utility is <b>U = X<sup>1/2</sup>Y<sup>1/2</sup></b>, income ' + money(p.I) + ', P<sub>Y</sub> = ' + money(p.Py) + '. She was at A = (' + num(s.XA, 2) + ', ' + num(s.YA, 2) + ') on indifference curve U<sub>1</sub> (purple) and moves to B on the new line. The compensated line has the new prices and keeps her on U<sub>1</sub>: drag its plum end on the Y axis.'; },
     steps: [
-      { kind: 'drag', label: 'The compensated budget line', prompt: 'Drag the plum knob on the Y axis. The line keeps the new slope.', check: function (f) { return f.g.mm || 'Drag the knob on the Y axis.'; } },
+      { kind: 'drag', label: 'The compensated budget line', prompt: 'Drag the round plum handle on the Y axis. The line keeps the new slope.', check: function (f) { return f.g.mm || 'Drag the knob on the Y axis.'; } },
       { kind: 'place', key: 'pt', snap: 0.1, label: 'Bundle C', prompt: 'Tap the bundle C on U_1 that the compensated line just touches.' }
     ],
     initGuess: function (f) { return { y: f.p.I / f.p.Py * 0.5, mm: false, pt: null }; },
@@ -174,8 +174,8 @@
     solve: function (p) { var ev = EV3[p.ev], l = DI.line(p.a, -p.b); return { ev: ev, l1: DI.up(l, -l.b * 4 * ev.d) }; },
     domain: function () { return { X: 40, Y: 28, xs: 5, ys: 4 }; },
     question: function (f) { return f.sol.ev.t + ' Drag her demand curve for X.'; },
-    setup: 'The blue line is her demand curve for X, D<sub>0</sub>, drawn for given income and a given price of Y. Drag its plum knob to where the curve goes. The size of the shift is up to you.',
-    steps: [{ kind: 'drag', label: 'The new demand curve D_1', prompt: 'Drag the plum knob left or right.', check: function (f) { return f.g.k.moved || 'Drag the plum knob.'; } }],
+    setup: 'The downward-sloping line (blue) is her demand curve for X, D<sub>0</sub>, drawn for given income and a given price of Y. Drag its round plum handle to where the curve goes. The size of the shift is up to you.',
+    steps: [{ kind: 'drag', label: 'The new demand curve D_1', prompt: 'Drag the round plum handle left or right.', check: function (f) { return f.g.k.moved || 'Drag the round plum handle.'; } }],
     initGuess: function (f) { return { k: { off: 0, x: DI.r6(Math.round(f.p.a / f.p.b * 0.4 * 2) / 2), moved: false } }; },
     handles: function (f) { if (!f.predicting) return []; var l = DI.line(f.p.a, -f.p.b); return [DI.shiftKnob(f, 'k', l, { step: 0, tag: function (f) { var h = DI.hShift(l, f.g.k.off); return f.g.k.moved ? (h > 0 ? 'right ' : 'left ') + num(Math.abs(h), 1) : 'drag demand'; } })]; },
     render: function (f, S, D) {

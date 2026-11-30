@@ -25,9 +25,9 @@
     solve: function (p) { var mb = line(p.a, -1), pmc = line(p.c, p.bS), smc = up(pmc, p.e); return { m: meet(mb, pmc), s: meet(mb, smc), smc: smc }; },
     domain: function (p) { return exDom(p); },
     question: function (f) { return 'Each unit does ' + money(f.p.e) + ' of damage to people outside the market. Draw social marginal cost, then tap the efficient outcome.'; },
-    setup: function (f) { var p = f.p, s = f.sol; return 'Demand is <b>MB = ' + eq(line(p.a, -1)) + '</b> and supply is <b>PMC = ' + eq(line(p.c, p.bS)) + '</b>; the market settles at Q = ' + num(s.m.q, 2) + ', P = ' + money(s.m.P) + '. The marginal external cost is a constant <b>MEC = ' + money(p.e) + '</b>. Drag the plum knob on PMC to where SMC is.'; },
+    setup: function (f) { var p = f.p, s = f.sol; return 'Demand is <b>MB = ' + eq(line(p.a, -1)) + '</b> and supply is <b>PMC = ' + eq(line(p.c, p.bS)) + '</b>; the market settles at Q = ' + num(s.m.q, 2) + ', P = ' + money(s.m.P) + '. The marginal external cost is a constant <b>MEC = ' + money(p.e) + '</b>. Drag the round plum handle on PMC to where SMC is.'; },
     steps: [
-      { kind: 'drag', label: 'The SMC curve', prompt: 'Drag the plum knob: the curve moves parallel to PMC.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
+      { kind: 'drag', label: 'The SMC curve', prompt: 'Drag the round plum handle: the curve moves parallel to PMC.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
       { kind: 'place', key: 'pt', snap: 0.05, label: 'The efficient outcome', prompt: 'Tap the efficient (Q, P).' }
     ],
     initGuess: function (f) { return { k: { off: 0, x: DI.r6(Math.round((DI.meet(line(f.p.a, -1), line(f.p.c, f.p.bS)).q + 4) * 2) / 2), moved: false }, pt: null }; },
@@ -113,9 +113,9 @@
     solve: function (p) { var mb = line(p.a, -1), pmc = line(p.c, p.bS), smb = up(mb, p.e); return { m: meet(mb, pmc), s: meet(smb, pmc), smb: smb }; },
     domain: function (p) { return exDom(p, p.e); },
     question: function (f) { return 'Each unit gives ' + money(f.p.e) + ' of benefit to people outside the market (think flu shots). Draw social marginal benefit, then tap the efficient outcome.'; },
-    setup: function (f) { var p = f.p, s = f.sol; return 'Buyers\' own benefit is <b>MB = ' + eq(line(p.a, -1)) + '</b> and supply is <b>PMC = ' + eq(line(p.c, p.bS)) + '</b>; the market settles at Q = ' + num(s.m.q, 2) + '. The marginal external benefit is a constant <b>MEB = ' + money(p.e) + '</b>. Drag the plum knob on MB.'; },
+    setup: function (f) { var p = f.p, s = f.sol; return 'Buyers\' own benefit is <b>MB = ' + eq(line(p.a, -1)) + '</b> and supply is <b>PMC = ' + eq(line(p.c, p.bS)) + '</b>; the market settles at Q = ' + num(s.m.q, 2) + '. The marginal external benefit is a constant <b>MEB = ' + money(p.e) + '</b>. Drag the round plum handle on MB.'; },
     steps: [
-      { kind: 'drag', label: 'The SMB curve', prompt: 'Drag the plum knob: the curve moves parallel to MB.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
+      { kind: 'drag', label: 'The SMB curve', prompt: 'Drag the round plum handle: the curve moves parallel to MB.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
       { kind: 'place', key: 'pt', snap: 0.05, label: 'The efficient outcome', prompt: 'Tap the efficient (Q, P).' }
     ],
     initGuess: function (f) { return { k: { off: 0, x: DI.r6(Math.round(DI.meet(line(f.p.a, -1), line(f.p.c, f.p.bS)).q * 0.5 * 2) / 2), moved: false }, pt: null }; },

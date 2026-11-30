@@ -34,9 +34,9 @@
     solve: function (p) { return { e0: nash(p.a, p.cA, p.cB), e1: nash(p.a, p.cA1, p.cB), off: p.cA - p.cA1 }; },
     domain: function (p) { return dom(p.a); },
     question: function (f) { return 'Firm A\'s marginal cost ' + (f.p.cA1 < f.p.cA ? 'falls' : 'rises') + ' from ' + money(f.p.cA) + ' to ' + money(f.p.cA1) + '. Move A\'s best response, then tap the new Cournot equilibrium.'; },
-    setup: function (f) { var p = f.p, s = f.sol; return 'Market demand is <b>P = ' + p.a + ' - Q</b>, Q = q<sub>A</sub> + q<sub>B</sub>. Firm B\'s marginal cost is ' + money(p.cB) + '. The best responses cross at N = (' + s.e0.qA + ', ' + s.e0.qB + '). Drag the plum knob on BR<sub>A</sub>.'; },
+    setup: function (f) { var p = f.p, s = f.sol; return 'Market demand is <b>P = ' + p.a + ' - Q</b>, Q = q<sub>A</sub> + q<sub>B</sub>. Firm B\'s marginal cost is ' + money(p.cB) + '. The best responses cross at N = (' + s.e0.qA + ', ' + s.e0.qB + '). Drag the round plum handle on BR<sub>A</sub>.'; },
     steps: [
-      { kind: 'drag', label: 'The new BR_A', prompt: 'Drag the plum knob on BR_A. It moves parallel to itself.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
+      { kind: 'drag', label: 'The new BR_A', prompt: 'Drag the round plum handle on BR_A. It moves parallel to itself.', check: function (f) { return f.g.k.moved || 'Drag the knob.'; } },
       { kind: 'place', key: 'pt', snap: 0.5, label: 'The new equilibrium', prompt: 'Tap where the best responses now cross.' }
     ],
     initGuess: function (f) { return { k: { off: 0, x: DI.r6(Math.round(((f.p.a - f.p.cA) - 0.85 * f.dom.Y) / 2)), moved: false }, pt: null }; },
@@ -115,7 +115,7 @@
         total: 100 * k, msg: msg,
         rows: [['q_A', g ? num(g.x, 1) : '-', num(x)], ['q_B', g ? num(g.y, 1) : '-', num(y)], ['Total Q', g ? num(g.x + g.y, 1) : '-', num(x + y) + ' (Cournot ' + num(2 * s.N) + ')']],
         why: st ? 'Backward induction. B, the follower, plays its best response q<sub>B</sub> = (' + (p.a - p.c) + ' - q<sub>A</sub>)/2. A knows this and substitutes it into its profit, which gives q<sub>A</sub> = (a - c)/2 = ' + s.sA + '. Then q<sub>B</sub> = (a - c)/4 = ' + s.sB + '. The leader produces more than at Cournot (' + s.N + ') and earns more; the follower produces less. Total output rises to ' + (s.sA + s.sB) + '.'
-          : 'As one monopolist the firms set MR = MC: ' + p.a + ' - 2Q = ' + p.c + ', so Q = ' + (p.a - p.c) / 2 + ', split ' + s.k + ' each (the green line is every split of that total). It is off both best responses: each firm would gain by producing more, which is why the cartel is a prisoner\'s dilemma and Cournot firms produce ' + s.N + ' each instead.'
+          : 'As one monopolist the firms set MR = MC: ' + p.a + ' - 2Q = ' + p.c + ', so Q = ' + (p.a - p.c) / 2 + ', split ' + s.k + ' each (the straight line sloping down, in green, is every split of that total). It is off both best responses: each firm would gain by producing more, which is why the cartel is a prisoner\'s dilemma and Cournot firms produce ' + s.N + ' each instead.'
       };
     }
   });

@@ -99,7 +99,7 @@
     question: 'Draw marginal revenue, then tap the monopolist\'s price and quantity.',
     setup: function (f) { var p = f.p; return 'A monopolist faces demand <b>' + eqn(line(p.a, -p.b), 'D') + '</b> and has a constant marginal cost of <b>' + money(p.c) + '</b>. MR starts where demand starts; drag its plum end along the quantity axis to where MR reaches zero.'; },
     steps: [
-      { kind: 'drag', label: 'The MR curve', prompt: 'Drag the plum knob on the quantity axis to where MR hits zero.', check: function (f) { return f.g.mm || 'Drag the knob on the quantity axis.'; } },
+      { kind: 'drag', label: 'The MR curve', prompt: 'Drag the round plum handle on the quantity axis to where MR hits zero.', check: function (f) { return f.g.mm || 'Drag the knob on the quantity axis.'; } },
       { kind: 'place', key: 'pt', label: 'The monopoly price and quantity', prompt: 'Tap the point (Q, P) the monopolist picks.' }
     ],
     initGuess: function (f) { return { mr: f.dom.X * 0.85, mm: false, pt: null }; },
@@ -263,7 +263,7 @@
     question: function (f) { return 'Marginal cost ' + (f.p.dc > 0 ? 'rises' : 'falls') + ' by ' + money(Math.abs(f.p.dc)) + ' per unit. Move MC, then tap the new monopoly price and quantity.'; },
     setup: function (f) { var p = f.p, s = f.sol; return 'Demand is <b>' + eqn(line(p.a, -p.b), 'D') + '</b> and MR (dashed) is <b>P = ' + num(p.a) + ' - ' + num(2 * p.b) + 'Q</b>. With MC = ' + money(p.c) + ' the firm sells ' + num(s.Qm0) + ' at ' + money(s.Pm0) + '.'; },
     steps: [
-      { kind: 'drag', label: 'The new MC', prompt: 'Drag the plum knob on MC up or down.', check: function (f) { return f.g.mm || 'Drag the MC knob.'; } },
+      { kind: 'drag', label: 'The new MC', prompt: 'Drag the round plum handle on MC up or down.', check: function (f) { return f.g.mm || 'Drag the MC knob.'; } },
       { kind: 'place', key: 'pt', label: 'The new monopoly point', prompt: 'Tap the new (Q, P) the monopolist picks.' }
     ],
     initGuess: function (f) { return { c: f.p.c, mm: false, pt: null }; },

@@ -139,9 +139,9 @@
     solve: function (p) { var c = firm(p); return { c: c, q0: c.qStar(p.P), q1: c.qStar(p.P - p.t) }; },
     domain: function (p) { return fDom(p, p.P + 4); },
     question: function (f) { return 'The government taxes the firm ' + money(f.p.t) + ' on every unit it sells. Move the SMC curve, then tap the new best output at the same price.'; },
-    setup: function (f) { var p = f.p, s = f.sol; return 'The firm has ' + stc(p) + ' and the market price stays at ' + money(p.P) + '. Before the tax it produces ' + num(s.q0, 2) + ' units. Drag the plum knob on SMC.'; },
+    setup: function (f) { var p = f.p, s = f.sol; return 'The firm has ' + stc(p) + ' and the market price stays at ' + money(p.P) + '. Before the tax it produces ' + num(s.q0, 2) + ' units. Drag the round plum handle on SMC.'; },
     steps: [
-      { kind: 'drag', label: 'SMC with the tax', prompt: 'Drag the plum knob: the whole curve moves.', check: function (f) { return f.g.k.moved || 'Drag the knob on SMC.'; } },
+      { kind: 'drag', label: 'SMC with the tax', prompt: 'Drag the round plum handle: the whole curve moves.', check: function (f) { return f.g.k.moved || 'Drag the knob on SMC.'; } },
       { kind: 'place', key: 'pt', snap: 0.05, label: 'The new best output', prompt: 'Tap the new (q, P).' }
     ],
     initGuess: function (f) { var c = firm(f.p); return { k: { off: 0, x: DI.r6(Math.round(c.qv * 20) / 20), moved: false }, pt: null }; },   // knob low on SMC, away from the answer

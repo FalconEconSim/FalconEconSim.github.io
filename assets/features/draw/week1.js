@@ -87,9 +87,9 @@
     },
     domain: mDom,
     question: function (f) { return 'In the market for ' + f.sol.ev.m + ': ' + f.sol.ev.t + ' Show the effect on the graph.'; },
-    setup: function (f) { return 'The market starts at E<sub>0</sub>, where demand D<sub>0</sub> crosses supply S<sub>0</sub>. Drag the curve that shifts (grab its plum knob) in the direction it moves; the size of the shift is up to you. Then tap the new equilibrium E<sub>1</sub>.'; },
+    setup: function (f) { return 'The market starts at E<sub>0</sub>, where demand D<sub>0</sub> crosses supply S<sub>0</sub>. Drag the curve that shifts (grab its round plum handle) in the direction it moves; the size of the shift is up to you. Then tap the new equilibrium E<sub>1</sub>.'; },
     steps: [
-      { kind: 'drag', label: 'Shift the curve that moves', prompt: 'Drag the plum knob on the curve that shifts. Only one curve moves.', check: function (f) { return f.g.kD.moved || f.g.kS.moved || 'Drag one of the plum knobs to move its curve.'; } },
+      { kind: 'drag', label: 'Shift the curve that moves', prompt: 'Drag the round plum handle on the curve that shifts. Only one curve moves.', check: function (f) { return f.g.kD.moved || f.g.kS.moved || 'Drag one of the round plum handles to move its curve.'; } },
       { kind: 'place', key: 'pt', label: 'The new equilibrium E_1', prompt: 'Tap where your new curve crosses the curve that did not move.' }
     ],
     initGuess: function (f) { return { kD: { off: 0, x: knobX(f.p, null, 'D'), moved: false }, kS: { off: 0, x: knobX(f.p, null, 'S'), moved: false }, pt: null }; },
@@ -194,7 +194,7 @@
       return 'Demand is <b>' + eqn(Dl(p), 'D_0').replace('D_0', 'D<sub>0</sub>') + '</b> and supply is <b>' + eqn(Sl(p), 'S_0').replace('S_0', 'S<sub>0</sub>') + '</b>. They cross at E<sub>0</sub>: P = ' + money(p.Pe) + ', Q = ' + p.Qe + '.';
     },
     steps: [
-      { kind: 'drag', label: function (f) { return 'Shift ' + curveWord(f.p.c2) + ' by the right amount'; }, prompt: 'Drag the plum knob. The curve moves parallel to itself.', check: function (f) { return f.g.k.moved || 'Drag the plum knob first.'; } },
+      { kind: 'drag', label: function (f) { return 'Shift ' + curveWord(f.p.c2) + ' by the right amount'; }, prompt: 'Drag the round plum handle. The curve moves parallel to itself.', check: function (f) { return f.g.k.moved || 'Drag the round plum handle first.'; } },
       { kind: 'place', key: 'pt', label: 'The new equilibrium E_1', prompt: 'Tap where the new curve crosses the other one.' }
     ],
     initGuess: function (f) { return { k: { off: 0, x: knobX(f.p, null, f.p.c2), moved: false }, pt: null }; },
@@ -263,8 +263,8 @@
     solve: function (p) { var qd = qAt(Dl(p), p.P), qs = qAt(Sl(p), p.P); return { qd: qd, qs: qs, ex: Math.abs(qs - qd) }; },
     domain: mDom,
     question: function (f) { return 'The price is held at ' + money(f.p.P) + ', ' + (f.p.above ? 'above' : 'below') + ' equilibrium. Mark how much buyers want and how much sellers offer.'; },
-    setup: function (f) { var p = f.p; return 'Demand is <b>' + eqn(Dl(p), 'D') + '</b> and supply is <b>' + eqn(Sl(p), 'S') + '</b>; they cross at P = ' + money(p.Pe) + '. Drag the two plum knobs along the ' + money(p.P) + ' price line: one to the quantity demanded Q<sub>d</sub>, one to the quantity supplied Q<sub>s</sub>.'; },
-    steps: [{ kind: 'drag', label: 'Q_d and Q_s at the held price', prompt: function (f) { return f.g.md || f.g.ms ? 'Good. Now the other knob.' : 'Drag both plum knobs along the price line.'; }, check: function (f) { return (f.g.md && f.g.ms) || 'Move both knobs.'; } }],
+    setup: function (f) { var p = f.p; return 'Demand is <b>' + eqn(Dl(p), 'D') + '</b> and supply is <b>' + eqn(Sl(p), 'S') + '</b>; they cross at P = ' + money(p.Pe) + '. Drag the two round plum handles along the ' + money(p.P) + ' price line: one to the quantity demanded Q<sub>d</sub>, one to the quantity supplied Q<sub>s</sub>.'; },
+    steps: [{ kind: 'drag', label: 'Q_d and Q_s at the held price', prompt: function (f) { return f.g.md || f.g.ms ? 'Good. Now the other knob.' : 'Drag both round plum handles along the price line.'; }, check: function (f) { return (f.g.md && f.g.ms) || 'Move both knobs.'; } }],
     initGuess: function (f) { return { qd: 1, qs: 19, md: false, ms: false }; },
     handles: function (f, S) {
       if (!f.predicting) return [];

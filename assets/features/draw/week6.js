@@ -22,7 +22,7 @@
     solve: function (p) { var L = p.q * Math.sqrt(p.r / p.w), K = p.q * Math.sqrt(p.w / p.r); return { L: L, K: K, TC: p.w * L + p.r * K }; },
     domain: function () { return { X: 16, Y: 16, xs: 2, ys: 2 }; },
     question: function (f) { return 'What is the cheapest way to make Q = ' + f.p.q + '? Tap the bundle on the isoquant.'; },
-    setup: function (f) { var p = f.p; return 'The technology is <b>Q = L<sup>1/2</sup>K<sup>1/2</sup></b> (so MRTS = -K/L). A worker costs <b>w = ' + money(p.w) + '</b> and a machine <b>r = ' + money(p.r) + '</b>. The green curve is the isoquant Q = ' + p.q + '.'; },
+    setup: function (f) { var p = f.p; return 'The technology is <b>Q = L<sup>1/2</sup>K<sup>1/2</sup></b> (so MRTS = -K/L). A worker costs <b>w = ' + money(p.w) + '</b> and a machine <b>r = ' + money(p.r) + '</b>. The curved line (green) is the isoquant Q = ' + p.q + '.'; },
     steps: [{ kind: 'place', key: 'pt', snap: 0.1, label: 'The cheapest bundle', prompt: 'Tap the bundle on the isoquant.' }],
     hover: { snap: 0.5, value: function (f, x, y) { return 'TC = ' + money(f.p.w * x + f.p.r * y); } },
     render: function (f, S, D) {
@@ -74,7 +74,7 @@
       if (p.ev === 'C') return 'The firm\'s spending ' + (p.C1 > p.TC ? 'rises' : 'falls') + ' from ' + money(p.TC) + ' to ' + money(p.C1) + '. Drag the ends of the isocost line to the new line.';
       return (p.ev === 'w' ? 'The wage ' : 'The rental rate of capital ') + ((p.ev === 'w' ? p.w1 > p.w : p.r1 > p.r) ? 'rises' : 'falls') + ' from ' + money(p.ev === 'w' ? p.w : p.r) + ' to ' + money(p.ev === 'w' ? p.w1 : p.r1) + '. Drag the ends of the ' + money(p.TC) + ' isocost line to the new line.';
     },
-    setup: function (f) { var p = f.p; return 'w = ' + money(p.w) + ', r = ' + money(p.r) + '. The blue line is every bundle that costs ' + money(p.TC) + ': <b>' + num(p.w) + 'L + ' + num(p.r) + 'K = ' + num(p.TC) + '</b>. Drag the plum ends along the axes; leave an end alone if it does not move.'; },
+    setup: function (f) { var p = f.p; return 'w = ' + money(p.w) + ', r = ' + money(p.r) + '. The straight line (blue) is every bundle that costs ' + money(p.TC) + ': <b>' + num(p.w) + 'L + ' + num(p.r) + 'K = ' + num(p.TC) + '</b>. Drag the plum ends along the axes; leave an end alone if it does not move.'; },
     steps: [{ kind: 'drag', label: 'The new isocost line', prompt: 'Drag one or both plum ends.', check: function (f) { return f.g.mx || f.g.my || 'Drag at least one end.'; } }],
     initGuess: function (f) { return { x: f.p.TC / f.p.w, y: f.p.TC / f.p.r, mx: false, my: false }; },
     handles: function (f, S) {
@@ -133,7 +133,7 @@
     solve: function (p) { return cost(p); },
     domain: function (p) { var c = cost(p), Y = Math.ceil(c.at * 1.9 / 10) * 10; return { X: Math.ceil(c.qa * 1.8), Y: Y, xs: 1, ys: Y > 60 ? 10 : 5 }; },
     question: 'SMC is not drawn. Tap where it crosses AVC, then where it crosses ATC.',
-    setup: function (f) { var p = f.p; return 'Short-run cost is <b>STC = ' + p.F + ' + ' + num(p.a) + 'q - ' + p.b + 'q<sup>2</sup> + q<sup>3</sup></b>. The orange curve is ATC and the green one is AVC.'; },
+    setup: function (f) { var p = f.p; return 'Short-run cost is <b>STC = ' + p.F + ' + ' + num(p.a) + 'q - ' + p.b + 'q<sup>2</sup> + q<sup>3</sup></b>. The higher U-shaped curve (orange) is ATC and the lower one (green) is AVC.'; },
     steps: [
       { kind: 'place', key: 'v', snap: 0.05, label: 'SMC crosses AVC', prompt: 'Tap where SMC crosses AVC.' },
       { kind: 'place', key: 'a', snap: 0.05, label: 'SMC crosses ATC', prompt: 'Tap where SMC crosses ATC.' }

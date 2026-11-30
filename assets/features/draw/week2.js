@@ -41,7 +41,7 @@
       var g = p.ev === 'Px' ? 'X' : 'Y', a = p.ev === 'Px' ? p.Px : p.Py, b = p.ev === 'Px' ? p.Px1 : p.Py1;
       return 'The price of ' + g + ' ' + (b > a ? 'rises' : 'falls') + ' from ' + money(a) + ' to ' + money(b) + '. Drag the ends of her budget line to the new line.';
     },
-    setup: function (f) { var p = f.p; return 'Her income is ' + money(p.I) + ', P<sub>X</sub> = ' + money(p.Px) + ' and P<sub>Y</sub> = ' + money(p.Py) + ': the blue line is ' + budget(p) + '. Drag the plum ends along the axes (leave an end where it is if it does not move).'; },
+    setup: function (f) { var p = f.p; return 'Her income is ' + money(p.I) + ', P<sub>X</sub> = ' + money(p.Px) + ' and P<sub>Y</sub> = ' + money(p.Py) + ': the straight line (blue) is ' + budget(p) + '. Drag the plum ends along the axes (leave an end where it is if it does not move).'; },
     steps: [{ kind: 'drag', label: 'The new budget line', prompt: 'Drag one or both plum ends along the axes.', check: function (f) { return f.g.mx || f.g.my || 'Drag at least one end.'; } }],
     initGuess: function (f) { return { x: f.p.I / f.p.Px, y: f.p.I / f.p.Py, mx: false, my: false }; },
     handles: function (f, S) {
