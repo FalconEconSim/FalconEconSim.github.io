@@ -149,7 +149,7 @@
     document.addEventListener("click", function (e) {
       if (!open || !e.target.isConnected) return;
       if (wrap.contains(e.target)) return;
-      if (e.target.closest && e.target.closest(".ecbot-lb, .ecask-fig")) return;
+      if (e.target.closest && e.target.closest(".ecbot-lb, .ecask-fig, [data-ask-open]")) return;   // links that open the popover
       setOpen(false);
     });
 

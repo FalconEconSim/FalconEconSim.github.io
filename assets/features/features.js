@@ -100,6 +100,9 @@
       '.feat-tag{display:inline-block;margin-left:.5em;padding:.05em .5em;border-radius:999px;font-size:.72em;font-weight:600;letter-spacing:.02em;vertical-align:.15em;background:var(--unit-tint,#f3e8ef);color:var(--unit-ink,#7a1f5c);border:1px solid currentColor}' +
       '.feat-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:.3em .8em;align-items:center;padding:.35em 1em;font:600 12px/1.3 system-ui,sans-serif;background:#7a1f5c;color:#fff;text-align:center}' +
       '.feat-strip a{color:#fff;text-decoration:underline;font-weight:500}' +
+      '.hub-note{margin:.25rem 0 .5rem;padding:.6rem .9rem;border-radius:var(--radius,8px);background:var(--paper-raised);font-size:var(--t-body-sm);line-height:1.5;color:var(--ink-soft)}' +
+      '.hub-help{margin:-.25rem 0 .75rem;font-size:var(--t-body-sm);line-height:1.55;color:var(--ink-soft)}' +
+      '.hub-help a,.hub-help button{color:var(--unit-ink);text-decoration:underline;text-underline-offset:3px;font:inherit;background:none;border:0;padding:0;cursor:pointer}' +
       '@media print{.feat-strip{display:none}}';
     document.head.appendChild(st);
   }
@@ -148,9 +151,31 @@
       if (prev) { prev.insertAdjacentHTML('afterend', card(k, f, w)); css(); return; }
       cards += card(k, f, w);
     });
+    homeworkHelp(list, w);
+    noSlidesNote(list, w);
     if (!cards) return;
     css();
     list.insertAdjacentHTML('beforeend', '<div class="hub-group">Try It Yourself</div>' + cards);
+  }
+
+  // under the Graded Homework card: where to get help (pilot: students stuck on homework did not find it)
+  function homeworkHelp(list, w) {
+    if (!on('practice')) return;
+    var hw = Array.prototype.filter.call(list.querySelectorAll('a.hub-item'), function (a) { return /Graded Homework/.test(a.textContent); })[0];
+    if (!hw || list.querySelector('.hub-help')) return;
+    css();
+    hw.insertAdjacentHTML('afterend', '<p class="hub-help">Stuck on a part? This week’s <a href="practice-problems.html?w=' + w + '">Worked Problems</a> are the same kinds of questions, checked step by step, or <button type="button" class="hub-help-ask" data-ask-open>ask the course AI to walk you through it</button>.</p>');
+    var b = list.querySelector('.hub-help-ask');
+    b.addEventListener('click', function () { if (window.EC224Ask) window.EC224Ask.open({ tutor: true, opener: b }); });
+  }
+
+  // weeks without a slides card (1, 8 to 12 so far): say so, instead of leaving students to hunt (pilot)
+  function noSlidesNote(list, w) {
+    if (!on('practice') || list.querySelector('a.hub-item[href$="-slides.html"]') || list.querySelector('.hub-note')) return;
+    var grp = list.querySelector('.hub-group');
+    if (!grp) return;
+    css();
+    grp.insertAdjacentHTML('afterend', '<p class="hub-note">Slides and lecture videos for week ' + w + ' are not on this site yet. The textbook chapter below covers the lecture material.</p>');
   }
 
   function strip() {
