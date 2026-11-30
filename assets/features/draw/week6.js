@@ -42,10 +42,13 @@
       var d = g ? DI.pxDist(S, g.x, g.y, s.L, s.K) : 1e9, k = DI.pxScore(d, 16, 80);
       var cost = g ? p.w * g.x + p.r * g.y : 0, onIso = g && Math.abs(g.x * g.y - p.q * p.q) / (p.q * p.q) < 0.12;
       var msg = k > 0.8 ? 'Right: there the isocost line is tangent to the isoquant.' : !g ? '' : !onIso ? 'That bundle does not make exactly Q = ' + p.q + '. Stay on the isoquant.' :
-        'On the isoquant, but it costs ' + money(cost) + ', more than ' + money(s.TC) + '. ' + (g.y / g.x > p.w / p.r ? 'Use more labor and less capital.' : 'Use more capital and less labor.');
+        // near the answer both costs round to the same dollar ("$30, more than $30": pilot S08), so show cents
+        (money(cost) === money(s.TC)
+          ? 'On the isoquant and close: it costs $' + cost.toFixed(2) + ', a little more than the cheapest $' + s.TC.toFixed(2) + '. '
+          : 'On the isoquant, but it costs ' + money(cost) + ', more than ' + money(s.TC) + '. ') + (g.y / g.x > p.w / p.r ? 'Use more labor and less capital.' : 'Use more capital and less labor.');
       return {
         total: 100 * k, msg: msg,
-        rows: [['Bundle (L, K)', g ? '(' + num(g.x, 1) + ', ' + num(g.y, 1) + ')' : '-', '(' + s.L + ', ' + s.K + ')'], ['Cost', g ? money(cost) : '-', money(s.TC)]],
+        rows: [['Bundle (L, K)', g ? '(' + num(g.x, 1) + ', ' + num(g.y, 1) + ')' : '-', '(' + s.L + ', ' + s.K + ')'], ['Cost'].concat(g && money(cost) === money(s.TC) && Math.abs(cost - s.TC) > 0.004 ? ['$' + cost.toFixed(2), '$' + s.TC.toFixed(2)] : [g ? money(cost) : '-', money(s.TC)])],
         why: 'The cheapest bundle is where the isocost line just touches the isoquant: MRTS = -w/r, so K/L = w/r = ' + num(p.w / p.r, 3) + ' and K = ' + num(p.w / p.r, 3) + 'L. On the isoquant LK = ' + p.q * p.q + ', so L = ' + s.L + ' and K = ' + s.K + '. It costs ' + money(p.w) + ' &times; ' + s.L + ' + ' + money(p.r) + ' &times; ' + s.K + ' = ' + money(s.TC) + '. The input that is relatively cheaper is used more.'
       };
     }

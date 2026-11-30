@@ -195,7 +195,8 @@
     // A span that starts with a digit ($32 + Q = 80 - Q$, $2Q = 48$, $30$) is math only if it looks
     // like math (see digitMath); otherwise its "$" is a currency sign and is left as text.
     var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$(?![\s\d])((?:\\\$|[^$\n])*?[^\s\\])\$|(?<!\\)\$(\d(?:\\\$|[^$\n]){0,150}?)\$(?![\w\d])|\\\(([\s\S]+?)\\\)/g;
-    function digitMath(s) { return /^[\d.,]+$/.test(s) || /^\d+[A-Za-z]/.test(s) || /[=^_\\]/.test(s); }
+    // ($76 - 4Q$: a number, an operator and a one-letter variable is math too)
+    function digitMath(s) { return /^[\d.,]+$/.test(s) || /^\d+[A-Za-z]/.test(s) || /[=^_\\]/.test(s) || (/[-+*/]/.test(s) && /(^|[^A-Za-z])[A-Za-z](?![A-Za-z])/.test(s)); }
     var out = "", last = 0, m;
     while ((m = re.exec(text))) {
       if (m[4] !== undefined && !digitMath(m[4])) { re.lastIndex = m.index + 1; continue; }
