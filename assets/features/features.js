@@ -27,7 +27,7 @@
     // cards, and a tab bar across the week's practice pages (assets/features/practice/).
     practice: {
       state: 'preview',
-      title: 'Practice',
+      title: 'Practice this week',
       desc: 'Everything for practicing this week in one place: worked problems with new numbers every time, checked step by step; graph questions; flashcards; and the textbook’s practice questions, with an AI tutor if you get stuck.',
       href: 'practice-problems.html?w={w}',
       weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],

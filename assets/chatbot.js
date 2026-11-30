@@ -427,10 +427,10 @@
       }
       root.classList.toggle("ecbot-tutoring", tutor.on);
       input.maxLength = tutor.on ? 1500 : 500;
-      input.placeholder = tutor.on ? "Ask a question or paste your working" : (context && context.placeholder) || basePlaceholder;
+      input.placeholder = tutor.on ? "Type your answer, a question or your working" : (context && context.placeholder) || basePlaceholder;
       if (!quiet && log.querySelector(".ecbot-turn")) {
         log.appendChild(el("p", "ecbot-mode-note", tutor.on
-          ? "Tutor mode on. I will guide you with questions instead of giving answers. Paste your working and I will find the first step that went wrong."
+          ? "Tutor mode on. Ask your question and I will guide you one step at a time, with questions instead of answers. When I ask you something, type your answer in the box. You can also paste your working and I will find the first step that went wrong."
           : "Tutor mode off. Back to direct answers."));
         log.scrollTop = log.scrollHeight;
       }
@@ -622,7 +622,7 @@
       context = ctx || null;
       ctxRow.hidden = !context;
       ctxName.textContent = context ? context.label : "";
-      input.placeholder = tutor.on ? "Ask a question or paste your working" : context && context.placeholder ? context.placeholder : basePlaceholder;
+      input.placeholder = tutor.on ? "Type your answer, a question or your working" : context && context.placeholder ? context.placeholder : basePlaceholder;
     }
     ctxRow.querySelector("button").addEventListener("click", function () { setContext(null); input.focus(); });
 
