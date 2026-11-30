@@ -90,7 +90,7 @@
           D.num('xc', T`Bundle C: how much \(X\) at the compensated bundle? It is on her original indifference curve, at the new price ratio.`, xc, {
             post: 'units', uses: ['xa'], carry: function (v) { return Math.sqrt(v.xa * ya * py / p1); },
             note: clean ? null : 'Round to 2 decimal places.',
-            hint: T`Two equations: the tangency at the new prices, \(Y/X = P_X/P_Y = ${p1}/${py}\), and the old utility, \(XY = X_A Y_A = ${N(u1)}\). Substitute the first into the second.`,
+            hint: T`Two equations: the tangency at the new prices, \(Y/X = P_X/P_Y = ${p1}/${py}\), and the old utility, \(XY = X_A Y_A = ${N(u1)}\). Substitute the first into the second: \(X \cdot \tfrac{${p1}}{${py}}X = ${N(u1)}\) has \(X^2\) in it, which is why the answer is a square root.`,
             mistakes: [
               [slutX, T`That keeps the old bundle A just affordable at the new prices (income ${N(p1 * xa + py * ya)}). This course holds utility constant instead: C is the tangency on the original indifference curve, \(XY = ${N(u1)}\).`],
               [xb, 'That is bundle B. C uses the new price ratio but keeps her on the old indifference curve U1, with less income.'],

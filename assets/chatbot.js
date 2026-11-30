@@ -413,7 +413,7 @@
     function tutorAllowed() { return !!(window.EC224Features && window.EC224Features.on("tutor")); }
     function setTutor(v, quiet) {
       tutor.on = !!v;
-      tutor.history = [];
+      // keep the conversation: switching tutor mode on mid-topic must not lose the topic (pilot S09)
       try { localStorage.setItem(TUTOR_KEY, tutor.on ? "1" : "0"); } catch (e) {}
       if (tutor.sw) {
         tutor.sw.setAttribute("aria-checked", tutor.on ? "true" : "false");
