@@ -237,7 +237,7 @@
       for (var k = 0; k < s.mistakes.length; k++) if (s.mistakes[k][0] === raw) return { ok: false, kind: 'mistake', msg: s.mistakes[k][1] };
       var cf = carryCheck(p, s, raw, answers);
       if (cf) return cf;
-      return { ok: false, kind: 'wrong', msg: 'Not quite. Look at the hint for this step.' };
+      return { ok: false, kind: 'wrong', msg: 'Open the hint for this step: it shows the idea to use.' };
     }
     if (raw == null || String(raw).trim() === '') return { ok: false, kind: 'empty', msg: 'Type an answer first.' };
     var v = parseNum(raw);
@@ -259,7 +259,7 @@
     if (Math.abs(s.ans) > 1e-9 && close(s, -v, s.ans)) return { ok: false, kind: 'sign', msg: 'The size is right but the sign is wrong.', v: v };
     if (s.post === '%' && Math.abs(s.ans) > 1e-9 && close(s, v * 100, s.ans)) return { ok: false, kind: 'pct', msg: 'Enter this one as a percent: ' + n(v * 100, s.dp) + ' rather than ' + n(v, 4) + '.', v: v };
     if (Math.abs(v - s.ans) <= 6 * tolOf(s)) return { ok: false, kind: 'close', msg: 'Very close. Check your rounding: ' + roundText(s.dp).toLowerCase(), v: v };
-    return { ok: false, kind: 'wrong', msg: 'Not quite. Look at the hint for this step.', v: v };
+    return { ok: false, kind: 'wrong', msg: 'Open the hint for this step: it shows the idea to use.', v: v };
   };
 
   // Error carried forward: right given the student's own earlier answers?
