@@ -399,7 +399,8 @@
     var el = document.getElementById('dr-tally');
     if (!el) return;
     var t = readTally()[String(st.week)] || { a: 0, s: 0 };
-    el.innerHTML = 'Week ' + st.week + ' so far on this device: <strong>' + t.s + '</strong> solved of <strong>' + t.a +
+    // problems finished with the solution open are counted on their own line, not as nothing (pilot S07, S10)
+    el.innerHTML = 'Week ' + st.week + ' so far on this device: <strong>' + t.s + '</strong> solved on your own' + (t.h ? ', <strong>' + t.h + '</strong> with the solution open' : '') + ', of <strong>' + t.a +
       '</strong> attempted. <button type="button" class="dr-link" id="dr-reset">Reset</button>';
     document.getElementById('dr-reset').addEventListener('click', function () {
       var all = readTally(); delete all[String(st.week)]; writeTally(all); showTally();
@@ -557,7 +558,8 @@
           bump(st.week, 's');
           done.textContent = 'Solved: every step is right. Press New numbers for another one.';
         } else {
-          done.textContent = 'Every step is right. This one does not count as solved because the solution was open; try New numbers.';
+          bump(st.week, 'h');
+          done.textContent = 'Every step is right, with the solution open. Try New numbers to do one on your own.';
         }
         showTally();
         document.getElementById('dr-new').focus({ preventScroll: true });
