@@ -39,14 +39,6 @@
       weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       files: ['draw-it.html', 'assets/features/draw/']
     },
-    games: {
-      state: 'preview',
-      title: 'Classroom Game',
-      desc: 'Play this week\u2019s game live in class from your phone. Enter the code your professor shows on the screen.',
-      href: 'play.html',
-      weeks: [9, 10, 11],     // prisoner's dilemma, Cournot, public goods
-      files: ['play.html', 'host.html', 'assets/features/games/', 'C:\\MicroSite\\games-worker (Cloudflare worker, outside the repo)']
-    },
     tutor: {
       state: 'preview',
       // no hub card: it is a "Tutor mode" switch inside the course AI (assets/chatbot.js)
@@ -117,7 +109,7 @@
     d.className = 'feat-strip';
     var off = location.pathname + (location.search.replace(/[?&]preview=(on|off)\b/, '').replace(/^&/, '?') || '');
     off += (off.indexOf('?') >= 0 ? '&' : '?') + 'preview=off';
-    d.innerHTML = '<span>Preview features are on in this browser (practice problems, Draw It, classroom games, tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
+    d.innerHTML = '<span>Preview features are on in this browser (practice problems, Draw It, tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
     document.body.insertBefore(d, document.body.firstChild);
   }
 
