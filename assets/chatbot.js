@@ -73,15 +73,17 @@
   // The worker answers {answer, answered, sources, matches, suggestions}. Besides real
   // HTTP errors, it reports a Gemini quota hit as a 200 whose only content is a
   // "rate limit" sentence (no `answered` field): that is treated as "busy" too.
-  async function ask(workerUrl, question) {
+  // extra (optional): { mode: "tutor", history: [{ role: "student"|"tutor", text }] } for tutor mode
+  async function ask(workerUrl, question, extra) {
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
-    var res;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, extra && extra.mode === "tutor" ? TIMEOUT_MS * 2 : TIMEOUT_MS) : null;
+    var res, body = { question: question };
+    if (extra && extra.mode) { body.mode = extra.mode; body.history = extra.history || []; }
     try {
       res = await fetch(workerUrl || DEFAULT_WORKER, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question }),
+        body: JSON.stringify(body),
         signal: ctrl ? ctrl.signal : undefined,
       });
     } catch (e) {
@@ -382,6 +384,47 @@
 
     var context = null, busy = false, basePlaceholder = input.placeholder;
 
+    // ---- tutor mode (optional feature "tutor"; see assets/features/features.js) ----
+    // A switch above the question box. When on, the worker guides with questions instead of
+    // answering, and this thread keeps the conversation so far (sent as `history`).
+    var TUTOR_KEY = "ec224-tutor";
+    var tutor = { on: false, history: [], sw: null };
+    function tutorAllowed() { return !!(window.EC224Features && window.EC224Features.on("tutor")); }
+    function setTutor(v, quiet) {
+      tutor.on = !!v;
+      tutor.history = [];
+      try { localStorage.setItem(TUTOR_KEY, tutor.on ? "1" : "0"); } catch (e) {}
+      if (tutor.sw) tutor.sw.setAttribute("aria-checked", tutor.on ? "true" : "false");
+      root.classList.toggle("ecbot-tutoring", tutor.on);
+      input.maxLength = tutor.on ? 1500 : 500;
+      input.placeholder = tutor.on ? "Ask a question or paste your working" : (context && context.placeholder) || basePlaceholder;
+      if (!quiet && log.querySelector(".ecbot-turn")) {
+        log.appendChild(el("p", "ecbot-mode-note", tutor.on
+          ? "Tutor mode on. I will guide you with questions instead of giving answers. Paste your working and I will find the first step that went wrong."
+          : "Tutor mode off. Back to direct answers."));
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+    function addTutorSwitch() {
+      if (tutor.sw || !tutorAllowed()) return;
+      var row = el("div", "ecbot-tutor");
+      var sw = el("button", "ecbot-switch");
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", "false");
+      sw.innerHTML = '<span class="ecbot-knob" aria-hidden="true"></span><span>Tutor mode</span>';
+      sw.addEventListener("click", function () { if (!busy) setTutor(!tutor.on); });
+      row.appendChild(sw);
+      row.appendChild(el("span", "ecbot-tutor-hint", "Guides you step by step instead of giving the answer"));
+      form.insertBefore(row, form.firstChild);
+      tutor.sw = sw;
+      var saved = null;
+      try { saved = localStorage.getItem(TUTOR_KEY); } catch (e) {}
+      setTutor(saved === "1", true);
+    }
+    addTutorSwitch();
+    if (!tutor.sw) document.addEventListener("ec224:features", addTutorSwitch);
+
     // empty state: one line of what this is, and a few questions to start with
     var intro = el("div", "ecbot-empty");
     function drawIntro(starters) {
@@ -439,6 +482,7 @@
     function addNext(turn, q, suggestions) {
       var list = (suggestions && suggestions.length)
         ? suggestions.slice(0, 3).map(function (s) { return [s, s]; })
+        : tutor.on ? [["Give me a hint", "Give me a hint"], ["I'm stuck", "I'm stuck"], ["Why does that work?", "Why does that work?"]]
         : [["Explain it more simply", "Explain more simply, for a beginner: " + q],
            ["Give me an example", "Give a concrete worked example for: " + q],
            ["Show the formula", "What is the key formula or definition for: " + q]];
@@ -462,11 +506,15 @@
     async function run(turn, payload, shownQ) {
       var slot = el("div", "ecbot-slot");
       turn.appendChild(slot);
-      slot.appendChild(el("p", "ecbot-wait", "Reading the course pages"));
+      var tutoring = tutor.on;
+      slot.appendChild(el("p", "ecbot-wait", tutoring ? "Thinking about your next step" : "Reading the course pages"));
       setBusy(true);
       try {
-        var data = await ask(workerUrl, payload);
+        var data = await ask(workerUrl, payload, tutoring ? { mode: "tutor", history: tutor.history.slice(-8) } : null);
         slot.innerHTML = "";
+        if (tutoring && data.answered && tutor.on) {
+          tutor.history.push({ role: "student", text: payload }, { role: "tutor", text: data.answer || "" });
+        }
         if (data.answered) {
           var body = el("div", "ecbot-a ecbot-body");
           body.textContent = data.answer || "";      // shown until KaTeX is ready
@@ -523,7 +571,7 @@
       context = ctx || null;
       ctxRow.hidden = !context;
       ctxName.textContent = context ? context.label : "";
-      input.placeholder = context && context.placeholder ? context.placeholder : basePlaceholder;
+      input.placeholder = tutor.on ? "Ask a question or paste your working" : context && context.placeholder ? context.placeholder : basePlaceholder;
     }
     ctxRow.querySelector("button").addEventListener("click", function () { setContext(null); input.focus(); });
 
