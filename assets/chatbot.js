@@ -439,7 +439,14 @@
       // the whole row is the switch, and it says On or Off in words (pilot: three students could not tell)
       sw.innerHTML = '<span class="ecbot-knob" aria-hidden="true"></span><span class="ecbot-sw-text"><span>Tutor mode <b class="ecbot-sw-state">Off</b></span>' +
         '<span class="ecbot-tutor-hint">Guides you step by step instead of giving the answer</span></span>';
-      sw.addEventListener("click", function () { if (!busy) setTutor(!tutor.on); });
+      // a double tap (or a click that fires twice) must not switch it on and straight back off (pilot S14, S20, S29)
+      var lastFlip = 0;
+      sw.addEventListener("click", function () {
+        var now = Date.now();
+        if (busy || now - lastFlip < 600) return;
+        lastFlip = now;
+        setTutor(!tutor.on);
+      });
       row.appendChild(sw);
       form.insertBefore(row, form.firstChild);
       tutor.sw = sw;
