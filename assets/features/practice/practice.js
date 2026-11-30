@@ -68,5 +68,43 @@
     if (cur2 && cur2.scrollIntoView) { try { cur2.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+  /* Flashcards: when a long answer pushes the rating buttons below the screen, a copy of them
+   * sits at the bottom edge until the real ones scroll into view (pilot: students scrolled to
+   * find them; position: sticky does not work inside the 3D card flip). */
+  function ratingDock() {
+    if (!fm) return;
+    var dock = document.createElement('div');
+    dock.className = 'pr-dock'; dock.hidden = true;
+    dock.setAttribute('role', 'group'); dock.setAttribute('aria-label', 'Rate this card');
+    document.body.appendChild(dock);
+    var row = null, io = null;
+    function sync() {
+      var r = document.querySelector('.fc-card-inner.flipped .fc-rate-row, .fc-flipped .fc-rate-row');
+      if (!r) { var any = document.querySelector('.fc-rate-row'); if (any && any.getBoundingClientRect().height && getComputedStyle(any).visibility !== 'hidden' && document.querySelector('.flipped')) r = any; }
+      if (r === row) return;
+      row = r; dock.hidden = true;
+      if (io) io.disconnect();
+      if (!row) return;
+      dock.innerHTML = '';
+      Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) {
+        var c = document.createElement('button');
+        c.type = 'button'; c.className = 'pr-dock-btn';
+        var t = b.cloneNode(true); Array.prototype.forEach.call(t.querySelectorAll('.kh, .fc-kbd'), function (k) { k.remove(); });
+        c.textContent = t.textContent.replace(/\s+/g, ' ').trim();
+        c.style.color = b.style.color; c.style.borderColor = b.style.color;
+        c.addEventListener('click', function () { dock.hidden = true; b.click(); });
+        dock.appendChild(c);
+      });
+      io = new IntersectionObserver(function (es) {
+        var e = es[0];
+        dock.hidden = e.isIntersecting || e.boundingClientRect.top < 0;
+      });
+      io.observe(row);
+    }
+    var root = document.getElementById('fc-root') || document.body;
+    new MutationObserver(function () { setTimeout(sync, 60); }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mount(); ratingDock(); }); else { mount(); ratingDock(); }
 })();
