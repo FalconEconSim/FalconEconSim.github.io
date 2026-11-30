@@ -259,6 +259,19 @@
     if (Math.abs(s.ans) > 1e-9 && close(s, -v, s.ans)) return { ok: false, kind: 'sign', msg: 'The size is right but the sign is wrong.', v: v };
     if (s.post === '%' && Math.abs(s.ans) > 1e-9 && close(s, v * 100, s.ans)) return { ok: false, kind: 'pct', msg: 'Enter this one as a percent: ' + n(v * 100, s.dp) + ' rather than ' + n(v, 4) + '.', v: v };
     if (Math.abs(v - s.ans) <= 6 * tolOf(s)) return { ok: false, kind: 'close', msg: 'Very close. Check your rounding: ' + roundText(s.dp).toLowerCase(), v: v };
+    // Generic diagnoses for the slips every type shares, so a wrong answer says more than "not quite"
+    // (pilot: 10 of 18 C/D/F students vs 0 of 11 A students asked for this)
+    if (Math.abs(s.ans) > 1e-9 && Math.abs(v) > 1e-9) {
+      if (close(s, 1 / v, s.ans) || close(s, -1 / v, s.ans)) return { ok: false, kind: 'recip', msg: 'That is the answer turned upside down: check which quantity goes on top of the ratio.', v: v };
+      if (close(s, v / 2, s.ans)) return { ok: false, kind: 'x2', msg: 'That is exactly twice the answer. Check for a missing ½ (a triangle’s area, a midpoint) or a term counted twice.', v: v };
+      if (close(s, v * 2, s.ans)) return { ok: false, kind: 'half', msg: 'That is exactly half the answer. Check whether you halved something that should not be halved, or left out a second, equal part.', v: v };
+      if (close(s, v / 100, s.ans) || close(s, v * 100, s.ans) || close(s, v / 10, s.ans) || close(s, v * 10, s.ans)) return { ok: false, kind: 'scale', msg: 'The digits look right but the size is off by a factor of 10 or 100: check decimals and percents.', v: v };
+      var rel = (v - s.ans) / Math.abs(s.ans);
+      if (Math.abs(rel) <= 0.6 && (v > 0) === (s.ans > 0)) {
+        var how = Math.abs(rel) < 0.1 ? 'a little' : Math.abs(rel) < 0.3 ? 'noticeably' : 'well';
+        return { ok: false, kind: 'wrong', msg: 'Not yet: your answer is ' + how + ' too ' + (v > s.ans ? 'high' : 'low') + '. Open the hint for this step: it shows the idea to use.', v: v };
+      }
+    }
     return { ok: false, kind: 'wrong', msg: 'Open the hint for this step: it shows the idea to use.', v: v };
   };
 
