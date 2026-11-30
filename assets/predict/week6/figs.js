@@ -38,7 +38,7 @@
   // a handle (or a pull knob) is being dragged or keyed right now: hide the static label that repeats its number (week 2 busy())
   function busy(f, test) { var d = f.drag; return !!((d && d.kind === 'handle' && test(d.h)) || (f.kbd && f._kh && test(f._kh))); }
   function busyAny(f) { return busy(f, function (h) { return !h.tool; }); }
-  /* Rule 3: a pullable isocost line wL + vK = TC (the level is the dollar cost). o: key, wv(f) -> [w, v],
+  /* Rule 3: a pullable isocost line wL + rK = TC (the level is the dollar cost). o: key, wv(f) -> [w, v],
    * TC(f) the answer's cost (range and start come from W6.isoPull, checked by verify.js), ray(f) -> [fx, fy] the knob's
    * starting direction as fractions of the box (default lower right, away from the K axis), X(f) / Y(f) the
    * input box, ty / iy for a stacked panel, when. Its knob tag reads "TC = $34"; the line is clipped to the box. */
@@ -81,8 +81,8 @@
     question: function (f) { return 'What is the cheapest way to make ' + num(f.p.q) + ' units?'; },
     setup: function (f) {
       var p = f.p;
-      return 'Production is ' + CD + '. Labor costs <b>w = ' + money(p.w) + '</b> an hour and capital rents for <b>v = ' + money(p.v) + '</b>. Every bundle on the blue isoquant makes q = ' + num(p.q) +
-        '; an isocost line wL + vK = TC has slope -w/v = <b>-' + num(p.w / p.v, 2) + '</b>. Point at any bundle to see what it costs, and pull the dashed isocost line by its knob to try other cost levels.';
+      return 'Production is ' + CD + '. Labor costs <b>w = ' + money(p.w) + '</b> an hour and capital rents for <b>r = ' + money(p.v) + '</b>. Every bundle on the blue isoquant makes q = ' + num(p.q) +
+        '; an isocost line wL + rK = TC has slope -w/r = <b>-' + num(p.w / p.v, 2) + '</b>. Point at any bundle to see what it costs, and pull the dashed isocost line by its knob to try other cost levels.';
     },
     steps: [{ kind: 'drag', label: 'The cheapest bundle', prompt: 'Pull the dashed isocost in until it just touches the isoquant, then slide the plum point along the isoquant to that bundle, the one that makes the output at the lowest total cost.',
       check: function (f) { return Math.abs(f.g.L - f.sol.start) > 0.04 ? true : 'Slide the plum point along the isoquant first.'; } }],
@@ -147,11 +147,11 @@
     reveal: function () { return [['ghost', 0, 400], ['sweep', 300, 1800], ['tan', 2000, 600], ['yours', 2400, 500]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g, gK = p.q * p.q / g.L, gc = M.costmin.cost(p, g.L);
-      var mine = !f.skipped && gc > s.TC * 1.005 ? ' Your bundle costs ' + money(gc) + ', ' + num((gc / s.TC - 1) * 100, 1) + '% more: its MRTS, K/L = ' + num(gK / g.L, 2) + ', ' + (gK / g.L > p.w / p.v ? 'is above' : 'is below') + ' w/v, so trading ' + (gK / g.L > p.w / p.v ? 'capital for labor' : 'labor for capital') + ' would make the same output for less.' : '';
+      var mine = !f.skipped && gc > s.TC * 1.005 ? ' Your bundle costs ' + money(gc) + ', ' + num((gc / s.TC - 1) * 100, 1) + '% more: its MRTS, K/L = ' + num(gK / g.L, 2) + ', ' + (gK / g.L > p.w / p.v ? 'is above' : 'is below') + ' w/r, so trading ' + (gK / g.L > p.w / p.v ? 'capital for labor' : 'labor for capital') + ' would make the same output for less.' : '';
       return {
         rows: [['Labor L', num(g.L, 2), num(s.L, 2)], ['Capital K', num(gK, 2), num(s.K, 2)], ['Total cost', money(gc), money(s.TC)]],
-        why: 'The cheapest bundle is where the isocost line just touches the isoquant: MRTS = w/v. For ' + CD + ' the MRTS is K/L, so K/L = ' + num(p.w) + '/' + num(p.v) + ' = ' + num(p.w / p.v, 2) +
-          '. With &radic;(KL) = ' + num(p.q) + ' that gives L* = q&radic;(v/w) = <b>' + num(s.L, 2) + '</b> and K* = <b>' + num(s.K, 2) + '</b>, so TC* = ' + money(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + money(p.v) + ' &times; ' + num(s.K, 2) + ' = <b>' + money(s.TC) + '</b>.' + mine
+        why: 'The cheapest bundle is where the isocost line just touches the isoquant: MRTS = w/r. For ' + CD + ' the MRTS is K/L, so K/L = ' + num(p.w) + '/' + num(p.v) + ' = ' + num(p.w / p.v, 2) +
+          '. With &radic;(KL) = ' + num(p.q) + ' that gives L* = q&radic;(r/w) = <b>' + num(s.L, 2) + '</b> and K* = <b>' + num(s.K, 2) + '</b>, so TC* = ' + money(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + money(p.v) + ' &times; ' + num(s.K, 2) + ' = <b>' + money(s.TC) + '</b>.' + mine
       };
     },
     explore: {
@@ -160,12 +160,12 @@
       controls: function (f) {
         return [
           { kind: 'stepper', label: 'Wage w', get: function (f) { return f.p.w; }, set: function (f, v) { f.p.w = v; }, step: 1, get min() { return M.costmin.wRange(f.p, f.dom.X)[0]; }, get max() { return M.costmin.wRange(f.p, f.dom.X)[1]; }, fmt: money, dur: 400 },
-          { kind: 'stepper', label: 'Rental rate v', get: function (f) { return f.p.v; }, set: function (f, v) { f.p.v = v; }, step: 1, get min() { return M.costmin.vRange(f.p, f.dom.X)[0]; }, get max() { return M.costmin.vRange(f.p, f.dom.X)[1]; }, fmt: money, dur: 400 }
+          { kind: 'stepper', label: 'Rental rate r', get: function (f) { return f.p.v; }, set: function (f, v) { f.p.v = v; }, step: 1, get min() { return M.costmin.vRange(f.p, f.dom.X)[0]; }, get max() { return M.costmin.vRange(f.p, f.dom.X)[1]; }, fmt: money, dur: 400 }
         ];
       },
       readout: function (f) {
         var p = f.p, s = f.sol, L = f.ex.L, Kx = p.q * p.q / L, c = M.costmin.cost(p, L);
-        return 'Cheapest: L* = <b>' + num(s.L, 2) + '</b>, K* = <b>' + num(s.K, 2) + '</b>, TC* = <b class="c-green">' + money(s.TC) + '</b> (w/v = ' + num(p.w / p.v, 2) + '). Your black point ' + pt(L, Kx, 2) + ' costs <b>' + money(c) + '</b>' +
+        return 'Cheapest: L* = <b>' + num(s.L, 2) + '</b>, K* = <b>' + num(s.K, 2) + '</b>, TC* = <b class="c-green">' + money(s.TC) + '</b> (w/r = ' + num(p.w / p.v, 2) + '). Your black point ' + pt(L, Kx, 2) + ' costs <b>' + money(c) + '</b>' +
           (c > s.TC * 1.002 ? ', ' + money(c - s.TC) + ' more.' : ', the minimum.');
       }
     }
@@ -242,7 +242,7 @@
     question: function (f) { return 'What is the cheapest way to make ' + num(f.p.q0) + ' units, and what does it cost?'; },
     setup: function (f) {
       var p = f.p;
-      return 'Production is <b>' + formName(p.form) + '</b>. Wage <b>w = ' + money(p.w) + '</b>, rental rate <b>v = ' + money(p.v) + '</b>. Top: the isoquants for q = 1 to 5 (point at a bundle to see its cost); pull the dashed isocost line by its knob to try cost levels. Bottom: total cost against output, still empty.';
+      return 'Production is <b>' + formName(p.form) + '</b>. Wage <b>w = ' + money(p.w) + '</b>, rental rate <b>r = ' + money(p.v) + '</b>. Top: the isoquants for q = 1 to 5 (point at a bundle to see its cost); pull the dashed isocost line by its knob to try cost levels. Bottom: total cost against output, still empty.';
     },
     steps: [
       { kind: 'place', label: function (f) { return 'Cheapest bundle for q = ' + num(f.p.q0); }, prompt: function (f) { return 'Pull the dashed isocost in until it just touches the q = ' + num(f.p.q0) + ' isoquant, then tap that bundle (top panel). Drag it to adjust.'; },
@@ -345,12 +345,12 @@
     reveal: function () { return [['ghost', 0, 400], ['iso', 300, 1200], ['pt', 1400, 500], ['drop', 1800, 800], ['build', 2700, 1500, 'linear'], ['eq', 4200, 700]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g, gb = g.b || { x: NaN, y: NaN };
-      var how = p.form === 'cd' ? 'Cost is lowest where the isocost line is tangent to the isoquant: MRTS = K/L = w/v = ' + num(p.w / p.v, 2) + ', so L = ' + num(p.q0) + '&radic;(v/w) = ' + num(s.L, 2) + ' and K = ' + num(s.K, 2) + '.' :
+      var how = p.form === 'cd' ? 'Cost is lowest where the isocost line is tangent to the isoquant: MRTS = K/L = w/r = ' + num(p.w / p.v, 2) + ', so L = ' + num(p.q0) + '&radic;(r/w) = ' + num(s.L, 2) + ' and K = ' + num(s.K, 2) + '.' :
         p.form === 'subs' ? (s.tie ? 'Labor and capital do the same job and cost the same, so every bundle on the isoquant costs the same: any point on it is cheapest.' : 'Labor and capital do the same job, so the firm uses only the cheaper one, ' + (p.w < p.v ? 'labor at ' + money(p.w) : 'capital at ' + money(p.v)) + ': a corner solution.') :
         'The inputs only work in a 1:1 ratio, so the cheapest bundle is the corner of the L-shaped isoquant, L = K = ' + num(p.q0) + '; extra of either input adds nothing.';
       return {
         rows: [['Bundle (L, K)', g.b ? pt(gb.x, gb.y, 1) : '', s.tie ? 'any with L + K = ' + num(p.q0) : pt(s.L, s.K, 2)], ['Total cost of ' + num(p.q0), money(g.tc), money(s.TC)], ['TC curve', '', tcEq(p)]],
-        why: how + ' Its cost is wL + vK = ' + money(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + money(p.v) + ' &times; ' + num(s.K, 2) + ' = <b>' + money(s.TC) + '</b>. Doing the same at every output traces the TC curve; with constant returns and no fixed cost it is a straight line, <b>' + tcEq(p) + '</b>.'
+        why: how + ' Its cost is wL + rK = ' + money(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + money(p.v) + ' &times; ' + num(s.K, 2) + ' = <b>' + money(s.TC) + '</b>. Doing the same at every output traces the TC curve; with constant returns and no fixed cost it is a straight line, <b>' + tcEq(p) + '</b>.'
       };
     },
     explore: {
@@ -467,7 +467,7 @@
     question: function (f) { return 'Draw the long-run average cost curve when the firm can build any of these ' + f.p.n + ' plants.'; },
     setup: function (f) {
       var p = f.p;
-      return 'Production is ' + CD + ' with w = ' + money(p.w) + ' and v = ' + money(p.v) + '. In the short run the plant size K is fixed, so each plant has its own U-shaped curve, <b>SRAC = ' + num(p.w) + 'q/K + ' + num(p.v) + 'K/q</b>. In the long run the firm picks the plant, K = 1 to ' + p.n + '.';
+      return 'Production is ' + CD + ' with w = ' + money(p.w) + ' and r = ' + money(p.v) + '. In the short run the plant size K is fixed, so each plant has its own U-shaped curve, <b>SRAC = ' + num(p.w) + 'q/K + ' + num(p.v) + 'K/q</b>. In the long run the firm picks the plant, K = 1 to ' + p.n + '.';
     },
     steps: [{ kind: 'draw', key: 'lrac', bins: 48, label: 'The LRAC curve', prompt: 'Draw it with your finger or mouse, across the whole graph. You can redraw any part.',
       kstart: function (f, x) { return x >= f.sol.qa ? f.sol.acmin * 1.15 : null; },
@@ -547,13 +547,13 @@
     question: function (f) { return 'The minimum wage rises from ' + money(f.p.w0) + ' to ' + money(f.p.w1) + '. Where does the firm produce now, and what does it cost?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'The firm makes q = ' + num(p.q) + ' with ' + CD + '. At w = ' + money(p.w0) + ' and v = ' + money(p.v) + ' its cheapest bundle is <b>L = ' + num(s.L0, 2) + ', K = ' + num(s.K0, 2) + '</b> on the grey isocost, costing ' + money(s.TC0) +
+      return 'The firm makes q = ' + num(p.q) + ' with ' + CD + '. At w = ' + money(p.w0) + ' and r = ' + money(p.v) + ' its cheapest bundle is <b>L = ' + num(s.L0, 2) + ', K = ' + num(s.K0, 2) + '</b> on the grey isocost, costing ' + money(s.TC0) +
         '. The wage rises to <b>' + money(p.w1) + '</b>; capital still rents for ' + money(p.v) + '. Output stays at ' + num(p.q) + '. Point at any bundle to see its cost at the new wage.';
     },
     steps: [
       { kind: 'drag', label: 'The new cheapest bundle', prompt: 'Pull the dashed isocost (it has the new slope) in until it just touches the isoquant, then slide the plum point along the isoquant to that bundle, the cheapest at the new wage.',
         check: function (f) { return Math.abs(f.g.L - f.sol.L0) > 0.04 ? true : 'Slide it along the isoquant first.'; } },
-      { kind: 'drag', label: 'The new isocost', prompt: function (f) { return 'The plum line has the new slope, -w/v = -' + num(f.p.w1 / f.p.v, 2) + '. Drag its end on the K axis until it is the cheapest isocost that still reaches the isoquant.'; },
+      { kind: 'drag', label: 'The new isocost', prompt: function (f) { return 'The plum line has the new slope, -w/r = -' + num(f.p.w1 / f.p.v, 2) + '. Drag its end on the K axis until it is the cheapest isocost that still reaches the isoquant.'; },
         check: function (f) { return f.g.mk ? true : 'Drag the end of the plum line on the K axis first.'; } }
     ],
     kbdHint: 'Keyboard: arrow keys slide the point along the isoquant (Space switches to the dashed isocost, whose cost the arrows then change), Enter confirms; then up and down arrows move your isocost, Enter confirms.',
@@ -626,7 +626,7 @@
       var p = f.p, s = f.sol, g = f.g, gK = p.q * p.q / g.L;
       return {
         rows: [['Labor L', num(g.L, 2), num(s.L1, 2)], ['Capital K', num(gK, 2), num(s.K1, 2)], ['Total cost', money(g.Ki * p.v), money(s.TC1)], ['K/L', num(gK / g.L, 2), num(s.kl0, 2) + ' to ' + num(s.kl1, 2)]],
-        why: 'Labor is now relatively dearer, so the isocost line is steeper (w/v = ' + num(p.w1 / p.v, 2) + ' instead of ' + num(p.w0 / p.v, 2) + ') and the tangency slides up the isoquant: the firm swaps workers for machines. MRTS = K/L = w/v gives L = ' + num(p.q) + '&radic;(' + num(p.v) + '/' + num(p.w1) +
+        why: 'Labor is now relatively dearer, so the isocost line is steeper (w/r = ' + num(p.w1 / p.v, 2) + ' instead of ' + num(p.w0 / p.v, 2) + ') and the tangency slides up the isoquant: the firm swaps workers for machines. MRTS = K/L = w/r gives L = ' + num(p.q) + '&radic;(' + num(p.v) + '/' + num(p.w1) +
           ') = <b>' + num(s.L1, 2) + '</b> and K = <b>' + num(s.K1, 2) + '</b>. Making the same output now costs ' + money(p.w1) + ' &times; ' + num(s.L1, 2) + ' + ' + money(p.v) + ' &times; ' + num(s.K1, 2) + ' = <b>' + money(s.TC1) + '</b>, up from ' + money(s.TC0) + ', even after the switch.'
       };
     },
@@ -638,14 +638,14 @@
           { kind: 'stepper', label: 'Minimum wage w', get: function (f) { return f.p.w1; }, set: function (f, v) { f.p.w1 = v; }, step: 1, fmt: money, dur: 350,
             get min() { var r = fit(f.p); return Math.max(1, Math.ceil(f.p.v / (r.b * r.b) - 1e-9)); },
             get max() { var r = fit(f.p); return Math.min(16, Math.floor(f.p.v * r.a * r.a + 1e-9)); } },
-          { kind: 'stepper', label: 'Rental rate v', get: function (f) { return f.p.v; }, set: function (f, v) { f.p.v = v; }, step: 1, fmt: money, dur: 350,
+          { kind: 'stepper', label: 'Rental rate r', get: function (f) { return f.p.v; }, set: function (f, v) { f.p.v = v; }, step: 1, fmt: money, dur: 350,
             get min() { var r = fit(f.p); return Math.max(1, Math.ceil(f.p.w1 / (r.a * r.a) - 1e-9)); },
             get max() { var r = fit(f.p); return Math.min(12, Math.floor(f.p.w1 * r.b * r.b + 1e-9)); } }
         ];
       },
       readout: function (f) {
         var p = f.p, s = f.sol, base = M.minwage.solve({ w0: f.p0.w0, w1: f.p0.w0, v: f.p0.v, q: p.q });
-        return 'At w = ' + money(p.w1) + ', v = ' + money(p.v) + ': L = <b>' + num(s.L1, 2) + '</b>, K = <b>' + num(s.K1, 2) + '</b>, K/L = <b>' + num(s.kl1, 2) + '</b>, TC = <b>' + money(s.TC1) + '</b>. The old prices (w ' + money(f.p0.w0) + ', v ' + money(f.p0.v) + ') gave K/L ' + num(base.kl0, 2) + ' and TC ' + money(base.TC0) + '.';
+        return 'At w = ' + money(p.w1) + ', r = ' + money(p.v) + ': L = <b>' + num(s.L1, 2) + '</b>, K = <b>' + num(s.K1, 2) + '</b>, K/L = <b>' + num(s.kl1, 2) + '</b>, TC = <b>' + money(s.TC1) + '</b>. The old prices (w ' + money(f.p0.w0) + ', v ' + money(f.p0.v) + ') gave K/L ' + num(base.kl0, 2) + ' and TC ' + money(base.TC0) + '.';
       }
     }
   };
