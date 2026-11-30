@@ -243,11 +243,19 @@
     var v = parseNum(raw);
     if (!isFinite(v)) return { ok: false, kind: 'bad', msg: 'Enter a number, for example 12, −2.5 or 3/4.' };
     if (close(s, v, s.ans)) return { ok: true, kind: 'ok', msg: 'Correct.', v: v };
+    // the right number in the wrong box: it is another step's answer (pilot S32 typed K* where L* was asked)
+    var other = -1;
+    for (var q = 0; q < p.steps.length; q++) {
+      var t = p.steps[q];
+      if (q !== i && t.kind === 'num' && Math.abs(t.ans - s.ans) > 1e-9 && close(s, v, t.ans)) { other = q; break; }
+    }
+    var otherNote = other < 0 ? '' : ' It is also the answer to step ' + (other + 1) + ', so check which quantity this step asks for.';
     for (var j = 0; j < s.mistakes.length; j++) {
-      if (close(s, v, s.mistakes[j][0])) return { ok: false, kind: 'mistake', msg: s.mistakes[j][1], v: v };
+      if (close(s, v, s.mistakes[j][0])) return { ok: false, kind: 'mistake', msg: s.mistakes[j][1] + otherNote, v: v };
     }
     var c = carryCheck(p, s, v, answers);
     if (c) { c.v = v; return c; }
+    if (other >= 0) return { ok: false, kind: 'other', msg: 'That is the answer to step ' + (other + 1) + '. This step asks for a different quantity: reread what it asks for.', v: v };
     if (Math.abs(s.ans) > 1e-9 && close(s, -v, s.ans)) return { ok: false, kind: 'sign', msg: 'The size is right but the sign is wrong.', v: v };
     if (s.post === '%' && Math.abs(s.ans) > 1e-9 && close(s, v * 100, s.ans)) return { ok: false, kind: 'pct', msg: 'Enter this one as a percent: ' + n(v * 100, s.dp) + ' rather than ' + n(v, 4) + '.', v: v };
     if (Math.abs(v - s.ans) <= 6 * tolOf(s)) return { ok: false, kind: 'close', msg: 'Very close. Check your rounding: ' + roundText(s.dp).toLowerCase(), v: v };
