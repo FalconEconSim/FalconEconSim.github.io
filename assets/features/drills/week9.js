@@ -127,11 +127,12 @@
     id: 'nash',
     title: 'Nash equilibrium',
     gen: function (g) {
+      // Neutral strategies: the payoffs are random, so a story label (High price, Advertise...) could
+      // contradict them (pilot feedback). The best-response skill is the same.
       var sc = g.pick([
-        { who: 'Two gas stations on the same corner', A: 'Station A', B: 'Station B', s: ['High', 'Low'], what: 'charge a High or a Low price', unit: 'daily profit in dollars' },
-        { who: 'Two coffee chains', A: 'Chain A', B: 'Chain B', s: ['Advertise', 'Don’t'], what: 'advertise or not', unit: 'monthly profit in thousands of dollars' },
-        { who: 'Two airlines on one route', A: 'Airline A', B: 'Airline B', s: ['Expand', 'Hold'], what: 'expand capacity or hold it', unit: 'profit in millions of dollars' },
-        { who: 'Two stores', A: 'Store A', B: 'Store B', s: ['Open Sunday', 'Close Sunday'], what: 'open on Sunday or not', unit: 'weekly profit in hundreds of dollars' }
+        { who: 'Two firms', A: 'Firm A', B: 'Firm B', s: ['Strategy 1', 'Strategy 2'], what: 'play Strategy 1 or Strategy 2', unit: 'profit in thousands of dollars' },
+        { who: 'Two players', A: 'Player A', B: 'Player B', s: ['Up', 'Down'], what: 'choose Up or Down', unit: 'payoffs' },
+        { who: 'Two firms', A: 'Firm 1', B: 'Firm 2', s: ['Option X', 'Option Y'], what: 'pick Option X or Option Y', unit: 'profit in millions of dollars' }
       ]);
       var pa, pb, guard = 0, ne;
       function brA(pa, col) { return pa[0][col] > pa[1][col] ? 0 : 1; }

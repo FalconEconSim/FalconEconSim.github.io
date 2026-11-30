@@ -88,7 +88,8 @@
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, extra && extra.mode === "tutor" ? TIMEOUT_MS * 2 : TIMEOUT_MS) : null;
     var res, body = { question: question, cid: clientId() };
-    if (extra && extra.mode) { body.mode = extra.mode; body.history = extra.history || []; }
+    if (extra && extra.mode) body.mode = extra.mode;
+    if (extra && extra.history && extra.history.length) body.history = extra.history;
     try {
       res = await fetch(workerUrl || DEFAULT_WORKER, {
         method: "POST",
@@ -191,9 +192,13 @@
     if (!window.katex || !window.katex.renderToString) return _proseToHtml(text);
     // inline $...$ may contain escaped dollars (\$128, money inside a formula), and a bare number in
     // dollars ($30$) is math too; a lone "$5" (no closing $ right after the digits) stays currency
-    var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$(?![\s\d])((?:\\\$|[^$\n])*?[^\s\\])\$|(?<!\\)\$(\d[\d.,]*)\$(?![\w\d])|\\\(([\s\S]+?)\\\)/g;
+    // A span that starts with a digit ($32 + Q = 80 - Q$, $2Q = 48$, $30$) is math only if it looks
+    // like math (see digitMath); otherwise its "$" is a currency sign and is left as text.
+    var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$(?![\s\d])((?:\\\$|[^$\n])*?[^\s\\])\$|(?<!\\)\$(\d(?:\\\$|[^$\n]){0,150}?)\$(?![\w\d])|\\\(([\s\S]+?)\\\)/g;
+    function digitMath(s) { return /^[\d.,]+$/.test(s) || /^\d+[A-Za-z]/.test(s) || /[=^_\\]/.test(s); }
     var out = "", last = 0, m;
     while ((m = re.exec(text))) {
+      if (m[4] !== undefined && !digitMath(m[4])) { re.lastIndex = m.index + 1; continue; }
       out += _proseToHtml(text.slice(last, m.index));
       var display = m[1] !== undefined || m[2] !== undefined;
       var latex = m[1] || m[2] || m[3] || m[4] || m[5] || "";
@@ -539,9 +544,10 @@
       slot.appendChild(el("p", "ecbot-wait", tutoring ? "Thinking about your next step" : "Reading the course pages"));
       setBusy(true);
       try {
-        var data = await ask(workerUrl, payload, tutoring ? { mode: "tutor", history: tutor.history.slice(-8) } : null);
+        // the conversation so far goes with every question, so a follow-up ("recompute that") stays on topic
+        var data = await ask(workerUrl, payload, { mode: tutoring ? "tutor" : "", history: tutor.history.slice(-8) });
         slot.innerHTML = "";
-        if (tutoring && data.answered && tutor.on) {
+        if (data.answered && tutor.on === tutoring) {
           tutor.history.push({ role: "student", text: payload }, { role: "tutor", text: data.answer || "" });
         }
         if (data.answered) {
@@ -597,6 +603,7 @@
     }
 
     function setContext(ctx) {
+      if ((ctx && ctx.label) !== (context && context.label)) tutor.history = [];   // a new topic starts a new conversation
       context = ctx || null;
       ctxRow.hidden = !context;
       ctxName.textContent = context ? context.label : "";
