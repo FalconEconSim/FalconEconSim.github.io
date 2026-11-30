@@ -105,6 +105,10 @@
   function practiceNav() {
     if (!on('practice')) return;
     var p = location.pathname.split('/').pop() || '';
+    // the old per-week practice pages (weeks 2-4) are replaced by Worked Problems; the week menu,
+    // bookmarks and course AI citations still point at them (pilot S09, S19)
+    var old = /^week(\d+)-practice\.html$/.exec(p);
+    if (old) { location.replace('practice-problems.html?w=' + old[1]); return; }
     if (!/^(practice-problems|draw-it|practice-textbook)\.html$|^week\d+-flashcards\.html$/.test(p)) return;
     var s = document.createElement('script');
     s.src = 'assets/features/practice/practice.js';
