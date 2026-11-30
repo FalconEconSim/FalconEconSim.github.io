@@ -552,6 +552,8 @@
     fb.innerHTML = '<span class="dr-mark">' + (res.ok ? 'Right.' : res.kind === 'carry' ? 'Follows from an earlier step.' : (cls === 'is-info' ? 'Check.' : 'Not right.')) + '</span> ' +
       (res.ok ? (s.kind === 'num' ? 'The answer is ' + esc(n(s.ans, s.dp)) + '.' : '') : res.msg);
     typeset(fb);
+    // the verdict must be visible without scrolling (five pilot students had to hunt for it)
+    if (!res.ok) setTimeout(function () { var r = fb.getBoundingClientRect(); if (r.bottom > innerHeight - 80 || r.top < 60) fb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
     var li = fb.closest('.dr-step');
     if (li) li.classList.toggle('done', !!res.ok);
     if (inp) {
