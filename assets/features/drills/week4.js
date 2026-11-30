@@ -96,6 +96,49 @@
     }
   });
 
+  /* ---- 2b. Elasticity and total revenue (4.4): the revenue test and the revenue peak ---- */
+  D.add(4, {
+    id: 'tr',
+    title: 'Total revenue',
+    gen: function (g) {
+      var b = g.pick([1, 2, 4, 5, 10]);
+      var pmax = 2 * g.int(6, 20);                 // even, so the revenue peak is a whole dollar
+      var a = b * pmax;
+      var p1, p2;
+      do { p1 = g.int(1, pmax - 2); p2 = g.int(1, pmax - 2); } while (Math.abs(p2 - p1) < 2);
+      var q1 = a - b * p1, q2 = a - b * p2;
+      var t1 = p1 * q1, t2 = p2 * q2, dt = t2 - t1;
+      var up = p2 > p1;
+      // revenue test over the stretch: price and revenue in opposite directions -> elastic
+      var c = dt === 0 ? 'unit' : ((dt > 0) === up ? 'inelastic' : 'elastic');
+      var item = g.pick(['A ferry operator', 'A museum', 'A food truck', 'A campus print shop']);
+      var cOf = function (d) { return Math.abs(d) < 1e-9 ? 'unit' : ((d > 0) === up ? 'inelastic' : 'elastic'); };
+      return {
+        data: { a: a, b: b, p1: p1, p2: p2 },
+        text: T`${item} faces demand \(Q = ${U.poly(a, [-b, 'P'])}\). It is thinking of ${up ? 'raising' : 'cutting'} its price from $${p1} to $${p2}.`,
+        steps: [
+          D.num('t1', T`Total revenue at $${p1}.`, t1, { pre: '$', hint: T`\(TR = P \times Q\). Find \(Q\) at this price first.`,
+            mistakes: [[q1, 'That is the quantity. Revenue is price times quantity.']] }),
+          D.num('t2', T`Total revenue at $${p2}.`, t2, { pre: '$', hint: T`\(Q = ${a} - ${b}(${p2})\), then multiply by the price.` }),
+          D.num('dt', 'The change in total revenue (new minus old; negative if it falls).', dt, {
+            pre: '$', uses: ['t1', 't2'], carry: function (v) { return v.t2 - v.t1; },
+            mistakes: [[-dt, 'New minus old: take the revenue at the new price minus the revenue at the old one.']] }),
+          D.pick('cls', 'So over this price range, demand is', CLS_OPTS, c, {
+            uses: ['dt'], carry: function (v) { return cOf(v.dt); },
+            hint: 'The revenue test: if price and revenue move in opposite directions, demand is elastic; in the same direction, inelastic.' }),
+          D.num('pk', 'The price that makes total revenue as large as possible.', pmax / 2, {
+            pre: '$', hint: T`Revenue peaks where \(|e_d| = 1\), which on a straight-line demand curve is halfway down the price axis.`,
+            mistakes: [[pmax, T`That is the choke price, where \(Q = 0\) and revenue is zero.`], [a / 2, 'That is half the maximum quantity, not a price.']] })
+        ],
+        solution: [
+          T`At $${p1}: \(Q = ${q1}\), so \(TR = ${p1} \times ${q1} = ${t1}\). At $${p2}: \(Q = ${q2}\), so \(TR = ${p2} \times ${q2} = ${t2}\).`,
+          T`Revenue ${dt > 0 ? 'rises' : dt < 0 ? 'falls' : 'does not change'} by $${Math.abs(dt)} while the price ${up ? 'rises' : 'falls'}, so demand is ${c === 'unit' ? 'unit elastic' : c} over this range.`,
+          T`Revenue is largest where \(|e_d| = 1\): the midpoint of the line, \(P = ${pmax}/2 = ${pmax / 2}\), where \(Q = ${a / 2}\) and \(TR = ${(pmax / 2) * (a / 2)}\).`
+        ]
+      };
+    }
+  });
+
   /* ---- 3. Consumer surplus and its change (Examples 4.3, 4.4) ---- */
   D.add(4, {
     id: 'cs',
