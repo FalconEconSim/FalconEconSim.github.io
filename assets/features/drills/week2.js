@@ -93,7 +93,7 @@
             post: 'units', uses: ['x'], carry: function (v) { return (I - px * v.x) / py; },
             hint: T`The rest of her income goes to \(Y\): \(Y^* = (I - P_X X^*)/P_Y\).`,
             mistakes: [[(I - px * X), 'That is the money left for Y. Divide it by the price of Y.']] }),
-          D.num('mrs', 'Check: what is the MRS at her optimal bundle?', mrs, {
+          D.num('mrs', 'Check: what is the MRS at her optimal bundle? Give it with its sign.', mrs, {
             uses: ['x', 'y'], carry: function (v) { return -(al / be) * (v.y / v.x); },
             hint: T`For Cobb-Douglas, \(MRS = -\dfrac{\alpha}{\beta}\dfrac{Y}{X}\). At an interior optimum it equals \(-P_X/P_Y\).`,
             mistakes: [[-mrs, 'Keep the minus sign: MRS = −MUX/MUY.'], [-(be / al) * (Y / X), 'The exponent ratio is upside down: alpha (on X) goes on top.']] })

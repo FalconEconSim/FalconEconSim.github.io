@@ -48,7 +48,7 @@
             mistakes: [[b * q, 'The power rule also lowers the exponent on L by one.'], [mpk, 'That is the marginal product of capital. Differentiate with respect to L.'], [q / L, 'That is output per cook, an average. The marginal product is the derivative.']] }),
           D.num('mpk', T`Marginal product of capital, \(MP_K\), at this bundle.`, mpk, {
             hint: T`\(MP_K = \partial q/\partial K\): hold \(L\) fixed.`, mistakes: [[mpl, 'That is the marginal product of labor again.'], [q / K, 'That is output per oven-hour, an average.']] }),
-          D.num('mrts', T`The MRTS at this bundle.`, mrts, {
+          D.num('mrts', T`The MRTS at this bundle, with its sign (the textbook writes it as a negative number).`, mrts, {
             uses: ['mpl', 'mpk'], carry: function (v) { return -v.mpl / v.mpk; },
             hint: T`\(MRTS = \Delta K/\Delta L = -MP_L/MP_K\).`, mistakes: mm })
         ],
@@ -159,7 +159,7 @@
             hint: T`Set \(${aStr(A)}\sqrt{KL} = ${q}\), so \(KL = ${Nn}\). Solve for \(K\).`,
             mistakes: [[q / L1, T`Square first: \(\sqrt{KL} = ${m}\) means \(KL = ${Nn}\), not \(${q}\).`], [q * q / L1, A === 1 ? null : 'Divide by A before squaring: KL = (q/A)².']].filter(function (x) { return x[1]; }) }),
           D.num('k2', T`And with \(L = ${L2}\)?`, K2, { hint: T`Same isoquant: \(KL = ${Nn}\).` }),
-          D.num('mrts', T`MRTS at the bundle \((L, K) = (${L1}, ${N(K1)})\).`, -K1 / L1, {
+          D.num('mrts', T`MRTS at the bundle \((L, K) = (${L1}, ${N(K1)})\), with its sign.`, -K1 / L1, {
             uses: ['k1'], carry: function (v) { return -v.k1 / L1; },
             hint: T`For \(K^{1/2}L^{1/2}\), \(MRTS = -K/L\).`,
             mistakes: [[K1 / L1, 'Keep the minus sign: the isoquant slopes down.'], [-L1 / K1, 'Upside down: MRTS = −K/L here, with labor on the horizontal axis.']] })
