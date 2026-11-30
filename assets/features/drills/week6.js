@@ -29,7 +29,7 @@
         steps: [
           D.num('ratio', T`At the cost-minimizing bundle, how many units of capital per worker, \(K/L\)?`, ratio, {
             hint: T`For \(K^{1/2}L^{1/2}\), \(MP_L/MP_K = K/L\). Set it equal to \(w/r\).`,
-            mistakes: [[r / w, T`Upside down. \(MP_L/MP_K = K/L\) must equal \(w/r = ${w}/${r}\): when labor is the dearer input, use more capital per worker.`]] }),
+            mistakes: [[r / w, T`Upside down. \(MP_L/MP_K = K/L\) must equal \(w/r = ${w}/${r}\): ${w > r ? 'labor is the dearer input here, so use more capital per worker' : 'labor is the cheaper input here, so use less capital per worker'}.`]] }),
           D.num('l', T`How many workers, \(L^*\)?`, L, {
             uses: ['ratio'], carry: function (v) { return q / (A * Math.sqrt(v.ratio)); },
             hint: T`Substitute \(K = (K/L)\,L\) into the output target \(${fstr} = ${q}\) and solve for \(L\).`,
