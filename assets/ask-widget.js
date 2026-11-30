@@ -176,6 +176,15 @@
     }
     function queueAway() { if (!awayQueued) { awayQueued = true; requestAnimationFrame(checkAway); } }
     window.addEventListener("scroll", queueAway, { passive: true });
+    // while the student is scrolling (reading), shrink to the icon and fade so it covers less text;
+    // back to normal a moment after scrolling stops (pilot S19 phone, S21 at 200% zoom)
+    var readT = null;
+    window.addEventListener("scroll", function () {
+      if (open) return;
+      wrap.classList.add("ecfab-reading");
+      clearTimeout(readT);
+      readT = setTimeout(function () { wrap.classList.remove("ecfab-reading"); }, 1200);
+    }, { passive: true });
     window.addEventListener("resize", queueAway);
     if ("ResizeObserver" in window) new ResizeObserver(queueAway).observe(document.body);
     setTimeout(checkAway, 300);
