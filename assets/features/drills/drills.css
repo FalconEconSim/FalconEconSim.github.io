@@ -1,0 +1,107 @@
+/* Practice Problems (optional feature "drills"). Tokens only: every colour,
+   size and radius comes from shared.css. The buttons reuse the site's
+   practice-problem classes (.pp-btn, .btn-check, .type-tag, .ans-input),
+   which shared.css already styles in the kit's language. */
+
+.dr-intro p { max-width: var(--measure); font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink); }
+.dr-off { max-width: var(--measure); font-size: var(--t-body); line-height: var(--lh-body); }
+
+.dr-controls { display: grid; gap: var(--s-5); margin: var(--s-6) 0 var(--s-6); max-width: var(--measure-wide); }
+.dr-label { display: block; font-size: var(--t-body-sm); font-weight: 700; color: var(--ink); margin-bottom: var(--s-2); }
+.dr-field { min-width: 0; }
+.dr-sel { font-size: var(--t-body-sm); min-height: 2.75rem; width: 100%; max-width: 34rem; text-overflow: ellipsis; }
+.dr-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* the one container: a white card on the paper, no border */
+.dr-card {
+  max-width: var(--measure-wide);
+  background: var(--paper-raised);
+  border-radius: var(--radius-lg);
+  padding: var(--s-6);
+}
+.dr-ptitle { font-size: var(--t-h3); line-height: var(--lh-head); font-weight: 700; color: var(--ink); margin-bottom: var(--s-3); }
+.dr-ptitle:focus { outline: none; }
+.dr-ptitle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.dr-text { max-width: var(--measure); font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink); }
+
+.dr-steps { list-style: none; margin: var(--s-5) 0 0; padding: 0; }
+.dr-step { border-top: 1px solid var(--rule2); padding: var(--s-5) 0; }
+.dr-step-n { font-size: var(--t-small); font-weight: 700; color: var(--ink-soft); margin-bottom: var(--s-1); }
+.dr-step.done .dr-step-n { color: var(--d-gain-ink); }
+.dr-q { display: block; max-width: var(--measure); font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink); }
+.dr-round { font-size: var(--t-small); color: var(--ink-soft); margin-top: var(--s-1); }
+
+.dr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.dr-box { display: inline-flex; align-items: center; gap: var(--s-2); }
+.dr-pre, .dr-post { font-size: var(--t-body); color: var(--ink); }
+html[data-ds="v2"] .dr-in {
+  width: 9rem; padding: 0.45rem 0.7rem;
+  border-radius: var(--radius); background: var(--paper-raised); color: var(--ink);
+  font-family: var(--font-body); font-variant-numeric: tabular-nums;
+}
+html[data-ds="v2"] .dr-in[aria-invalid="true"] { border-color: var(--d-loss-ink); }
+
+.dr-link {
+  font-family: var(--font-body); font-size: var(--t-body-sm); font-weight: 500;
+  color: var(--accent); background: none; border: 0; padding: 0 var(--s-2);
+  min-height: 2.75rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.dr-link:hover { text-decoration-thickness: 2px; }
+
+/* feedback: a coloured rule and verdict, the explanation itself in ink */
+.dr-fb { margin-top: var(--s-3); max-width: var(--measure); font-size: var(--t-body-sm); line-height: var(--lh-body); color: var(--ink); }
+.dr-fb:empty { display: none; }
+.dr-fb.is-ok, .dr-fb.is-bad, .dr-fb.is-carry, .dr-fb.is-info { border-left: 3px solid var(--rule-strong); padding-left: var(--s-3); }
+.dr-fb.is-ok { border-left-color: var(--d-gain); }
+.dr-fb.is-bad { border-left-color: var(--d-loss); }
+.dr-fb.is-carry { border-left-color: var(--d-transfer); }
+.dr-mark { font-weight: 700; }
+.dr-fb.is-ok .dr-mark { color: var(--d-gain-ink); }
+.dr-fb.is-bad .dr-mark { color: var(--d-loss-ink); }
+.dr-fb.is-carry .dr-mark { color: var(--d-transfer-ink); }
+
+.dr-hint { margin-top: var(--s-3); max-width: var(--measure); border-left: 3px solid var(--rule-strong); padding-left: var(--s-3); }
+.dr-hint p { font-size: var(--t-body-sm); line-height: var(--lh-body); color: var(--ink); }
+
+/* choice steps: plain radio rows, no boxes inside the card */
+.dr-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.dr-fs legend { padding: 0; }
+.dr-opts { display: grid; gap: var(--s-1); margin-top: var(--s-2); }
+.dr-opt {
+  display: flex; align-items: flex-start; gap: var(--s-3);
+  padding: var(--s-2) var(--s-3); border-radius: var(--radius);
+  min-height: 2.75rem; cursor: pointer;
+  font-size: var(--t-body-sm); line-height: var(--lh-body); color: var(--ink);
+}
+.dr-opt:hover, .dr-opt:has(input:checked) { background: var(--paper-sunk); }
+.dr-opt input { accent-color: var(--accent); width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; flex: none; }
+
+.dr-done { margin-top: var(--s-2); font-size: var(--t-body); font-weight: 700; color: var(--d-gain-ink); }
+.dr-done:empty { display: none; }
+.dr-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); padding-top: var(--s-5); border-top: 2px solid var(--ink); }
+
+.dr-sol { margin-top: var(--s-5); max-width: var(--measure); }
+.dr-sol h3 { font-size: var(--t-body); font-weight: 700; color: var(--ink); margin-bottom: var(--s-2); }
+.dr-sol p { font-size: var(--t-body); line-height: var(--lh-body); color: var(--ink); margin: 0 0 var(--s-3); }
+
+.dr-tally { margin-top: var(--s-5); max-width: var(--measure-wide); font-size: var(--t-body-sm); color: var(--ink); }
+.dr-tally .dr-link { min-height: 0; }
+
+/* payoff and data tables inside a problem statement */
+.dr-tablewrap { overflow-x: auto; margin: var(--s-4) 0 0; }
+.dr-game { border-collapse: collapse; font-size: var(--t-body-sm); font-variant-numeric: tabular-nums; }
+.dr-game caption { text-align: left; font-size: var(--t-small); color: var(--ink-soft); padding-bottom: var(--s-2); }
+.dr-game th, .dr-game td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--rule2); text-align: center; }
+.dr-game th[scope="row"] { text-align: left; font-weight: 700; }
+.dr-game th[scope="col"] { font-weight: 700; }
+
+/* math: a long formula scrolls inside its own line instead of widening the page */
+.dr-card .katex { font-size: 1.05em; }
+.dr-card .katex-display { overflow-x: auto; overflow-y: hidden; padding: var(--s-1) 0; }
+
+.dr-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 560px) {
+  .dr-card { padding: var(--s-5) var(--s-4); margin: 0 calc(-1 * var(--s-2)); }
+  html[data-ds="v2"] .dr-in { width: 8rem; }
+}
