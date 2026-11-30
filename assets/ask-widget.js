@@ -67,7 +67,7 @@
   var FIGURE_STARTERS = ["Explain the idea behind this figure", "Give me a hint, not the answer"];
 
   // the parts of a page the button must never cover
-  var FIGURE_SEL = ".kfig .stage, .kfig .panel, .kfig .ecask-fig, .kfig .ecfb-fig, figure.film, video, .fig-bay, .fig-plot, .jxgbox, canvas, .fc-btn-row, .fc-card-inner";
+  var FIGURE_SEL = ".kfig .stage, .kfig .panel, .kfig .ecask-fig, .kfig .ecfb-fig, figure.film, video, .fig-bay, .fig-plot, .jxgbox, canvas, .fc-btn-row, .fc-card-inner, .dr-row, .tq-acts";   // + answer boxes and Check buttons (pilot S36)
 
   function weekStarters() {
     var m = location.pathname.match(/week(\d+)/);

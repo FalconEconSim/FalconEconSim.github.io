@@ -408,10 +408,10 @@
     if (!el) return;
     var t = readTally()[String(st.week)] || { a: 0, s: 0 };
     // problems finished with the solution open are counted on their own line, not as nothing (pilot S07, S10)
-    el.innerHTML = 'Week ' + st.week + ' so far on this device: <strong>' + t.s + '</strong> solved on your own' + (t.h ? ', <strong>' + t.h + '</strong> with the solution open' : '') + ', of <strong>' + t.a +
+    el.innerHTML = 'Week ' + st.week + ' so far on this device: <strong>' + t.s + '</strong> solved without the full solution' + (t.h ? ', <strong>' + t.h + '</strong> with the solution open' : '') + ', of <strong>' + t.a +
       '</strong> attempted. <button type="button" class="dr-link" id="dr-reset">Reset</button>' +
       // what counts (four pilot students asked): wrong tries and hints are fine, the full solution is not
-      '<br><span class="dr-tally-note">Solved on your own means every step ends up right without opening the full solution. Wrong tries and hints still count.</span>';
+      '<br><span class="dr-tally-note">Wrong tries and hints are fine: a problem counts as solved if every step ends up right before you open the full solution.</span>';
     document.getElementById('dr-reset').addEventListener('click', function () {
       var all = readTally(); delete all[String(st.week)]; writeTally(all); showTally();
     });
