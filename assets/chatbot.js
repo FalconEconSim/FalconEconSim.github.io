@@ -173,7 +173,7 @@
   }
 
   function _proseToHtml(s) {
-    s = _escHtml(s);
+    s = _escHtml(String(s).replace(/\\\$/g, "$"));   // an escaped dollar in prose is just a dollar
     s = s.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/`([^`]+?)`/g, "<code>$1</code>");
     s = s.replace(/(^|[\s(>])\*([^*\s][^*]*?)\*(?=[\s).,;:<]|$)/g, "$1<em>$2</em>");
@@ -189,12 +189,14 @@
 
   function _richToHtml(text) {
     if (!window.katex || !window.katex.renderToString) return _proseToHtml(text);
-    var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$(?![\s\d])([^$\n]*?[^\s])\$|\\\(([\s\S]+?)\\\)/g;
+    // inline $...$ may contain escaped dollars (\$128, money inside a formula), and a bare number in
+    // dollars ($30$) is math too; a lone "$5" (no closing $ right after the digits) stays currency
+    var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|(?<!\\)\$(?![\s\d])((?:\\\$|[^$\n])*?[^\s\\])\$|(?<!\\)\$(\d[\d.,]*)\$(?![\w\d])|\\\(([\s\S]+?)\\\)/g;
     var out = "", last = 0, m;
     while ((m = re.exec(text))) {
       out += _proseToHtml(text.slice(last, m.index));
       var display = m[1] !== undefined || m[2] !== undefined;
-      var latex = m[1] || m[2] || m[3] || m[4] || "";
+      var latex = m[1] || m[2] || m[3] || m[4] || m[5] || "";
       try {
         out += window.katex.renderToString(latex, { displayMode: display, throwOnError: false, errorColor: "#93301f" });
       } catch (e) { out += _escHtml(m[0]); }
