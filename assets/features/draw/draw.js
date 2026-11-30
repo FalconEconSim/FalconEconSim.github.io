@@ -233,6 +233,18 @@
     }
     var weeks = ((F.list && F.list.draw && F.list.draw.weeks) || []).slice().sort(function (a, b) { return a - b; });
     var w = parseInt(qs('w'), 10);
+    // after the first visit the instructions fold away behind a link, so the question starts higher
+    (function () {
+      var lede = document.querySelector('.di-page .lede'), seen = false;
+      try { seen = localStorage.getItem('ec224-di-seen') === '1'; localStorage.setItem('ec224-di-seen', '1'); } catch (e) {}
+      if (seen) document.documentElement.setAttribute('data-di-seen', '');
+      if (!lede || !seen) return;
+      lede.hidden = true;
+      var how = document.createElement('button');
+      how.type = 'button'; how.className = 'dr-link di-how'; how.textContent = 'How it works'; how.setAttribute('aria-expanded', 'false');
+      how.addEventListener('click', function () { lede.hidden = !lede.hidden; how.setAttribute('aria-expanded', lede.hidden ? 'false' : 'true'); });
+      lede.parentNode.insertBefore(how, lede);
+    })();
     var sw = document.getElementById('di-weeks');
     function switcher(cur) {
       sw.innerHTML = '<span class="di-weeks-lbl">Week</span>' + weeks.map(function (k) {
@@ -282,6 +294,7 @@
       }
       return deck.shift();
     }
+    function barH() { var t = document.querySelector('.topbar'); return t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0; }
     function show(key, scroll) {
       specs.forEach(function (sp) { document.getElementById(sp.key).hidden = sp.key !== key; });
       var f = figs[key];
@@ -292,7 +305,14 @@
       f.render();
       btn.textContent = 'Skip to another question';
       btn.classList.remove('di-primary');
-      if (scroll) { var top = document.getElementById('di-top'); if (top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: Kit.RM ? 'auto' : 'smooth', block: 'start' }); }
+      // the question, its graph and Reveal on one laptop screen (pilot: Reveal sat below the fold)
+      // returning visitors: if Reveal would start off screen, open on the question itself (the week picker is just above)
+      if (!scroll && document.documentElement.hasAttribute('data-di-seen') && !window.__diOpened) {
+        window.__diOpened = true;
+        var tk0 = document.getElementById(key); setTimeout(function () { var rv0 = tk0 && tk0.querySelector('button.reveal'); if (window.pageYOffset > 40) return;
+        if (rv0 && rv0.getBoundingClientRect().bottom > window.innerHeight - 8) window.scrollTo(0, tk0.getBoundingClientRect().top + window.pageYOffset - barH() - 8); }, 350);
+      }
+      if (scroll) { var tk = document.getElementById(key); if (tk) { var r = tk.getBoundingClientRect(); if (r.top < barH() || r.top > 160) window.scrollTo({ top: r.top + window.pageYOffset - barH() - 8, behavior: Kit.RM ? 'auto' : 'smooth' }); } }
     }
     document.addEventListener('kit:tally', function () {
       var f = cur && figs[cur]; if (!f || f.predicting) return;
