@@ -1,0 +1,126 @@
+/* ============================================================================
+ * EC224 optional features: one switch per feature, so any of them can be turned
+ * off or removed without touching the rest of the site.
+ *
+ * Loaded by assets/ask-widget.js (which already runs on every student page), so
+ * no page links this file. It
+ *  - decides whether each feature is on for this visitor (EC224Features.on(name));
+ *  - adds a card for each feature that is on to the week hub pages (weekN.html);
+ *  - shows a small "Preview" strip while preview mode is on, with a way out.
+ *
+ * Each feature's STATE below is one of
+ *    true       on for everyone
+ *    'preview'  on only in browsers that opened a link with ?preview=on
+ *               (for Naveen and the course team; ?preview=off turns it back off)
+ *    false      off for everyone: hub cards and the chatbot toggle disappear and the
+ *               feature's own page says it is not available
+ *
+ * To REMOVE a feature completely: set it to false, then delete its files (listed
+ * under `files`) and its entry here. Nothing else on the site refers to them.
+ * ==========================================================================*/
+(function () {
+  'use strict';
+  if (window.EC224Features) return;
+
+  var FEATURES = {
+    drills: {
+      state: 'preview',
+      title: 'Practice Problems',
+      desc: 'Exam-style problems with new numbers every time. Work them step by step and each step is checked, so you see exactly where an answer went wrong.',
+      href: 'practice-problems.html?w={w}',
+      weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],   // one generator file per week in assets/features/drills/
+      files: ['practice-problems.html', 'assets/features/drills/']
+    },
+    draw: {
+      state: 'preview',
+      title: 'Draw It',
+      desc: 'Exam-style graph questions: shift the curve, place the new equilibrium, tap the deadweight loss. Each answer is graded on the graph, with new numbers every time.',
+      href: 'draw-it.html?w={w}',
+      weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      files: ['draw-it.html', 'assets/features/draw/']
+    },
+    games: {
+      state: 'preview',
+      title: 'Classroom Game',
+      desc: 'Play this week\u2019s game live in class from your phone. Enter the code your professor shows on the screen.',
+      href: 'play.html',
+      weeks: [9, 10, 11],     // prisoner's dilemma, Cournot, public goods
+      files: ['play.html', 'host.html', 'assets/features/games/', 'C:\\MicroSite\\games-worker (Cloudflare worker, outside the repo)']
+    },
+    tutor: {
+      state: 'preview',
+      // no hub card: it is a "Tutor mode" switch inside the course AI (assets/chatbot.js)
+      files: ['tutor mode in assets/chatbot.js (search EC224Features)', 'mode:"tutor" in rag-chatbot/worker/worker.js']
+    }
+  };
+
+  var KEY = 'ec224-preview';
+  function store(v) {
+    try { if (v == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) {}
+  }
+  function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+
+  // ?preview=on / ?preview=off on any page
+  var m = /[?&]preview=(on|off)\b/.exec(location.search);
+  if (m) store(m[1] === 'on' ? '1' : null);
+  var preview = stored() === '1';
+
+  function on(name) {
+    var f = FEATURES[name];
+    if (!f) return false;
+    return f.state === true || (f.state === 'preview' && preview);
+  }
+  function weekOf(name, w) { var f = FEATURES[name]; return !!f && on(name) && (f.weeks || []).indexOf(w) >= 0; }
+
+  window.EC224Features = { on: on, inWeek: weekOf, preview: preview, list: FEATURES };
+  // this file loads asynchronously; anything that mounted first (the course AI) listens for this
+  try { document.dispatchEvent(new CustomEvent('ec224:features')); } catch (e) {}
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function css() {
+    if (document.getElementById('ec224-features-css')) return;
+    var st = document.createElement('style');
+    st.id = 'ec224-features-css';
+    st.textContent =
+      '.feat-tag{display:inline-block;margin-left:.5em;padding:.05em .5em;border-radius:999px;font-size:.72em;font-weight:600;letter-spacing:.02em;vertical-align:.15em;background:var(--unit-tint,#f3e8ef);color:var(--unit-ink,#7a1f5c);border:1px solid currentColor}' +
+      '.feat-strip{display:flex;justify-content:center;flex-wrap:wrap;gap:.3em .8em;align-items:center;padding:.35em 1em;font:600 12px/1.3 system-ui,sans-serif;background:#7a1f5c;color:#fff;text-align:center}' +
+      '.feat-strip a{color:#fff;text-decoration:underline;font-weight:500}' +
+      '@media print{.feat-strip{display:none}}';
+    document.head.appendChild(st);
+  }
+
+  // week hubs: one card per feature that is on and covers this week
+  function hubCards() {
+    var wm = /(?:^|\/)week(\d+)\.html$/.exec(location.pathname);
+    var list = document.querySelector('.hub-list');
+    if (!wm || !list) return;
+    var w = +wm[1], cards = '';
+    Object.keys(FEATURES).forEach(function (k) {
+      var f = FEATURES[k];
+      if (!f.href || !weekOf(k, w)) return;
+      var tag = f.state === 'preview' ? 'Preview' : 'New';
+      cards += '<a class="hub-item" data-feature="' + k + '" href="' + esc(f.href.replace('{w}', w)) + '">' +
+        '<div><div class="hub-title">' + esc(f.title) + '<span class="feat-tag">' + tag + '</span></div>' +
+        '<div class="hub-desc">' + esc(f.desc) + '</div></div>' +
+        '<span class="hub-go" aria-hidden="true">&rsaquo;</span></a>';
+    });
+    if (!cards) return;
+    css();
+    list.insertAdjacentHTML('beforeend', '<div class="hub-group">Try It Yourself</div>' + cards);
+  }
+
+  function strip() {
+    if (!preview) return;
+    css();
+    var d = document.createElement('div');
+    d.className = 'feat-strip';
+    var off = location.pathname + (location.search.replace(/[?&]preview=(on|off)\b/, '').replace(/^&/, '?') || '');
+    off += (off.indexOf('?') >= 0 ? '&' : '?') + 'preview=off';
+    d.innerHTML = '<span>Preview features are on in this browser (practice problems, Draw It, classroom games, tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
+    document.body.insertBefore(d, document.body.firstChild);
+  }
+
+  function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function () { hubCards(); strip(); });
+})();

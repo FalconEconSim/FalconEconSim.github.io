@@ -33,6 +33,17 @@
     document.head.appendChild(s);
   })();
 
+  // Optional features (practice problems, Draw It, classroom games, tutor mode) and their
+  // on/off switches ride along the same way. See assets/features/features.js.
+  (function loadFeatures() {
+    if (window.EC224Features || document.querySelector('script[src*="features/features.js"]')) return;
+    var me = (document.currentScript && document.currentScript.src) || "";
+    var s = document.createElement("script");
+    s.src = me ? me.replace(/ask-widget\.js(\?.*)?$/, "features/features.js") : "assets/features/features.js";
+    s.async = true;
+    document.head.appendChild(s);
+  })();
+
   var FULL_PAGE = "ask.html";
   var SEEN_KEY = "ec224-fab-seen";
   var X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
