@@ -412,12 +412,18 @@
     var tutor = { on: false, history: [], sw: null };
     function tutorAllowed() { return !!(window.EC224Features && window.EC224Features.on("tutor")); }
     function setTutor(v, quiet) {
-      tutor.on = !!v;
+      v = !!v;
+      // choosing the mode that is already on does nothing (no flip back, no extra note)
+      if (!quiet && tutor.ready && v === tutor.on) return;
+      tutor.ready = true;
+      tutor.on = v;
       // keep the conversation: switching tutor mode on mid-topic must not lose the topic (pilot S09)
       try { localStorage.setItem(TUTOR_KEY, tutor.on ? "1" : "0"); } catch (e) {}
       if (tutor.sw) {
-        tutor.sw.setAttribute("aria-checked", tutor.on ? "true" : "false");
-        var stw = tutor.sw.querySelector(".ecbot-sw-state"); if (stw) stw.textContent = tutor.on ? "On" : "Off";
+        Array.prototype.forEach.call(tutor.sw.querySelectorAll(".ecbot-seg"), function (b) {
+          var mine = (b.getAttribute("data-tutor") === "1") === tutor.on;
+          b.setAttribute("aria-checked", mine ? "true" : "false");
+        });
       }
       root.classList.toggle("ecbot-tutoring", tutor.on);
       input.maxLength = tutor.on ? 1500 : 500;
@@ -431,23 +437,20 @@
     }
     function addTutorSwitch() {
       if (tutor.sw || !tutorAllowed()) return;
+      // Two explicit choices instead of a toggle: five pilot students (S14, S20, S29, S32, S34) clicked
+      // a toggle twice and ended up back where they started. Clicking "Tutor mode" always means on.
       var row = el("div", "ecbot-tutor");
-      var sw = el("button", "ecbot-switch");
-      sw.type = "button";
-      sw.setAttribute("role", "switch");
-      sw.setAttribute("aria-checked", "false");
-      // the whole row is the switch, and it says On or Off in words (pilot: three students could not tell)
-      sw.innerHTML = '<span class="ecbot-knob" aria-hidden="true"></span><span class="ecbot-sw-text"><span>Tutor mode <b class="ecbot-sw-state">Off</b></span>' +
-        '<span class="ecbot-tutor-hint">Guides you step by step instead of giving the answer</span></span>';
-      // a double tap (or a click that fires twice) must not switch it on and straight back off (pilot S14, S20, S29)
-      var lastFlip = 0;
-      sw.addEventListener("click", function () {
-        var now = Date.now();
-        if (busy || now - lastFlip < 600) return;
-        lastFlip = now;
-        setTutor(!tutor.on);
+      var sw = el("div", "ecbot-modes");
+      sw.setAttribute("role", "radiogroup");
+      sw.setAttribute("aria-label", "How the course AI answers");
+      sw.innerHTML =
+        '<button type="button" class="ecbot-seg" role="radio" data-tutor="0" aria-checked="true">Direct answers</button>' +
+        '<button type="button" class="ecbot-seg" role="radio" data-tutor="1" aria-checked="false">Tutor mode</button>';
+      Array.prototype.forEach.call(sw.querySelectorAll(".ecbot-seg"), function (b) {
+        b.addEventListener("click", function () { if (!busy) setTutor(b.getAttribute("data-tutor") === "1"); });
       });
       row.appendChild(sw);
+      row.appendChild(el("span", "ecbot-tutor-hint", "Tutor mode guides you step by step instead of giving the answer"));
       form.insertBefore(row, form.firstChild);
       tutor.sw = sw;
       var saved = null;
