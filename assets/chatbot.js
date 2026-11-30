@@ -414,7 +414,10 @@
       tutor.on = !!v;
       tutor.history = [];
       try { localStorage.setItem(TUTOR_KEY, tutor.on ? "1" : "0"); } catch (e) {}
-      if (tutor.sw) tutor.sw.setAttribute("aria-checked", tutor.on ? "true" : "false");
+      if (tutor.sw) {
+        tutor.sw.setAttribute("aria-checked", tutor.on ? "true" : "false");
+        var stw = tutor.sw.querySelector(".ecbot-sw-state"); if (stw) stw.textContent = tutor.on ? "On" : "Off";
+      }
       root.classList.toggle("ecbot-tutoring", tutor.on);
       input.maxLength = tutor.on ? 1500 : 500;
       input.placeholder = tutor.on ? "Ask a question or paste your working" : (context && context.placeholder) || basePlaceholder;
@@ -432,10 +435,11 @@
       sw.type = "button";
       sw.setAttribute("role", "switch");
       sw.setAttribute("aria-checked", "false");
-      sw.innerHTML = '<span class="ecbot-knob" aria-hidden="true"></span><span>Tutor mode</span>';
+      // the whole row is the switch, and it says On or Off in words (pilot: three students could not tell)
+      sw.innerHTML = '<span class="ecbot-knob" aria-hidden="true"></span><span class="ecbot-sw-text"><span>Tutor mode <b class="ecbot-sw-state">Off</b></span>' +
+        '<span class="ecbot-tutor-hint">Guides you step by step instead of giving the answer</span></span>';
       sw.addEventListener("click", function () { if (!busy) setTutor(!tutor.on); });
       row.appendChild(sw);
-      row.appendChild(el("span", "ecbot-tutor-hint", "Guides you step by step instead of giving the answer"));
       form.insertBefore(row, form.firstChild);
       tutor.sw = sw;
       var saved = null;

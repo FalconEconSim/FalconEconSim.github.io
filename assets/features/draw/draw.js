@@ -211,10 +211,12 @@
 
   /* ---------- the page ---------- */
   var UNIT = { 1: 'u1', 2: 'u1', 3: 'u1', 4: 'u1', 5: 'u2', 6: 'u2', 7: 'u2', 8: 'u3', 9: 'u3', 10: 'u3', 11: 'u4', 12: 'u4' };
+  // the week names used on the week hubs (pilot S07 was thrown by a different name)
   var NAMES = {
-    1: 'Supply, Demand and Preferences', 2: 'Budget Lines and the Consumer Optimum', 3: 'Demand Curves and Comparative Statics',
-    4: 'Elasticity and Consumer Surplus', 5: 'Production', 6: 'Cost', 7: 'The Competitive Firm',
-    8: 'Welfare and Monopoly', 9: 'Non-Linear Pricing and Natural Monopoly', 10: 'Oligopoly', 11: 'Externalities and Public Goods', 12: 'Information'
+    1: 'Foundations of Microeconomics', 2: 'Indifference Curves & the Consumer Optimum', 3: 'Demand Curves & Comparative Statics',
+    4: 'Elasticity & Consumer Welfare', 5: 'Production Theory', 6: 'Cost Theory', 7: 'Profit Maximization & the Competitive Firm',
+    8: 'Welfare, Monopoly & Price Discrimination', 9: 'Non-Linear Pricing, Natural Monopoly & Game Theory', 10: 'Oligopoly Models & Spatial Competition',
+    11: 'Public Goods & Externalities', 12: 'Adverse Selection & Moral Hazard'
   };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function qs(name) { var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
