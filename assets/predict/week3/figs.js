@@ -270,13 +270,13 @@
     }
   }
   var f32 = {
-    key: 'f32', num: '3.2', topic: 'Slutsky decomposition explorer', short: 'Slutsky decomposition', model: M.slutsky, axes: AX, aspect: 0.86,
+    key: 'f32', num: '3.2', topic: 'Hicks decomposition explorer', short: 'Hicks decomposition', model: M.slutsky, axes: AX, aspect: 0.86,
     // rule 2: U at the point always (which curve it is on); its cost at the new prices only in Explore,
     // since the cheapest point of U1 at the new prices IS the compensated income the question asks for
     hover: { snap: 0.1, value: function (f, x, y) {
       var p = f.p; return 'U = ' + fixed(M.util.cdU(p.a, x, y), 2) + (f.exploring ? ', costs ' + money(p.P1 * x + p.Py * y) + ' at ' + money(p.P1) : '');
     } },
-    film: { name: 'fig32-slutsky', label: 'Animation: Slutsky decomposition', title: 'Watch first, 39 seconds',
+    film: { name: 'fig32-slutsky', label: 'Animation: Hicks decomposition', title: 'Watch first, 39 seconds',
       caption: 'The price of X falls from $3 to $1.50 and her best bundle moves from A to B. A compensated budget line at the new prices, tangent to the original indifference curve at C, splits the move into a substitution effect (A to C) and an income effect (C to B).' },
     question: 'Split her move from A to B into a substitution effect and an income effect.',
     setup: function (f) {
