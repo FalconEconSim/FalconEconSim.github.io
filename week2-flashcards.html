@@ -453,10 +453,13 @@ function flipCard() {
 
 // ─── RATE (slide-out current, slide-in next) ──────────────────────────────────
 
+/* the course review page (review.html) lists the cards rated hard; easier ratings take them off */
+function fcMark(c,hard){if(!c)return;try{const K='ec224-fc-hard-v1',H=JSON.parse(localStorage.getItem(K)||'{}'),k='2',s=new Set(H[k]||[]);hard?s.add(c.id):s.delete(c.id);H[k]=[...s];localStorage.setItem(K,JSON.stringify(H));}catch(e){}}
 function rate(key) {
   const c = card();
   if (!c) return;
   state.ratings = { ...state.ratings, [c.id]: key };
+  fcMark(c,key==='missed');
   const newStreak = key === "got" ? state.streak + 1 : 0;
   state.streak = newStreak;
   if (newStreak > state.bestStreak) state.bestStreak = newStreak;

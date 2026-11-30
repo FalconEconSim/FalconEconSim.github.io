@@ -238,8 +238,10 @@ function summary(){
   </div>`;
 }
 function flipCard(){flipped=!flipped;document.getElementById('fc-inner')?.classList.toggle('flipped',flipped);}
+/* the course review page (review.html) lists the cards rated hard; easier ratings take them off */
+function fcMark(c,hard){if(!c)return;try{const K='ec224-fc-hard-v1',H=JSON.parse(localStorage.getItem(K)||'{}'),k='12',s=new Set(H[k]||[]);hard?s.add(c.id):s.delete(c.id);H[k]=[...s];localStorage.setItem(K,JSON.stringify(H));}catch(e){}}
 function rate(r){
-  const c=deck[idx];if(c)ratings[c.id]=r;
+  const c=deck[idx];if(c)ratings[c.id]=r;fcMark(c,r==='Hard');
   stats[r]++;flipped=false;idx++;
   const zone=document.getElementById('fc-card-zone');
   if(zone){zone.classList.add('fc-zone-exit');setTimeout(()=>{zone.classList.remove('fc-zone-exit');render();},180);}

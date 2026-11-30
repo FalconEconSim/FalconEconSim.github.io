@@ -26,8 +26,10 @@
     { id: 'problems', label: 'Worked Problems', href: 'practice-problems.html?w=' + w, file: 'practice-problems.html' },
     { id: 'graphs', label: 'Graph Questions', href: 'draw-it.html?w=' + w, file: 'draw-it.html', weeks: GRAPH_WEEKS },
     { id: 'cards', label: 'Flashcards', href: 'week' + w + '-flashcards.html', file: 'week' + w + '-flashcards.html' },
-    { id: 'book', label: 'Textbook Questions', href: 'practice-textbook.html?w=' + w, file: 'practice-textbook.html' }
-  ].filter(function (t) { return !t.weeks || t.weeks.indexOf(w) >= 0; });
+    { id: 'book', label: 'Textbook Questions', href: 'practice-textbook.html?w=' + w, file: 'practice-textbook.html' },
+    // the course review, opened with weeks 1 to this week ticked (assets/features/review/)
+    { id: 'review', label: 'Review so far', href: 'review.html?upto=' + w, file: 'review.html', on: 'review' }
+  ].filter(function (t) { return (!t.weeks || t.weeks.indexOf(w) >= 0) && (!t.on || (window.EC224Features && window.EC224Features.on(t.on))); });
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 

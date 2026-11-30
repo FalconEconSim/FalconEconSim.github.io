@@ -318,6 +318,29 @@
     writeTally(t);
   }
 
+  /* Per problem type, for the course review page (review.html): attempts, solved on their own,
+   * wrong checks. And the problems a student got a step wrong on, so they can retry the same numbers. */
+  var TYPES_KEY = 'ec224-drills-types-v1', MISSED_KEY = 'ec224-drills-missed-v1';
+  function readJSON(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function bumpType(field) {
+    if (!st || !st.p) return;
+    var all = readJSON(TYPES_KEY, {}), k = st.week + '/' + st.p.type.id;
+    all[k] = all[k] || { a: 0, s: 0, x: 0 };
+    all[k][field] = (all[k][field] || 0) + 1;
+    writeJSON(TYPES_KEY, all);
+  }
+  function noteMissed(add) {
+    if (!st || !st.p) return;
+    var list = readJSON(MISSED_KEY, []), w = st.week, id = st.p.type.id, seed = st.p.seed;
+    list = list.filter(function (m) { return !(m.w === w && m.t === id && m.seed === seed); });
+    if (add) list.unshift({ w: w, t: id, seed: seed, title: st.p.type.title, at: Date.now() });
+    writeJSON(MISSED_KEY, list.slice(0, 40));
+  }
+  D.typeStats = function () { return readJSON(TYPES_KEY, {}); };
+  D.missed = function () { return readJSON(MISSED_KEY, []); };
+  D.forgetMissed = function (w, id, seed) { writeJSON(MISSED_KEY, D.missed().filter(function (m) { return !(m.w === w && m.t === id && m.seed === seed); })); };
+
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function typeset(el) {
     if (root.renderMathInElement) {
@@ -340,7 +363,7 @@
 
   D.boot = function () {
     var main = document.getElementById('main-content');
-    if (!main) return;
+    if (!main || main.hasAttribute('data-review')) return;   // review.html calls D.review() itself
     var F = root.EC224Features;
     var wq = parseInt(qs('w'), 10), cr = document.getElementById('dr-crumb-week');
     if (cr && wq >= 1 && wq <= 12) { cr.textContent = 'Week ' + wq; cr.setAttribute('href', 'week' + wq + '.html'); }
@@ -430,7 +453,31 @@
     });
   }
 
+  /* Course review: problems drawn from several weeks, more often from the types this student
+   * gets wrong (assets/features/review/review.js). */
+  D.review = function (opts) {
+    st = { review: true, box: opts.box, pool: opts.pool, onChange: opts.onChange || function () {}, week: 0, mode: 'mixed', last: null };
+    newProblem(false);
+  };
+  D.retry = function (w, id, seed, focus) {
+    if (!st || !st.review || !D.type(w, id)) return;
+    st.week = w; st.forced = { w: w, id: id, seed: seed };
+    newProblem(focus !== false);
+  };
+  D.nextReview = function (focus) { if (st && st.review) newProblem(focus !== false); };
+
   function pickType() {
+    if (st.review) {
+      var pool = st.pool();   // [[week, typeId, weight], ...]
+      if (!pool.length) return null;
+      var cand = pool.filter(function (x) { return (x[0] + '/' + x[1]) !== st.last; });
+      if (!cand.length) cand = pool;
+      var tot = cand.reduce(function (a, x) { return a + x[2]; }, 0), r = Math.random() * tot;
+      for (var q = 0; q < cand.length; q++) { r -= cand[q][2]; if (r <= 0) break; }
+      var pk = cand[Math.min(q, cand.length - 1)];
+      st.week = pk[0];
+      return D.type(pk[0], pk[1]);
+    }
     var types = D.types(st.week);
     if (st.mode !== 'mixed') return D.type(st.week, st.mode) || types[0];
     var pool = types.filter(function (t) { return !st.last || t.id !== st.last; });
@@ -439,21 +486,25 @@
   }
 
   function newProblem(focus) {
-    var t = pickType();
-    var seed = Math.floor(Math.random() * 4294967296);
+    var t, seed;
+    if (st.forced) { t = D.type(st.forced.w, st.forced.id); seed = st.forced.seed; st.forced = null; }
+    else { t = pickType(); seed = Math.floor(Math.random() * 4294967296); }
+    if (!t) { var bx = st.box || document.getElementById('dr-problem'); if (bx) bx.innerHTML = '<p class="dr-off">Tick at least one week above to get problems.</p>'; return; }
     var p = D.make(st.week, t.id, seed);
-    st.last = t.id;
+    st.last = st.review ? st.week + '/' + t.id : t.id;
     st.p = p;
     st.answers = {};
     st.attempted = false;
     st.revealed = false;
     st.solved = false;
+    st.missed = false;
     render(focus);
   }
 
   function render(focus) {
-    var p = st.p, box = document.getElementById('dr-problem');
+    var p = st.p, box = st.box || document.getElementById('dr-problem');
     var h = '<article class="dr-card" aria-labelledby="dr-ptitle">' +
+      (st.review ? '<p class="dr-wk">Week ' + st.week + ': ' + esc(D.weekTitles[st.week] || '') + '</p>' : '') +
       '<h2 class="dr-ptitle" id="dr-ptitle">' + esc(p.type.title) + '</h2>' +
       '<div class="dr-text">' + p.text + '</div>' +
       '<ol class="dr-steps">';
@@ -489,7 +540,7 @@
     h += '</ol>' +
       '<p class="dr-done" id="dr-done" role="status" aria-live="polite"></p>' +
       '<div class="dr-actions">' +
-        '<button type="button" class="pp-btn dr-new" id="dr-new">New numbers</button>' +
+        '<button type="button" class="pp-btn dr-new" id="dr-new">' + (st.review ? 'Next problem' : 'New numbers') + '</button>' +
         '<button type="button" class="pp-btn dr-solbtn" id="dr-solbtn" aria-expanded="false" aria-controls="dr-sol">Show the full solution</button>' +
       '</div>' +
       '<section class="dr-sol" id="dr-sol" hidden aria-labelledby="dr-sol-h"><h3 id="dr-sol-h">Worked solution</h3>' +
@@ -543,7 +594,9 @@
     if (st.attempted) return;
     st.attempted = true;
     bump(st.week, 'a');
+    bumpType('a');
     showTally();
+    if (st.onChange) st.onChange();
   }
 
   function doCheck(i) {
@@ -559,6 +612,7 @@
     if (res.kind !== 'empty' && res.kind !== 'bad') {
       markAttempt();
       st.answers[s.id] = { v: s.kind === 'num' ? res.v : raw, ok: res.ok };
+      if (!res.ok && res.kind !== 'close' && res.kind !== 'carry') { bumpType('x'); if (!st.missed) { st.missed = true; noteMissed(true); } if (st.onChange) st.onChange(); }
     }
     var cls = res.ok ? 'is-ok' : (res.kind === 'carry' ? 'is-carry' : (res.kind === 'empty' || res.kind === 'bad' || res.kind === 'close') ? 'is-info' : 'is-bad');
     fb.className = 'dr-fb ' + cls;
@@ -581,12 +635,15 @@
         var done = document.getElementById('dr-done');
         if (!st.revealed) {
           bump(st.week, 's');
+          bumpType('s');
+          noteMissed(false);   // solved on their own: off the missed list
           done.textContent = 'Solved: every step is right. Press New numbers for another one.';
         } else {
           bump(st.week, 'h');
           done.textContent = 'Every step is right, with the solution open. Try New numbers to do one on your own.';
         }
         showTally();
+        if (st.onChange) st.onChange();
         document.getElementById('dr-new').focus({ preventScroll: true });
       } else if (!allOk) {
         // move on to the next step that is not yet right

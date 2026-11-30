@@ -50,6 +50,17 @@
       weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
       files: ['draw-it.html', 'assets/features/draw/']
     },
+    // Course review (review.html): one page for the whole course, opened from each week with
+    // weeks 1 to N ticked. Design chosen by a 48-student survey (pilot, Nov 30).
+    review: {
+      state: 'preview',
+      title: 'Review so far',
+      desc: 'Mixed problems from weeks 1 to {w}, weighted toward what you get wrong; your weak spots; the problems and flashcards you missed; and a checklist of each week’s key ideas. Midterm and Final buttons pick the exam’s weeks.',
+      href: 'review.html?upto={w}',
+      after: 'practice',   // placed right after the Practice card
+      weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      files: ['review.html', 'assets/features/review/', 'tools/review/build-cards.js', 'fcMark() in each weekN-flashcards.html']
+    },
     tutor: {
       state: 'preview',
       // no hub card: it is a "Tutor mode" switch inside the course AI (assets/chatbot.js)
@@ -97,7 +108,7 @@
     var tag = f.state === 'preview' ? 'Preview' : 'New';
     return '<a class="hub-item" data-feature="' + k + '" href="' + esc(f.href.replace('{w}', w)) + '">' +
       '<div><div class="hub-title">' + esc(f.title) + '<span class="feat-tag">' + tag + '</span></div>' +
-      '<div class="hub-desc">' + esc(f.desc) + '</div></div>' +
+      '<div class="hub-desc">' + esc(f.desc.replace('weeks 1 to {w}', w === 1 ? 'week 1' : 'weeks 1 to {w}').replace('{w}', w)) + '</div></div>' +
       '<span class="hub-go" aria-hidden="true">&rsaquo;</span></a>';
   }
 
@@ -133,6 +144,8 @@
         css();
         return;
       }
+      var prev = f.after && list.querySelector('a.hub-item[data-feature="' + f.after + '"]');
+      if (prev) { prev.insertAdjacentHTML('afterend', card(k, f, w)); css(); return; }
       cards += card(k, f, w);
     });
     if (!cards) return;
@@ -147,7 +160,7 @@
     d.className = 'feat-strip';
     var off = location.pathname + (location.search.replace(/[?&]preview=(on|off)\b/, '').replace(/^&/, '?') || '');
     off += (off.indexOf('?') >= 0 ? '&' : '?') + 'preview=off';
-    d.innerHTML = '<span>Preview features are on in this browser (the Practice section and tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
+    d.innerHTML = '<span>Preview features are on in this browser (the Practice section, course review and tutor mode). Students do not see them yet.</span><a href="' + esc(off) + '">Turn off</a>';
     document.body.insertBefore(d, document.body.firstChild);
   }
 
