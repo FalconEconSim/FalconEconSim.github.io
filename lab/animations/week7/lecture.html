@@ -48,13 +48,15 @@
     if (spec) {
       document.title = spec.fig + ' ' + spec.title.replace(/<[^>]+>/g, '') + ' · EC224';
       var host = document.createElement('div'); stage.appendChild(host);
-      Anim.mount(host, spec, { mode: 'lecture' });
-      var back = document.createElement('a'); back.className = 'back'; back.href = location.pathname; back.textContent = 'All week 7 animations';
+      var look = new URLSearchParams(location.search).get('look') === 'studio' ? 'studio' : 'clean';
+      if (look === 'studio') document.body.style.background = '#eff1ee';
+      Anim.mount(host, spec, { mode: 'lecture', look: look });
+      var back = document.createElement('a'); back.className = 'back'; back.href = location.pathname + (look === 'studio' ? '?look=studio' : ''); back.textContent = 'All week 7 animations';
       document.body.appendChild(back);
       return;
     }
     var rows = specs.map(function (s) {
-      return '<tr><td>' + s.fig + '</td><td><a href="?a=' + s.fig + '">' + s.title + '</a></td><td>' + (s.blurb || '') + '</td></tr>';
+      return '<tr><td>' + s.fig + '</td><td><a href="?a=' + s.fig + (new URLSearchParams(location.search).get('look') === 'studio' ? '&look=studio' : '') + '">' + s.title + '</a></td><td>' + (s.blurb || '') + '</td></tr>';
     }).join('');
     stage.innerHTML = '<div class="ix"><p class="k">EC224 · Week 7 · Profit Maximization &amp; the Competitive Firm</p>' +
       '<h1>Lecture animations</h1>' +

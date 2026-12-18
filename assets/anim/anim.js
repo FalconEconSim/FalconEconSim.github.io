@@ -23,8 +23,12 @@
     if (parent) parent.appendChild(e);
     return e;
   }
+  /* the look being drawn: 'clean' (white card, grid, arrow-head axes) or 'studio' (the course films' look: paper
+     background, no grid, plain axes, bigger bolder labels on the curves, thicker curves). Set before every draw. */
+  var LOOK = 'clean';
+  function paper() { return LOOK === 'studio' ? '#eff1ee' : '#fff'; }
   function halo(attrs) {
-    attrs.stroke = '#fff'; attrs['stroke-width'] = 6; attrs['paint-order'] = 'stroke'; attrs['stroke-linejoin'] = 'round';
+    attrs.stroke = paper(); attrs['stroke-width'] = 6; attrs['paint-order'] = 'stroke'; attrs['stroke-linejoin'] = 'round';
     return attrs;
   }
   function lin(d0, d1, r0, r1) {
@@ -66,6 +70,7 @@
   function axes(g, o) {
     var L = o.xs(o.x0), R = o.xs(o.x1), B = o.ys(o.xAt != null ? o.xAt : o.y0), T = o.ys(o.y1), Bot = o.ys(o.y0);
     var xf = o.xFmt || function (v) { return num(v); }, yf = o.yFmt || function (v) { return num(v); };
+    if (LOOK === 'studio') return axesStudio(g, o, L, R, B, T, Bot, xf, yf);
     if (o.grid) (o.yTicks || []).forEach(function (v) {
       if (v !== (o.xAt != null ? o.xAt : o.y0)) el('line', { x1: L, y1: o.ys(v), x2: R, y2: o.ys(v), stroke: C.grid, 'stroke-width': 1.2 }, g);
     });
@@ -85,6 +90,22 @@
     if (o.xLabel) el('text', { x: R + 22, y: B + (o.xLabelUp ? -14 : 52), 'font-size': 21, 'font-weight': 600, 'text-anchor': 'end', fill: C.ink }, g, o.xLabel);
   }
 
+  function axesStudio(g, o, L, R, B, T, Bot, xf, yf) {
+    var AX = '#5d6569';
+    el('line', { x1: L, y1: B, x2: R + 8, y2: B, stroke: AX, 'stroke-width': 2 }, g);
+    el('line', { x1: L, y1: Bot, x2: L, y2: T - 8, stroke: AX, 'stroke-width': 2 }, g);
+    (o.xTicks || []).forEach(function (v) {
+      el('line', { x1: o.xs(v), y1: B, x2: o.xs(v), y2: B + 7, stroke: AX, 'stroke-width': 1.6 }, g);
+      el('text', { x: o.xs(v), y: B + 29, 'font-size': 19, 'text-anchor': 'middle', fill: C.soft }, g, xf(v));
+    });
+    (o.yTicks || []).forEach(function (v) {
+      el('line', { x1: L - 7, y1: o.ys(v), x2: L, y2: o.ys(v), stroke: AX, 'stroke-width': 1.6 }, g);
+      el('text', { x: L - 12, y: o.ys(v) + 6, 'font-size': 19, 'text-anchor': 'end', fill: C.soft }, g, yf(v));
+    });
+    if (o.yLabel) el('text', { x: L - 8, y: T - 30, 'font-size': 22, 'font-weight': 500, 'text-anchor': 'start', fill: C.soft }, g, o.yLabel);
+    if (o.xLabel) el('text', { x: R + 10, y: B + (o.xLabelUp ? -14 : 56), 'font-size': 22, 'font-weight': 500, 'text-anchor': 'end', fill: C.soft }, g, o.xLabel);
+  }
+
   function makeHelpers(state) {
     var H = {
       C: C, el: el, halo: halo, lin: lin, num: num, money: money, signed: signed, MINUS: MINUS, curveD: curveD, axes: axes,
@@ -93,12 +114,17 @@
       curve: function (g, f, a, b, xs, ys, attrs, n, ylo, yhi) {
         var at = { d: curveD(f, a, b, xs, ys, n, ylo, yhi), fill: 'none', stroke: C.ink, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
         for (var k in attrs) at[k] = attrs[k];
+        if (LOOK === 'studio' && +at['stroke-width'] >= 3) at['stroke-width'] = (+at['stroke-width'] * 1.3).toFixed(2);
         return el('path', at, g);
       },
-      dot: function (g, x, y, color, r) { return el('circle', { cx: x, cy: y, r: r || 6, fill: color || C.ink, stroke: '#fff', 'stroke-width': 2 }, g); },
+      dot: function (g, x, y, color, r) {
+        var big = LOOK === 'studio' && (r || 6) >= 6;
+        return el('circle', { cx: x, cy: y, r: (r || 6) * (big ? 1.25 : 1), fill: color || C.ink, stroke: paper(), 'stroke-width': big ? 3 : 2 }, g);
+      },
       label: function (g, x, y, text, color, o) {
         o = o || {};
-        return el('text', halo({ x: x, y: y, 'font-size': o.size || 19, 'font-weight': o.weight || 650, 'text-anchor': o.anchor || 'start',
+        var st = LOOK === 'studio';
+        return el('text', halo({ x: x, y: y, 'font-size': (o.size || 19) * (st ? 1.15 : 1), 'font-weight': st ? Math.max(o.weight || 650, 760) : (o.weight || 650), 'text-anchor': o.anchor || 'start',
                                   fill: color || C.ink, 'font-style': o.italic ? 'italic' : null }), g, text);
       },
       vline: function (g, x, y0, y1, color, dash, w) {
@@ -166,16 +192,19 @@
     var H = makeHelpers(state);
     var VB = spec.viewBox || [1000, 640];
 
+    var look = opts.look || 'clean';
     root.classList.add('anim'); if (mode === 'lecture') root.classList.add('an-lecture');
+    if (look === 'studio') root.classList.add('an-studio');
     root.setAttribute('data-fig', spec.fig);
     var lectureHref = opts.lectureHref ? opts.lectureHref.replace('{fig}', spec.fig) : null;
     root.innerHTML =
       '<div class="an-hd">' +
-        '<p class="an-k">' + (spec.kicker || ('Animation ' + spec.fig)) + '</p>' +
+        '<p class="an-k">' + (spec.kicker || ((look === 'studio' ? 'Figure ' : 'Animation ') + spec.fig)) + '</p>' +
         '<h3 class="an-t">' + spec.title + '</h3>' +
         (spec.sub ? '<p class="an-sub">' + spec.sub + '</p>' : '') +
       '</div>' +
       '<div class="an-ctl"></div>' +
+      '<div class="an-prog" aria-hidden="true"><span class="an-step"></span><span class="an-bar"><i></i></span></div>' +
       '<div class="an-stage">' +
         '<div class="an-graph"><svg viewBox="0 0 ' + VB[0] + ' ' + VB[1] + '" role="img" preserveAspectRatio="xMidYMid meet"></svg></div>' +
         '<div class="an-panel">' +
@@ -248,6 +277,7 @@
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       H.width = svg.getBoundingClientRect().width || 1000; H.narrow = H.width < 560; H.textScale = wantScale();
       lastNarrow = H.narrow;
+      LOOK = look;
       spec.draw(svg, arg, P, H, dir);
       scaleText();
     }
@@ -272,6 +302,9 @@
       bNext.textContent = atMax && spec.doneLabel ? spec.doneLabel(P) : (typeof spec.next === 'function' ? spec.next(state.k, P) : spec.next);
       bPrev.textContent = typeof spec.prev === 'function' ? spec.prev(state.k, P) : spec.prev;
       bPlay.disabled = atMax && !state.playing;
+      var lo = min(), hi = max();
+      root.querySelector('.an-step').textContent = 'Step ' + (state.k - lo + 1) + ' of ' + (hi - lo + 1);
+      root.querySelector('.an-bar i').style.width = (hi > lo ? 100 * (state.k - lo) / (hi - lo) : 100) + '%';
     }
     function render(dir) {
       if (spec.at) {

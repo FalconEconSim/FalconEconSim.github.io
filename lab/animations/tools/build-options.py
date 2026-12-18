@@ -27,10 +27,11 @@ REPLACE_INTRO = {
 
 LEDE = {
     'add': 'Each figure now opens with a step-by-step animation: press <b>Next</b> (or the right arrow key) and watch one more step happen, with the numbers in a table beside it. Then answer the figure&rsquo;s question on the graph, as before.',
+    'studio': 'Each figure is a step-by-step animation in the style of the course films: press <b>Next</b> (or the right arrow key) and watch one more step happen, with the numbers in the ledger beside it. <b>Play</b> runs it by itself; <b>Back</b> undoes a step.',
     'replace': 'Each figure is a step-by-step animation: press <b>Next</b> (or the right arrow key) and watch one more step happen, with the numbers in a table beside it. <b>Play</b> runs it by itself; <b>Back</b> undoes a step.',
 }
 BANNER = ('<div style="background:#14181b;color:#fff;font:600 14px/1.4 \'Libre Franklin\',sans-serif;padding:10px 16px;text-align:center">'
-          'Preview, option {letter} of 3: {name}. The live course page has not changed. '
+          'Preview, option {letter} of 4: {name}. The live course page has not changed. '
           '<a href="index.html" style="color:#f3c6e2">Back to the options</a></div>')
 
 
@@ -58,7 +59,7 @@ def build(kind):
     def section(m):
         sec, sid = m.group(0), m.group(1)
         host = '<div class="an-bay"><div id="an-%s"></div></div>\n      ' % sid
-        if kind == 'replace':
+        if kind in ('replace', 'studio'):
             sec = re.sub(r'\s*<figure class="film".*?</figure>', '', sec, flags=re.S)
             sec = re.sub(r'\s*<div class="kit-bay">.*?</div></div>', '', sec, flags=re.S)
             intro = REPLACE_INTRO.get(W, {}).get(sid)
@@ -79,8 +80,8 @@ def build(kind):
                '  <script src="assets/anim/week%(w)s.js"></script>\n'
                '  <script src="assets/anim/week%(w)s-cost.js"></script>\n'
                '  <script src="assets/anim/week%(w)s-market.js"></script>\n'
-               '  <script>Anim.mountAll({ mode: \'embed\', lectureHref: \'lecture.html?a={fig}\' });</script>\n') % {'w': W}
-    if kind == 'replace':
+               '  <script>Anim.mountAll({ mode: \'embed\', look: \'%(look)s\', lectureHref: \'lecture.html?a={fig}%(lq)s\' });</script>\n') % {'w': W, 'look': 'studio' if kind == 'studio' else 'clean', 'lq': '&look=studio' if kind == 'studio' else ''}
+    if kind in ('replace', 'studio'):
         # no predict kit: keep only the economics (models.js) that the animations use
         html = re.sub(r'  <link rel="stylesheet" href="assets/predict/kit/kit(-site)?\.css" />\n', '', html)
         html = re.sub(r'  <style id="kit-page-css">.*?</style>\n', '', html, flags=re.S)
@@ -94,7 +95,8 @@ def build(kind):
     html = prefix_urls(html)
     # the lecture links stay relative to this folder
     html = html.replace("lectureHref: '../../../lecture.html", "lectureHref: 'lecture.html")
-    letter, name = ('A', 'animations added to every figure') if kind == 'add' else ('B', 'animations replace the figures')
+    letter, name = {'add': ('A', 'animations added to every figure'), 'replace': ('B', 'animations replace the figures'),
+                    'studio': ('D', 'his step-by-step teaching in our films\' look')}[kind]
     html = html.replace('<body>\n', '<body>\n' + BANNER.format(letter=letter, name=name) + '\n', 1)
     (OUT / (kind + '.html')).write_text(html, encoding='utf-8', newline='')
     print('wrote', OUT / (kind + '.html'))
@@ -103,3 +105,4 @@ def build(kind):
 OUT.mkdir(parents=True, exist_ok=True)
 build('add')
 build('replace')
+build('studio')
