@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="../../../favicon.svg" />
+  <title>Week 7 Lecture Animations · EC224</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/anim/anim.css" />
+  <style>
+    :root { --ink: #14181b; --soft: #4a5257; --line: #d3d8d4; --plum: #7a1f5c; --paper: #ffffff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Libre Franklin', system-ui, sans-serif; }
+    .ix { max-width: 980px; margin: 0 auto; padding: 40px 16px 60px; }
+    .ix .k { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--plum); }
+    .ix h1 { margin: 4px 0 8px; font-size: 32px; font-weight: 800; letter-spacing: -.01em; }
+    .ix p { color: var(--soft); max-width: 68ch; line-height: 1.5; }
+    .ix table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 17px; }
+    .ix th, .ix td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .ix th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
+    .ix td:first-child { font-weight: 700; color: var(--plum); white-space: nowrap; }
+    .ix a { color: var(--plum); font-weight: 650; }
+    .ix .keys { margin-top: 28px; font-size: 15px; }
+    .ix kbd { font: inherit; font-size: 14px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: #f6f7f5; }
+    .back { position: fixed; right: 14px; bottom: 10px; font-size: 13px; color: var(--soft); text-decoration: none; opacity: .7; z-index: 2; }
+    .back:hover { opacity: 1; color: var(--plum); }
+    @media (max-width: 600px) { .ix td:nth-child(3) { display: none; } }
+    @media (max-width: 760px) { .back { position: static; display: block; text-align: center; padding: 14px 0 18px; } }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script src="../../../assets/predict/week7/models.js"></script>
+  <script src="../../../assets/anim/anim.js"></script>
+  <script src="../../../assets/anim/week7.js"></script>
+  <script src="../../../assets/anim/week7-cost.js" onerror="void 0"></script>
+  <script src="../../../assets/anim/week7-market.js" onerror="void 0"></script>
+  <script>
+  (function () {
+    var specs = (window.ANIMS || []).slice().sort(function (a, b) { return parseFloat(a.fig) - parseFloat(b.fig); });
+    var want = new URLSearchParams(location.search).get('a');
+    var stage = document.getElementById('stage');
+    var spec = specs.filter(function (s) { return s.fig === want; })[0];
+    if (spec) {
+      document.title = spec.fig + ' ' + spec.title.replace(/<[^>]+>/g, '') + ' · EC224';
+      var host = document.createElement('div'); stage.appendChild(host);
+      Anim.mount(host, spec, { mode: 'lecture' });
+      var back = document.createElement('a'); back.className = 'back'; back.href = location.pathname; back.textContent = 'All week 7 animations';
+      document.body.appendChild(back);
+      return;
+    }
+    var rows = specs.map(function (s) {
+      return '<tr><td>' + s.fig + '</td><td><a href="?a=' + s.fig + '">' + s.title + '</a></td><td>' + (s.blurb || '') + '</td></tr>';
+    }).join('');
+    stage.innerHTML = '<div class="ix"><p class="k">EC224 · Week 7 · Profit Maximization &amp; the Competitive Firm</p>' +
+      '<h1>Lecture animations</h1>' +
+      '<p>Each animation shows one idea, one step at a time. Each opens full screen for the projector, and a presentation clicker steps through it.</p>' +
+      '<table><thead><tr><th>Fig</th><th>Animation</th><th>What it shows</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="keys">Keys: <kbd>&rarr;</kbd> <kbd>Page Down</kbd> <kbd>Space</kbd> next step &middot; <kbd>&larr;</kbd> <kbd>Page Up</kbd> back &middot; <kbd>R</kbd> start over &middot; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick a setting.</p></div>';
+  })();
+  </script>
+</body>
+</html>

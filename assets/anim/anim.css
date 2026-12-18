@@ -1,0 +1,93 @@
+/* Step-by-step animations (assets/anim/anim.js). Every rule is scoped under .anim.
+ * Embedded in a course page the graph sits above its table and sentence; when the animation itself is wide
+ * (lecture pages, big screens) they sit side by side. */
+.anim {
+  --an-ink: #14181b; --an-soft: #4a5257; --an-mute: #8b9396; --an-line: #d3d8d4; --an-paper: #ffffff;
+  --an-plum: #7a1f5c; --an-plum-dark: #63174a; --an-plum-wash: #f3e6ee; --an-blue: #14568c; --an-orange: #a8431f;
+  --an-green: #256647; --an-red: #93301f; --an-new: #fbf1e3;
+  container-type: inline-size;
+  color: var(--an-ink); font-family: 'Libre Franklin', system-ui, sans-serif; font-size: 17px; line-height: 1.45;
+  background: var(--an-paper); border: 1px solid var(--an-line); border-radius: 14px; padding: 20px 22px 18px;
+  text-align: left;
+}
+.anim:focus { outline: none; }
+.anim :focus-visible { outline: 3px solid var(--an-plum); outline-offset: 3px; }
+.anim .an-k { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--an-plum); }
+.anim .an-t { margin: 0; font-size: 23px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: var(--an-ink); }
+html[data-ds="v2"] .anim .an-t { font-family: 'Libre Franklin', system-ui, sans-serif !important; font-weight: 800 !important; }
+.anim .an-sub { margin: 6px 0 0; color: var(--an-soft); font-size: 16px; max-width: 70ch; }
+
+/* controls */
+.anim .an-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0 6px; }
+.anim .an-param { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.anim .an-plabel { font-weight: 650; font-size: 15px; }
+.anim .an-seg { display: flex; gap: 5px; }
+.anim .an-chip, .anim .an-btn {
+  font: inherit; font-size: 15px; font-weight: 650; line-height: 1.2; padding: 7px 13px; border-radius: 9px; cursor: pointer;
+  border: 2px solid #9aa19d; background: #fff; color: var(--an-ink); text-decoration: none; display: inline-block;
+}
+.anim .an-chip[aria-pressed="true"] { border-color: var(--an-plum); background: var(--an-plum-wash); color: var(--an-plum-dark); }
+.anim .an-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.anim .an-next { order: 2; border-color: var(--an-plum); background: var(--an-plum); color: #fff; padding: 8px 18px; }
+.anim .an-prev { order: 1; border-color: var(--an-plum); background: var(--an-plum-wash); color: var(--an-plum-dark); }
+.anim .an-play { order: 3; }
+.anim .an-play.on { border-color: var(--an-ink); background: var(--an-ink); color: #fff; }
+.anim .an-reset { order: 4; }
+.anim .an-full { order: 5; }
+.anim .an-btn:disabled { cursor: default; opacity: .45; }
+.anim .an-next:disabled { background: #cdb7c6; border-color: #cdb7c6; opacity: 1; }
+@media (hover: hover) {
+  .anim .an-chip:hover, .anim .an-btn:not(:disabled):hover { border-color: var(--an-plum); }
+  .anim .an-next:not(:disabled):hover { background: var(--an-plum-dark); }
+}
+
+/* stage: graph, then sentence and table */
+.anim .an-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 26px; align-items: start; }
+.anim .an-graph svg { display: block; width: 100%; height: auto; max-height: 72vh; overflow: visible; }
+.anim .an-graph svg text { font-family: inherit; }
+.anim .an-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.anim .an-msg { font-size: 17px; line-height: 1.45; min-height: 3em; padding: 10px 14px; border-left: 4px solid var(--an-plum); background: #faf7f9; border-radius: 0 8px 8px 0; }
+.anim .an-msg b { color: var(--an-plum-dark); }
+.anim .an-tw { max-height: 16.5em; overflow: auto; border: 1px solid var(--an-line); border-radius: 8px; }
+.anim .an-tab { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+.anim .an-tab th, .anim .an-tab td { padding: 4px 10px; text-align: right; border-bottom: 1px solid #eceeeb; white-space: nowrap; }
+.anim .an-tab th { position: sticky; top: 0; background: #f6f7f5; font-weight: 700; color: var(--an-soft); font-size: 13.5px; border-bottom: 2px solid var(--an-line); white-space: normal; vertical-align: bottom; }
+.anim .an-tab th:first-child, .anim .an-tab td:first-child { text-align: center; }
+.anim .an-tab tr.new td { background: var(--an-new); }
+.anim .an-tab tr.best td { font-weight: 800; }
+.anim .an-tab tr.dim td { color: var(--an-mute); }
+.anim .up { color: var(--an-blue); font-weight: 700; }
+.anim .down { color: var(--an-orange); font-weight: 700; }
+.anim .good { color: var(--an-green); font-weight: 700; }
+.anim .bad { color: var(--an-red); font-weight: 700; }
+.anim .tag { color: var(--an-plum); font-weight: 700; }
+.anim .an-note { margin: 0; color: var(--an-soft); font-size: 14.5px; }
+
+/* stacked (narrow): the sentence sits between the buttons and the graph, the table under the graph */
+@container (max-width: 899.98px) {
+  .anim .an-panel { display: contents; }
+  .anim .an-msg { order: -1; }
+}
+/* a wide animation: graph left, sentence and table right */
+@container (min-width: 900px) {
+  .anim .an-stage { grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); }
+  .anim .an-tw { max-height: 22em; }
+}
+@container (max-width: 520px) {
+  .anim .an-t { font-size: 20px; }
+  .anim .an-chip, .anim .an-btn { font-size: 14px; padding: 6px 10px; }
+  .anim .an-msg { font-size: 16px; }
+}
+@media (max-width: 560px) { .anim { padding: 14px 12px; border-radius: 10px; } }
+
+/* lecture mode: the animation fills the screen, big type for a projector */
+.anim.an-lecture { border: 0; border-radius: 0; padding: 14px 28px 12px; min-height: 100vh; display: flex; flex-direction: column; font-size: clamp(16px, 1.1vw, 22px); }
+.anim.an-lecture .an-t { font-size: clamp(24px, 1.9vw, 38px); }
+.anim.an-lecture .an-sub { font-size: clamp(15px, 1.05vw, 21px); max-width: none; }
+.anim.an-lecture .an-chip, .anim.an-lecture .an-btn { font-size: clamp(15px, 1.05vw, 21px); }
+.anim.an-lecture .an-msg { font-size: clamp(16px, 1.12vw, 23px); }
+.anim.an-lecture .an-tab { font-size: clamp(14px, .98vw, 20px); }
+.anim.an-lecture .an-tab th { font-size: clamp(13px, .9vw, 18px); }
+.anim.an-lecture .an-note { font-size: clamp(13px, .9vw, 18px); }
+.anim.an-lecture .an-stage { flex: 1 1 auto; }
+.anim.an-lecture .an-graph svg { max-height: calc(100vh - 190px); }

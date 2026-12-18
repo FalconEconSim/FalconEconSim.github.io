@@ -1,0 +1,406 @@
+/* Week 7 step animations, part 2: 7.2 (build the profit rectangle), 7.3 (the price falls: produce or shut down?)
+ * and 7.5 (the price rises: the supply curve appears).
+ * The course firm from week7-viz.html: TC = q^3/3 - 2q^2 + 7q + 5 (W7.firm with c = 7, F = 5), so
+ * SMC = q^2 - 4q + 7, SAVC = q^2/3 - 2q + 7 (min $4 at q = 3, the shutdown point), SAC min $5.51 at q = 3.58
+ * (break-even), supply q = 2 + sqrt(P - 3) for P >= $4, else 0. Every number comes from W7.firm.
+ * Needs assets/predict/week7/models.js (window.W7) and assets/anim/anim.js. */
+(function () {
+  'use strict';
+  var F = window.W7.firm, base = { c: 7, F: 5 };
+  var BE = F.be(base), PSD = F.psd(base), QSD = F.qsd;            // break-even {q: 3.584, P: 5.509}; shutdown $4 at q = 3
+  function TC(q) { return F.tc(base, q); }
+  function SMC(q) { return F.smc(base, q); }
+  function SAC(q) { return F.sac(base, q); }
+  function SAVC(q) { return F.savc(base, q); }
+  function supply(P) { return F.supply(base, P); }
+  function profit(P) { var q = supply(P); return F.profit(base, P, q); }
+  function bisect(fn, a, b) { return window.W7.util.bisect(fn, a, b); }
+  /* where the rising SMC and the falling left arm of SAC reach the height y */
+  function qSMC(y) { return 2 + Math.sqrt(y - 3); }
+  function qSAC(y) { return bisect(function (q) { return SAC(q) - y; }, 0.2, 3); }
+
+  /* the engine multiplies svg text by up to 1.8x on narrow screens; labels that must not touch space by it */
+  function textScale(svg, spec) {
+    var w = svg.getBoundingClientRect().width;
+    return w ? Math.min(spec.maxTextScale || 1.8, Math.max(1, 640 / w)) : 1;
+  }
+
+  /* the three cost curves with their labels. o: { x1 (curves end), yTop, avoid: [px y of price lines], ts, xMid } */
+  function costCurves(g, gL, H, xs, ys, o) {
+    var C = H.C, yTop = o.yTop;
+    H.curve(g, SAVC, 0, o.x1, xs, ys, { stroke: C.gold, 'stroke-width': 3.5 }, 80);
+    H.curve(g, SAC, qSAC(yTop), o.x1, xs, ys, { stroke: C.purple, 'stroke-width': 4 }, 120);
+    H.curve(g, SMC, 0, qSMC(yTop), xs, ys, { stroke: C.orange, 'stroke-width': 4 }, 100);
+    var yl = yTop - 0.55;
+    H.label(gL, xs(qSMC(yl)) + 12, ys(yl) + 7, 'SMC', C.orange);
+    H.label(gL, xs(qSAC(yl)) + 12, ys(yl) + 7, 'SAC', C.purple);
+    /* SAVC: at the end of its curve, or under it, whichever sits further from the price line(s) */
+    var cands = [{ x: xs(o.x1) + 8, y: ys(SAVC(o.x1)) + 7, a: 'start' },
+                 { x: xs(o.xMid), y: ys(SAVC(o.xMid)) + 34 * o.ts, a: 'middle' }];
+    function room(c) { return Math.min.apply(null, (o.avoid || []).map(function (y) { return Math.abs(y - (c.y - 7)); }).concat([1e9])); }
+    var best = room(cands[0]) >= 24 * o.ts ? cands[0] : cands[1];
+    H.label(gL, best.x, best.y, 'SAVC', C.gold, { anchor: best.a });
+  }
+
+  /* coloured value labels on the y axis (price, SAC, $4 ...), pushed apart so they never touch; the plain ticks
+     that would crowd them are dropped. items: [{ v, text, color }] */
+  function yValueLabels(gL, H, ys, L, items, ts, f) {
+    var gap = 21 * ts, list = items.map(function (it) { return { y: ys(it.v), t: it.text, c: it.color, n: it.isNew }; })
+      .sort(function (a, b) { return a.y - b.y; });
+    for (var it = 0; it < 6; it++) for (var i = 1; i < list.length; i++) {
+      var d = list[i].y - list[i - 1].y;
+      if (d < gap) { var m = (gap - d) / 2; list[i].y += m; list[i - 1].y -= m; }
+    }
+    list.forEach(function (l) {
+      var e = H.el('text', H.halo({ x: L - 11, y: l.y + 6, 'font-size': 18, 'font-weight': 750, 'text-anchor': 'end', fill: l.c }), gL, l.t);
+      if (l.n && f) f(e, 150);
+    });
+  }
+  function plainTicks(ticks, ys, items, ts) {
+    return ticks.filter(function (v) { return items.every(function (it) { return Math.abs(ys(v) - ys(it.v)) >= 24 * ts; }); });
+  }
+  function rect(g, H, x0, y0, x1, y1, fill, stroke) {
+    return H.el('rect', { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0),
+                          fill: fill, stroke: stroke || 'none', 'stroke-width': stroke ? 2 : null }, g);
+  }
+
+  /* =========================================================================================== 7.2 */
+  (window.ANIMS = window.ANIMS || []).push({
+    fig: '7.2',
+    title: 'Build the profit rectangle',
+    blurb: 'From the cost curves to profit in six reads: price, q*, average cost, revenue, cost, and the rectangle left over.',
+    sub: 'The same firm: <i>SMC</i> = <i>q</i>&sup2; &minus; 4<i>q</i> + 7, and average cost <i>SAC</i> includes the $5 fixed cost. Read the graph one piece at a time and profit appears as a rectangle: height <i>P</i> &minus; <i>SAC</i>, width <i>q</i>*.',
+    params: [{ key: 'P', label: 'Market price (<i>P</i>)', value: 7, options: [{ v: 5, label: '$5' }, { v: 7, label: '$7' }, { v: 10, label: '$10' }] }],
+    next: function (k) { return ['Add the price', 'Find q*', 'Read average cost', 'Shade revenue', 'Shade cost', 'Take cost from revenue', 'Done'][k]; },
+    prev: 'Back one step',
+    doneLabel: function () { return 'That is the profit'; },
+    max: function () { return 6; },
+    keepStep: true,
+    maxTextScale: 1.4,
+    viewBox: [1000, 650],
+    note: 'Profit = <i>TR</i> &minus; <i>TC</i> = <i>P</i> &times; <i>q</i> &minus; <i>SAC</i> &times; <i>q</i> = (<i>P</i> &minus; <i>SAC</i>) &times; <i>q</i>. Use <i>SAC</i>, not <i>SAVC</i>: <i>SAVC</i> leaves out the $5 fixed cost.',
+
+    nums: function (P) {
+      var p = P.P, q = supply(p), sac = SAC(q);
+      return { p: p, q: q, sac: sac, savc: SAVC(q), TR: p * q, TC: TC(q), pi: p * q - TC(q) };
+    },
+
+    draw: function (svg, k, P, H, dir) {
+      var C = H.C, el = H.el, n = this.nums(P), ts = textScale(svg, this);
+      var xs = H.lin(0, 7, 110, 790), ys = H.lin(0, 12, 585, 75);
+      var gR = el('g', {}, svg), gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
+      var X = xs(n.q), YP = ys(n.p), YS = ys(n.sac), Y0 = ys(0), L = xs(0);
+      function f(e, d) { if (dir === 'next') H.fresh(e, d); return e; }
+
+      var vals = [];
+      if (k >= 1) vals.push({ v: n.p, text: H.money(n.p), color: C.blue, isNew: k === 1 });
+      if (k >= 3) vals.push({ v: n.sac, text: H.money(n.sac, 2), color: C.purple, isNew: k === 3 });
+      H.axes(gA, { xs: xs, ys: ys, x0: 0, x1: 7, y0: 0, y1: 12, xTicks: [1, 2, 3, 4, 5, 6, 7], yTicks: plainTicks([2, 4, 6, 8, 10, 12], ys, vals, ts),
+                   yFmt: function (v) { return '$' + v; }, yLabel: 'Price, cost per unit', xLabel: 'Units, q', grid: true });
+
+      /* the rectangles sit under the curves */
+      if (k >= 4 && k < 6) {
+        var rTR = rect(gR, H, L, YP, X, Y0, k === 4 ? 'rgba(20,86,140,.16)' : 'none', C.blue);
+        if (k === 4) f(rTR);
+      }
+      if (k >= 5) {
+        var rTC = rect(gR, H, L, YS, X, Y0, k === 5 ? 'rgba(168,67,31,.16)' : 'rgba(168,67,31,.07)', C.orange);
+        if (k === 5) f(rTC);
+      }
+      if (k >= 6) {
+        var gain = n.pi >= 0;
+        f(rect(gR, H, L, YP, X, YS, gain ? C.greenWash : 'rgba(147,48,31,.30)', gain ? C.green : C.red));
+      }
+
+      costCurves(gC, gL, H, xs, ys, { x1: 6.5, xMid: 5.7, yTop: 12, avoid: k >= 1 ? [YP] : [], ts: ts });
+
+      if (k >= 1) {
+        f(H.curve(gS, function () { return n.p; }, 0, 7, xs, ys, { stroke: C.blue, 'stroke-width': 3.5 }, 2));
+        f(H.label(gL, xs(7) + 10, YP + 7, ts < 1.25 ? 'P = MR' : 'P', C.blue));
+      }
+      if (k >= 2) {
+        f(H.vline(gS, X, YP, Y0, C.plum, '7 6', 1.8), 150);
+        f(H.dot(gD, X, YP, C.plum, 7.5));
+        f(el('text', H.halo({ x: X, y: Y0 + 52, 'font-size': 20, 'font-weight': 750, 'text-anchor': 'middle', fill: C.plum }), gL, 'q* = ' + H.num(n.q)), 150);
+      }
+      if (k >= 3) {
+        f(H.hline(gS, YS, L, X, C.purple, '7 6', 1.8), 150);
+        f(H.dot(gD, X, YS, C.purple, 7));
+      }
+      if (k >= 1) yValueLabels(gL, H, ys, L, vals, ts, f);
+
+      /* the labels of the rectangles sit low, under every curve (SMC never falls below $3) */
+      var cx = (L + X) / 2, lh = 24 * ts;
+      function two(y, a, b, color) {
+        var g = el('g', {}, gL);
+        H.label(g, cx, y, a, color, { anchor: 'middle', size: 18 });
+        H.label(g, cx, y + lh, b, color, { anchor: 'middle', size: 18 });
+        return g;
+      }
+      var yLow = ys(1.9);
+      if (k === 4) f(two(yLow, 'Total revenue', H.money(n.p) + ' \u00d7 ' + H.num(n.q) + ' = ' + H.money(n.TR, 2), C.blue), 200);
+      if (k === 5) f(two(yLow, 'Total cost', H.money(n.sac, 2) + ' \u00d7 ' + H.num(n.q) + ' = ' + H.money(n.TC, 2), C.orange), 200);
+      if (k >= 6) {
+        var gain2 = n.pi >= 0, col = gain2 ? C.green : C.red;
+        var word = gain2 ? 'Profit' : 'Loss', amount = word + ' = ' + H.money(Math.abs(n.pi), 2);
+        /* the curves cross the band, so the label sits low, under every curve, and a leader points up into the band */
+        var ym = (YS + YP) / 2;
+        f(el('line', { x1: cx, y1: ym, x2: cx, y2: yLow - 22 * ts, stroke: col, 'stroke-width': 2 }, gS), 200);
+        f(H.dot(gD, cx, ym, col, 4.5), 200);
+        f(two(yLow, amount, 'height ' + H.money(Math.abs(n.p - n.sac), 2) + ', width ' + H.num(n.q), col), 200);
+      }
+    },
+
+    table: function (k, P, H) {
+      var n = this.nums(P), rows = [];
+      var items = [
+        [1, 'Price, <i>P</i> = <i>MR</i>', H.money(n.p, 2), 'up'],
+        [2, 'Best output, <i>q</i>* (<i>P</i> = <i>SMC</i>)', H.num(n.q), 'tag'],
+        [3, 'Average cost, <i>SAC</i>(<i>q</i>*)', H.money(n.sac, 2), null],
+        [4, 'Total revenue, <i>P</i> &times; <i>q</i>*', H.money(n.TR, 2), 'up'],
+        [5, 'Total cost, <i>SAC</i> &times; <i>q</i>*', H.money(n.TC, 2), 'down'],
+        [6, n.pi >= 0 ? 'Profit, <i>TR</i> &minus; <i>TC</i>' : 'Loss, <i>TR</i> &minus; <i>TC</i>', H.money(n.pi, 2), n.pi >= 0 ? 'good' : 'bad']
+      ];
+      items.forEach(function (it) {
+        if (k >= it[0]) rows.push({ cls: (it[0] === k ? 'new' : '') + (it[0] === 6 ? ' best' : ''), c: [it[1], it[2]], tdc: [null, it[3]] });
+      });
+      if (!rows.length) return null;
+      return { head: ['What we read', 'Value'], rows: rows };
+    },
+
+    say: function (k, P, dir, H) {
+      var n = this.nums(P), p = H.money(n.p), q = H.num(n.q), sac = H.money(n.sac, 2);
+      var pre = dir === 'param' ? 'The market price is now <b>' + p + '</b>. ' : '';
+      switch (k) {
+        case 0: return pre + 'The firm\u2019s cost curves: marginal cost <i>SMC</i>, average variable cost <i>SAVC</i>, and average cost <i>SAC</i>, which adds the $5 fixed cost spread over the units. Press <b>Add the price</b>.';
+        case 1: return pre + 'The market price is <span class="up">' + p + '</span>. The firm is a price taker, so every unit sells for ' + p + ': the price line is also its marginal revenue, <i>MR</i> = <i>P</i>.';
+        case 2: return pre + 'The firm makes units until the next one costs more than ' + p + ': where <i>P</i> = <i>SMC</i>. Drop down to the axis: <b>q* = ' + q + '</b>.';
+        case 3: return pre + 'At ' + q + ' units, the average cost of a unit is <i>SAC</i>(' + q + ') = <b>' + sac + '</b>. (Not <i>SAVC</i>(' + q + ') = ' + H.money(n.savc, 2) + ': that leaves out the fixed cost.)';
+        case 4: return pre + 'Revenue is price times units: ' + p + ' &times; ' + q + ' = <span class="up">' + H.money(n.TR, 2) + '</span>. On the graph, the blue rectangle up to the price line.';
+        case 5: return pre + 'Cost is average cost times units: ' + sac + ' &times; ' + q + ' = <span class="down">' + H.money(n.TC, 2) + '</span>, the orange rectangle up to <i>SAC</i>.' +
+          (n.pi < 0 ? ' It is taller than the revenue rectangle.' : '');
+        default:
+          return pre + (n.pi >= 0
+            ? 'What is left is the <span class="good">profit</span>: height ' + p + ' &minus; ' + sac + ' = ' + H.money(n.p - n.sac, 2) + ' per unit, width ' + q + ' units, area <b>' + H.money(n.pi, 2) + '</b>. The same as ' + H.money(n.TR, 2) + ' &minus; ' + H.money(n.TC, 2) + '.'
+            : 'Cost is bigger than revenue, so the rectangle is a <span class="bad">loss</span>: height ' + sac + ' &minus; ' + p + ' = ' + H.money(n.sac - n.p, 2) + ' per unit, width ' + q + ', area <b>' + H.money(-n.pi, 2) + '</b>. That still beats shutting down, which loses the $5 fixed cost.');
+      }
+    }
+  });
+
+  /* =========================================================================================== 7.3 */
+  var DOWN = [8, 7, 6, BE.P, 5, 4, 3, 2];
+  function zoneOf(p) { return p < PSD - 1e-9 ? 'shut' : p < BE.P - 1e-9 ? 'loss' : 'profit'; }
+
+  window.ANIMS.push({
+    fig: '7.3',
+    title: 'The price falls: produce or shut down?',
+    blurb: 'Lower the price a dollar at a time. Above $5.51 the firm profits, from $4 to $5.51 it loses money but keeps producing, below $4 it shuts down.',
+    sub: 'The market price falls, a dollar at a time. At each price the firm compares two numbers: its profit if it produces where <i>P</i> = <i>SMC</i>, and the &minus;$5 it loses if it shuts down (it still pays the $5 fixed cost).',
+    next: 'Lower the price', prev: 'Raise it back',
+    doneLabel: function () { return 'The firm has shut down'; },
+    max: function () { return DOWN.length - 1; },
+    maxTextScale: 1.4,
+    viewBox: [1000, 650],
+    note: 'Produce when profit beats &minus;<i>TFC</i>: <i>TR</i> &minus; <i>TVC</i> &minus; <i>TFC</i> &gt; &minus;<i>TFC</i>, so <i>TR</i> &gt; <i>TVC</i>, so <b><i>P</i> &gt; <i>SAVC</i></b>. The shutdown price is the lowest <i>SAVC</i>, $4. The break-even price is the lowest <i>SAC</i>, $5.51.',
+
+    row: function (i) {
+      var p = DOWN[i], z = zoneOf(p), q = supply(p);
+      return { p: p, z: z, q: q, pi: z === 'shut' ? null : F.profit(base, p, q), savc: z === 'shut' ? null : SAVC(q) };
+    },
+    pTxt: function (H, p) { return Math.abs(p - BE.P) < 1e-9 ? H.money(p, 2) : H.money(p); },
+
+    draw: function (svg, k, P, H, dir) {
+      var C = H.C, el = H.el, ts = textScale(svg, this), self = this, r = this.row(k);
+      var xs = H.lin(0, 7, 100, 680), ys = H.lin(0, 10, 585, 80);
+      var gZ = el('g', {}, svg), gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
+      var L = xs(0), R = xs(7), Y0 = ys(0), YP = ys(r.p);
+      function f(e, d) { if (dir === 'next') H.fresh(e, d); return e; }
+
+      /* zones: painted on a strip at the right, and faintly across the graph, once the price has reached them */
+      var boundAt = { be: 3, sd: 5 };
+      var SX0 = 712, SX1 = 732, TX = 744;
+      var zones = [
+        { id: 'profit', lo: BE.P, hi: 10, wash: C.greenWash, col: C.green, text: ['Profit'] },
+        { id: 'loss', lo: PSD, hi: BE.P, wash: 'rgba(125,90,0,.16)', col: C.gold, text: ['Loss, but', 'keep producing'] },
+        { id: 'shut', lo: 0, hi: PSD, wash: C.redWash, col: C.red, text: ['Shut down'] }
+      ];
+      zones.forEach(function (z) {
+        var on = z.id === 'profit' ? true : z.id === 'loss' ? k >= 4 : k >= 6;
+        if (!on) return;
+        var fresh = (z.id === 'loss' && k === 4) || (z.id === 'shut' && k === 6);
+        var a = rect(gZ, H, L, ys(z.hi), R, ys(z.lo), z.wash.replace(/[\d.]+\)$/, '0.07)'));
+        var b = rect(gZ, H, SX0, ys(z.hi), SX1, ys(z.lo), z.wash.replace(/[\d.]+\)$/, '0.55)'));
+        var cur = z.id === r.z || (z.id === 'loss' && r.p === PSD);
+        var mid = (ys(z.hi) + ys(z.lo)) / 2, lh = 23 * ts, y0 = mid - (z.text.length - 1) * lh / 2 + 6;
+        var tg = el('g', {}, gL);
+        z.text.forEach(function (t, i) { H.label(tg, TX, y0 + i * lh, t, z.col, { size: 19, weight: cur ? 800 : 500 }); });
+        if (fresh) { f(a); f(b); f(tg, 100); }
+      });
+      /* the boundaries, once passed */
+      var vals = [{ v: r.p, text: this.pTxt(H, r.p), color: C.blue, isNew: true }];
+      if (k >= boundAt.be) {
+        var hb = H.hline(gS, ys(BE.P), L, SX1, C.green, '3 5', 1.6); if (k === boundAt.be) f(hb);
+        if (Math.abs(r.p - BE.P) > 1e-9) vals.push({ v: BE.P, text: H.money(BE.P, 2), color: C.green });
+      }
+      if (k >= boundAt.sd) {
+        var hs = H.hline(gS, ys(PSD), L, SX1, C.red, '3 5', 1.6); if (k === boundAt.sd) f(hs);
+        if (Math.abs(r.p - PSD) > 1e-9) vals.push({ v: PSD, text: H.money(PSD), color: C.red });
+      }
+      H.axes(gA, { xs: xs, ys: ys, x0: 0, x1: 7, y0: 0, y1: 10, xTicks: [1, 2, 3, 4, 5, 6, 7], yTicks: plainTicks([2, 4, 6, 8, 10], ys, vals, ts),
+                   yFmt: function (v) { return '$' + v; }, yLabel: 'Price, cost per unit', xLabel: 'Units, q', grid: true });
+
+      costCurves(gC, gL, H, xs, ys, { x1: 6.2, xMid: 5.4, yTop: 10, avoid: [YP], ts: ts });
+
+      /* where the firm was at the higher prices: small dots, the start of a supply curve */
+      for (var i = 0; i < k; i++) {
+        var o = this.row(i);
+        H.dot(gD, xs(o.q), ys(o.p), '#b9a3b2', 5);
+      }
+      /* the price line */
+      f(H.curve(gS, function () { return r.p; }, 0, 7, xs, ys, { stroke: C.blue, 'stroke-width': 3.5 }, 2));
+      if (r.z !== 'shut') {
+        var X = xs(r.q), YV = ys(r.savc);
+        f(H.vline(gS, X, YP, Y0, C.plum, '7 6', 1.8), 150);
+        if (YV - YP > 3) f(el('line', { x1: X, y1: YP, x2: X, y2: YV, stroke: C.green, 'stroke-width': 5 }, gS), 150);
+        f(H.dot(gD, X, YV, C.gold, 6), 150);
+        f(H.dot(gD, X, YP, C.plum, 7.5), 150);
+        f(el('text', H.halo({ x: X, y: Y0 + 52, 'font-size': 20, 'font-weight': 750, 'text-anchor': 'middle', fill: C.plum }), gL, 'q = ' + H.num(r.q)), 150);
+      } else {
+        f(H.dot(gD, L, YP, C.plum, 7.5), 150);
+        f(el('text', H.halo({ x: L + 6, y: Y0 + 52, 'font-size': 20, 'font-weight': 750, 'text-anchor': 'start', fill: C.plum }), gL, 'q = 0'), 150);
+      }
+      yValueLabels(gL, H, ys, L, vals, ts, f);
+    },
+
+    table: function (k, P, H) {
+      var rows = [], self = this;
+      for (var i = 0; i <= k; i++) {
+        var r = this.row(i), dec, dc;
+        if (r.z === 'shut') { dec = 'Shut down'; dc = 'bad'; }
+        else if (Math.abs(r.p - PSD) < 1e-9) { dec = 'Either'; dc = 'tag'; }
+        else if (r.z === 'loss') { dec = 'Produce'; dc = 'down'; }
+        else { dec = 'Produce'; dc = 'good'; }
+        rows.push({
+          cls: i === k ? 'new' : '',
+          c: [this.pTxt(H, r.p), r.z === 'shut' ? '0' : H.num(r.q), r.pi == null ? '&lt; ' + H.money(-5) : H.money(r.pi, 2), H.money(-5), dec],
+          tdc: ['up', null, r.pi == null ? 'bad' : r.pi >= -1e-9 ? 'good' : (r.pi > -5 + 1e-9 ? null : 'bad'), null, dc]
+        });
+      }
+      return { head: ['Price', '<i>q</i>', 'Profit: produce', 'Profit: shut down', 'Decision'], rows: rows };
+    },
+
+    say: function (k, P, dir, H) {
+      var r = this.row(k), p = this.pTxt(H, r.p), q = H.num(r.q);
+      if (k === 0) return 'At <span class="up">' + p + '</span> the firm makes ' + q + ' units, where <i>P</i> = <i>SMC</i>, and earns a profit of <span class="good">' + H.money(r.pi, 2) + '</span>. Shutting down would lose $5. Easy: produce. Press <b>Lower the price</b>.';
+      if (k === 3) return 'At <b>' + p + '</b>, the bottom of <i>SAC</i>, the firm makes ' + q + ' units and its profit is exactly <b>$0</b>. This is the <b>break-even price</b>: below it, the firm makes a loss.';
+      if (k === 5) return 'At <b>$4</b> the firm makes 3 units, where <i>P</i> = <i>SMC</i> = <i>SAVC</i>, and loses <span class="bad">$5</span>: exactly what it loses by shutting down. This is the <b>shutdown price</b>, the bottom of <i>SAVC</i>.';
+      if (r.z === 'shut') {
+        return 'At <span class="up">' + p + '</span> the price is below <i>SAVC</i> at every output (its lowest is $4), so each unit fails to cover even its own variable cost and any output loses more than $5. The firm <span class="bad">shuts down</span>: <i>q</i> = 0, loss $5.' +
+          (r.p === 2 ? ' Every price below $4 ends the same way.' : '');
+      }
+      if (r.z === 'loss') {
+        return 'At <span class="up">' + p + '</span> the firm makes ' + q + ' units and <span class="bad">loses ' + H.money(-r.pi, 2) + '</span>. That is less than the $5 it loses by shutting down, because the price still covers <i>SAVC</i> (' + H.money(r.savc, 2) + ', the green gap). <b>Keep producing.</b>';
+      }
+      return 'At <span class="up">' + p + '</span> the firm makes ' + q + ' units, where <i>P</i> = <i>SMC</i>, and earns <span class="good">' + H.money(r.pi, 2) + '</span>. Still more than &minus;$5: produce.';
+    }
+  });
+
+  /* =========================================================================================== 7.5 */
+  var UP = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  window.ANIMS.push({
+    fig: '7.5',
+    title: 'The price rises: the supply curve appears',
+    blurb: 'Raise the price a dollar at a time and mark how much the firm makes. The dots trace the supply curve: q = 0 below $4, then SMC.',
+    sub: 'Raise the market price a dollar at a time. At each price the firm makes the quantity where <i>P</i> = <i>SMC</i>, or nothing if the price is below <i>SAVC</i>. Each (quantity, price) pair leaves a dot on the supply graph.',
+    next: function (k) { return k >= UP.length - 1 ? 'Join the dots' : 'Raise the price'; },
+    prev: function (k) { return k >= UP.length ? 'Hide the curve' : 'Lower the price'; },
+    doneLabel: function () { return 'That is the supply curve'; },
+    max: function () { return UP.length; },
+    maxTextScale: 1.8,
+    viewBox: [1000, 650],
+    note: 'Supply is marginal cost read sideways: at each price the firm supplies the <i>q</i> where <i>P</i> = <i>SMC</i>, as long as <i>P</i> covers <i>SAVC</i> (from $4). Below $4 it supplies nothing.',
+
+    row: function (i) { var p = UP[Math.min(i, UP.length - 1)], q = supply(p); return { p: p, q: q, pi: F.profit(base, p, q) }; },
+
+    draw: function (svg, k, P, H, dir) {
+      var C = H.C, el = H.el, ts = textScale(svg, this), done = k >= UP.length, r = this.row(k);
+      /* side by side; on a phone the two panels stack, so each gets the full width */
+      var w = svg.getBoundingClientRect().width, stack = w > 0 && w < 560;
+      svg.setAttribute('viewBox', stack ? '0 0 1000 1400' : '0 0 1000 650');
+      var X1 = stack ? 6.6 : 6, xs = stack ? H.lin(0, X1, 110, 880) : H.lin(0, 6, 92, 452), xr = stack ? xs : H.lin(0, 6, 640, 955);
+      var ys = stack ? H.lin(0, 11, 590, 100) : H.lin(0, 11, 585, 90), yr = stack ? H.lin(0, 11, 1300, 810) : ys;
+      var gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
+      var YP = ys(r.p), Y0 = ys(0), YR = yr(r.p), R0 = yr(0);
+      function f(e, d) { if (dir === 'next') H.fresh(e, d); return e; }
+      var ticks = [2, 4, 6, 8, 10];
+      H.axes(gA, { xs: xs, ys: ys, x0: 0, x1: X1, y0: 0, y1: 11, xTicks: [1, 2, 3, 4, 5, 6], yTicks: ticks,
+                   yFmt: function (v) { return '$' + v; }, yLabel: 'Cost per unit', xLabel: 'q', grid: true });
+      H.axes(gA, { xs: xr, ys: yr, x0: 0, x1: X1, y0: 0, y1: 11, xTicks: [1, 2, 3, 4, 5, 6], yTicks: ticks,
+                   yFmt: function (v) { return '$' + v; }, yLabel: 'Price', xLabel: 'q supplied', grid: true });
+
+      costCurves(gC, gL, H, xs, ys, { x1: 6, xMid: 5.3, yTop: 11, avoid: done ? [] : [YP], ts: ts });
+
+      /* the dots so far on the right; the newest one draws in */
+      var last = done ? UP.length - 1 : k;
+      if (done) {
+        /* the supply curve: q = 0 up to $4, then SMC from (3, $4) up */
+        f(el('line', { x1: xr(0), y1: R0, x2: xr(0), y2: yr(PSD), stroke: C.plum, 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.85 }, gS));
+        f(H.hline(gS, yr(PSD), xr(0), xr(QSD), C.plum, '4 6', 1.8));
+        f(H.curve(gS, SMC, QSD, qSMC(10.6), xr, yr, { stroke: C.plum, 'stroke-width': 6, opacity: 0.85 }, 60));
+        f(H.curve(gC, SMC, QSD, qSMC(10.6), xs, ys, { stroke: C.plum, 'stroke-width': 9, opacity: 0.28 }, 60));
+        f(H.label(gL, xr(qSMC(10.6)) + 12, yr(10.6) + 8, 'S', C.plum, { size: 21, weight: 800 }), 300);
+        f(H.label(gL, xr(0) + 14, yr(2.5) + 7, 'q = 0 below $4', C.plum, { size: 18 }), 300);
+        f(H.label(gL, xr(qSMC(7.5)) + 14, yr(7.5) + 7, 'S = SMC', C.plum, { size: 18 }), 300);
+        f(H.label(gL, xr(qSMC(7.5)) + 14, yr(7.5) + 7 + 22 * ts, 'from $4 up', C.plum, { size: 18 }), 300);
+      }
+      for (var i = 0; i <= last; i++) {
+        var o = this.row(i), isNew = i === k && !done;
+        var d = H.dot(gD, xr(o.q), yr(o.p), isNew ? C.plum : '#9d7a91', isNew ? 8 : 6);
+        if (isNew) f(d, 250);
+      }
+
+      if (!done) {
+        var X = xs(r.q);
+        f(H.curve(gS, function () { return r.p; }, 0, 6, xs, ys, { stroke: C.blue, 'stroke-width': 3.5 }, 2));
+        f(H.label(gL, xs(6) + 10, YP + 7, 'P = ' + H.money(r.p), C.blue), 100);
+        /* a faint guide carries the price across to the right panel */
+        f(H.hline(gS, YR, xr(0), xr(r.q), C.blue, '2 5', 1.4), 200);
+        if (r.q > 0) {
+          f(H.vline(gS, X, YP, Y0, C.plum, '7 6', 1.8), 150);
+          f(H.dot(gD, X, YP, C.plum, 7.5), 150);
+          f(el('text', H.halo({ x: X, y: Y0 + 52, 'font-size': 20, 'font-weight': 750, 'text-anchor': 'middle', fill: C.plum }), gL, 'q = ' + H.num(r.q)), 150);
+        } else {
+          f(H.dot(gD, xs(0), YP, C.plum, 7.5), 150);
+          f(el('text', H.halo({ x: xs(0) + 4, y: Y0 + 52, 'font-size': 20, 'font-weight': 750, 'text-anchor': 'start', fill: C.plum }), gL, 'q = 0'), 150);
+        }
+        /* the newest dot's coordinates */
+        var lab = '(' + H.num(r.q) + ', ' + H.money(r.p) + ')';
+        if (r.q > 0) f(H.label(gL, xr(r.q) - 14, YR - 12, lab, C.plum, { size: 18, anchor: 'end' }), 300);
+        else f(H.label(gL, xr(0) + 14, YR + 7, lab, C.plum, { size: 18 }), 300);
+      }
+    },
+
+    table: function (k, P, H) {
+      var rows = [], last = Math.min(k, UP.length - 1);
+      for (var i = 0; i <= last; i++) {
+        var o = this.row(i);
+        rows.push({ cls: i === k ? 'new' : '', c: [H.money(o.p), o.q ? H.num(o.q) : '0', H.money(o.pi, 2)],
+                    tdc: ['up', 'tag', o.pi > 1e-9 ? 'good' : o.pi < -1e-9 ? 'bad' : null] });
+      }
+      return { head: ['Price', 'Quantity supplied', 'Profit'], rows: rows };
+    },
+
+    say: function (k, P, dir, H) {
+      if (k >= UP.length) return 'Join the dots: that is the firm\u2019s <b>supply curve</b>. It sits on the price axis (<i>q</i> = 0) below $4, jumps to 3 units at $4, then follows <i>SMC</i> up. Supply is marginal cost read sideways.';
+      var r = this.row(k), p = H.money(r.p), q = H.num(r.q);
+      if (r.p < PSD) return 'At <span class="up">' + p + '</span> the price is below <i>SAVC</i> everywhere (its lowest is $4), so the firm shuts down: it supplies <b>0</b> and loses its $5 fixed cost. The dot sits on the price axis.' +
+        (k === 0 ? ' Press <b>Raise the price</b>.' : '');
+      if (r.p === PSD) return 'At <span class="up">$4</span> the price just covers <i>SAVC</i>. Producing 3 units loses $5, the same as shutting down, so supply jumps from 0 to <b>3</b>: the shutdown point.';
+      var s = 'At <span class="up">' + p + '</span> the firm supplies <b>' + q + '</b> units, where ' + p + ' = <i>SMC</i>. Profit: ' + (r.pi >= 0 ? '<span class="good">' : '<span class="bad">') + H.money(r.pi, 2) + '</span>.';
+      if (r.p === 5) s += ' A loss, but smaller than the $5 from shutting down.';
+      if (r.p === 6) s += ' It passed break-even at $5.51, the bottom of <i>SAC</i>.';
+      if (r.p >= 7) s += ' The new dot lands on <i>SMC</i> again.';
+      return s;
+    }
+  });
+})();

@@ -1,0 +1,130 @@
+/* Week 7 step animations, part 1: 7.1 (make one more unit).
+ * The course firm from week7-viz.html: TC = q^3/3 - 2q^2 + 7q + 5 (W7.firm with c = 7, F = 5), so SMC = q^2 - 4q + 7,
+ * shutdown at $4 (q = 3), break-even at $5.51 (q = 3.58). Needs assets/predict/week7/models.js (window.W7). */
+(function () {
+  'use strict';
+  var F = window.W7.firm, base = { c: 7, F: 5 };
+  function TC(q) { return F.tc(base, q); }
+
+  (window.ANIMS = window.ANIMS || []).push({
+    fig: '7.1',
+    title: 'Make one more unit',
+    blurb: 'Revenue, cost and profit, one unit at a time. Profit peaks where the next unit costs more than the price (P = MC).',
+    sub: 'The firm sells every unit at the market price <i>P</i>. Its total cost is <i>TC</i> = <i>q</i>&sup3;/3 &minus; 2<i>q</i>&sup2; + 7<i>q</i> + 5, and $5 of that is fixed. Add one unit at a time: does the next unit bring in more than it costs?',
+    params: [{ key: 'P', label: 'Market price (<i>P</i>)', value: 10, options: [{ v: 4, label: '$4' }, { v: 7, label: '$7' }, { v: 10, label: '$10' }] }],
+    next: 'Make one more unit', prev: 'One fewer unit',
+    doneLabel: function () { return 'That is enough units'; },
+    max: function (P) { return P.P === 10 ? 7 : 6; },
+    viewBox: [1000, 650],
+    note: 'Extra revenue from one more unit is marginal revenue (<i>MR</i>): for a price taker, the price. Extra cost is marginal cost (<i>MC</i>). Profit rises while <i>MR</i> &gt; <i>MC</i> and falls once <i>MC</i> &gt; <i>MR</i>.',
+
+    /* the best whole number of units (ties go to the larger, so at $4 it is 3, which loses the same $5 as closing) */
+    best: function (P) {
+      var b = 0;
+      for (var i = 1; i <= this.max(P); i++) if (P.P * i - TC(i) >= P.P * b - TC(b) - 1e-9) b = i;
+      return b;
+    },
+
+    draw: function (svg, k, P, H, dir) {
+      var C = H.C, el = H.el, p = P.P, qs = this.best(P);
+      function R(q) { return p * q; }
+      function Pi(q) { return R(q) - TC(q); }
+      var xs = H.lin(0, 7.6, 110, 880);
+      var ya = H.lin(0, 80, 285, 50);          // panel (a): revenue and cost
+      var yb = H.lin(-25, 20, 610, 400);        // panel (b): profit
+      var gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
+      H.axes(gA, { xs: xs, ys: ya, x0: 0, x1: 7.6, y0: 0, y1: 80, xTicks: [1, 2, 3, 4, 5, 6, 7], yTicks: [20, 40, 60, 80],
+                   yFmt: function (v) { return '$' + v; }, yLabel: 'Revenue, cost', xLabel: 'Units, q', grid: true });
+      H.axes(gA, { xs: xs, ys: yb, x0: 0, x1: 7.6, y0: -25, y1: 20, xAt: 0, yTicks: [-20, -10, 10, 20],
+                   yFmt: function (v) { return H.money(v); }, yLabel: 'Profit', grid: true });
+      el('text', { x: xs(0) - 11, y: yb(0) + 6, 'font-size': 18, 'text-anchor': 'end', fill: C.soft }, gA, '$0');
+      el('text', { x: xs(7.6) + 22, y: yb(0) - 12, 'font-size': 21, 'font-weight': 600, 'text-anchor': 'end', fill: C.ink }, gA, 'q');
+      el('text', { x: xs(0) - 8, y: yb(-25) + 30, 'font-size': 19, 'text-anchor': 'start', fill: C.soft }, gA, 'Loss');
+
+      H.key(gA, xs(0) + 24, ya(80) + 8, C.blue, 'TR = total revenue = $' + p + ' \u00d7 q');
+      H.key(gA, xs(0) + 24, ya(80) + 36, C.orange, 'TC = total cost');
+      H.key(gA, xs(4.9), yb(-25) - 8, C.ink, 'profit = TR \u2212 TC');
+
+      /* q*: dashed through both panels once the firm has reached it */
+      if (k >= qs && qs > 0) {
+        var x = xs(qs);
+        H.vline(gS, x, ya(80) + 50, ya(0), C.plum, '7 6', 1.8);
+        H.vline(gS, x, yb(20) - 6, yb(-25), C.plum, '7 6', 1.8);
+        el('text', { x: x, y: ya(0) + 50, 'font-size': 20, 'font-weight': 700, 'text-anchor': 'middle', fill: C.plum }, gS, 'q* = ' + qs);
+      }
+
+      /* the curves so far, one unit at a time; the newest unit draws in */
+      H.dot(gD, xs(0), ya(0), C.blue); H.dot(gD, xs(0), ya(TC(0)), C.orange); H.dot(gD, xs(0), yb(Pi(0)), C.ink);
+      for (var i = 1; i <= k; i++) {
+        var isNew = i === k && dir === 'next';
+        var segs = [H.curve(gC, R, i - 1, i, xs, ya, { stroke: C.blue }, 12),
+                    H.curve(gC, TC, i - 1, i, xs, ya, { stroke: C.orange }, 12),
+                    H.curve(gC, Pi, i - 1, i, xs, yb, { stroke: C.ink }, 12)];
+        var dots = [H.dot(gD, xs(i), ya(R(i)), C.blue), H.dot(gD, xs(i), ya(TC(i)), C.orange), H.dot(gD, xs(i), yb(Pi(i)), C.ink)];
+        if (isNew) segs.concat(dots).forEach(function (e) { H.fresh(e); });
+      }
+
+      if (k === 0) {
+        H.label(gL, xs(0) + 14, ya(TC(0)) - 12, '$5 of fixed cost', C.orange, { size: 18 });
+        H.label(gL, xs(0) + 14, yb(Pi(0)) + 26, H.money(Pi(0)) + ' if it makes nothing', C.ink, { size: 18 });
+        return;
+      }
+      /* unit k: its extra revenue (blue rise), its extra cost (orange rise) and the change in profit */
+      var r0 = R(k - 1), r1 = R(k), c0 = TC(k - 1), c1 = TC(k), p0 = Pi(k - 1), p1 = Pi(k), d = p1 - p0, X = xs(k);
+      var bits = [
+        H.hline(gS, ya(r0), xs(k - 1), X - 6), el('line', { x1: X - 6, y1: ya(r0), x2: X - 6, y2: ya(r1), stroke: C.blue, 'stroke-width': 4.5 }, gS),
+        H.hline(gS, ya(c0), xs(k - 1), X + 6), el('line', { x1: X + 6, y1: ya(c0), x2: X + 6, y2: ya(c1), stroke: C.orange, 'stroke-width': 4.5 }, gS),
+        H.hline(gS, yb(p0), xs(k - 1), X), el('line', { x1: X, y1: yb(p0), x2: X, y2: yb(p1), stroke: d >= 0 ? C.green : C.red, 'stroke-width': 4.5 }, gS)
+      ];
+      var costHigher = c1 >= r1;
+      var hiY = ya(Math.max(r1, c1)) - 12, loY = ya(Math.min(r1, c1)) + 24;
+      bits.push(H.label(gL, X - 12, costHigher ? loY : hiY, '+' + H.money(r1 - r0), C.blue, { anchor: 'end' }));
+      bits.push(H.label(gL, X + 14, costHigher ? hiY : loY, '+' + H.money(c1 - c0, 2), C.orange));
+      bits.push(H.label(gL, X + 14, d >= 0 ? yb(p1) - 12 : yb(p1) + 26, H.signed(d), d >= 0 ? C.green : C.red));
+      if (dir === 'next') bits.forEach(function (e) { H.fresh(e, 120); });
+    },
+
+    table: function (k, P, H) {
+      var p = P.P, qs = this.best(P), rows = [];
+      for (var i = 0; i <= k; i++) {
+        var mc = i ? TC(i) - TC(i - 1) : null, cls = [];
+        if (i === k && i > 0) cls.push('new');
+        if (i === qs && k >= qs) cls.push('best');
+        rows.push({
+          cls: cls.join(' '),
+          c: [i + (i === 0 ? ' (none)' : '') + (i === qs && k >= qs ? ' <span class="tag">q*</span>' : ''),
+              i ? H.money(p, 2) : '&mdash;', i ? H.money(mc, 2) : '&mdash;', H.money(p * i - TC(i), 2)],
+          tdc: [null, null, i ? (mc < p ? 'up' : 'down') : null, null]
+        });
+      }
+      return { head: ['Units (<i>q</i>)', 'Extra revenue (<i>MR</i>)', 'Extra cost (<i>MC</i>)', 'Profit'], rows: rows };
+    },
+
+    say: function (k, P, dir, H) {
+      var p = P.P, qs = this.best(P), s;
+      function Pi(q) { return p * q - TC(q); }
+      if (k === 0) {
+        s = dir === 'param' ? 'The market price is now <b>$' + p + '</b>. ' : '';
+        return s + 'With no output the firm earns nothing and still pays its <b>$5</b> fixed cost, so its profit is ' + H.money(-5) + '. Press <b>Make one more unit</b>.';
+      }
+      var mc = TC(k) - TC(k - 1), d = Pi(k) - Pi(k - 1);
+      if (dir === 'prev') {
+        var u = k + 1, mcu = TC(u) - TC(u - 1), du = Pi(k) - Pi(u);
+        s = 'The firm stops making unit ' + u + '. It brought in <span class="up">' + H.money(p) + '</span> and cost <span class="' + (mcu < p ? 'up' : 'down') + '">' + H.money(mcu, 2) +
+            '</span>, so profit ' + (du >= 0 ? 'rises' : 'falls') + ' by ' + H.money(Math.abs(du), 2) + ', to ' + H.money(Pi(k), 2) + '.';
+        return s;
+      }
+      s = 'Unit ' + k + ' brings in <span class="up">' + H.money(p) + '</span> and costs <span class="' + (mc < p ? 'up' : 'down') + '">' + H.money(mc, 2) +
+          '</span>. Profit ' + (d >= 0 ? 'rises' : 'falls') + ' by ' + H.money(Math.abs(d), 2) + ', to ' + H.money(Pi(k), 2) + '.';
+      if (k === qs) {
+        var next = TC(qs + 1) - TC(qs);
+        s += ' <b>This is q* = ' + qs + '.</b> Unit ' + (qs + 1) + ' would cost ' + H.money(next, 2) + ', more than the ' + H.money(p) + ' it sells for.';
+        if (p === 4) s += ' At $4 the firm loses $5 either way: making 3 units or making none. That is the shutdown price.';
+        else if (p === 10) s += ' (Without whole units, the exact best is 4.65, where <i>P</i> = <i>MC</i>.)';
+      } else if (k > qs) {
+        s += ' Past q* every unit costs more than it sells for.';
+      }
+      return s;
+    }
+  });
+})();
