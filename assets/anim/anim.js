@@ -107,6 +107,13 @@
       hline: function (g, y, x0, x1, color, dash, w) {
         return el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: color || C.mute, 'stroke-width': w || 1.6, 'stroke-dasharray': dash || '5 5' }, g);
       },
+      /* draw only the first `frac` (0 to 1) of a path's length: lines that grow as a step glides in */
+      part: function (path, frac) {
+        if (frac >= 1) return path;
+        if (frac <= 0) { path.setAttribute('opacity', 0); return path; }
+        var L = path.getTotalLength(); path.setAttribute('stroke-dasharray', L + ' ' + L); path.setAttribute('stroke-dashoffset', L * (1 - frac));
+        return path;
+      },
       /* a legend row: a short line then its text */
       key: function (g, x, y, color, text, dash) {
         el('line', { x1: x, y1: y - 6, x2: x + 34, y2: y - 6, stroke: color, 'stroke-width': 4, 'stroke-dasharray': dash || null }, g);
@@ -226,13 +233,25 @@
     function min() { return spec.min ? spec.min(P) : 0; }
     function max() { return spec.max(P); }
 
-    function render(dir) {
-      state.fresh = []; state.forward = dir === 'next';
+    /* ---- drawing. Gliding specs (spec.at) describe each step as numbers; the engine eases from one step's
+       numbers to the next and redraws every frame, so prices slide, curves shift and dots travel. Older specs
+       (no spec.at) redraw once per step and only their newest pieces draw in. ---- */
+    function lerp(a, b, t) {
+      if (typeof b === 'number') return typeof a === 'number' ? a + (b - a) * t : b;
+      if (Array.isArray(b)) return b.map(function (v, i) { return lerp(a && a[i], v, t); });
+      if (b && typeof b === 'object') { var o = {}; for (var key in b) o[key] = lerp(a && a[key], b[key], t); return o; }
+      return b;
+    }
+    function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    function stateAt(k) { var o = spec.at(k, P, H); o.k = k; return o; }
+    function paint(arg, dir) {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       H.width = svg.getBoundingClientRect().width || 1000; H.narrow = H.width < 560; H.textScale = wantScale();
       lastNarrow = H.narrow;
-      spec.draw(svg, state.k, P, H, dir);
+      spec.draw(svg, arg, P, H, dir);
       scaleText();
+    }
+    function drawTable() {
       var t = spec.table ? spec.table(state.k, P, H) : null, tab = root.querySelector('.an-tab'), tw = root.querySelector('.an-tw');
       if (t) {
         tw.hidden = false;
@@ -245,24 +264,67 @@
         var hit = tab.querySelector('tr.new') || tab.tBodies[0].lastElementChild;
         if (hit) tw.scrollTop = Math.max(0, hit.offsetTop - tw.clientHeight + hit.offsetHeight + 4);
       } else tw.hidden = true;
+    }
+    function drawText(dir) {
       root.querySelector('.an-msg').innerHTML = spec.say(state.k, P, dir, H);
       var atMax = state.k >= max(), atMin = state.k <= min();
       bNext.disabled = atMax; bPrev.disabled = atMin;
       bNext.textContent = atMax && spec.doneLabel ? spec.doneLabel(P) : (typeof spec.next === 'function' ? spec.next(state.k, P) : spec.next);
       bPrev.textContent = typeof spec.prev === 'function' ? spec.prev(state.k, P) : spec.prev;
       bPlay.disabled = atMax && !state.playing;
+    }
+    function render(dir) {
+      if (spec.at) {
+        var s = stateAt(state.k); s.t = 1; s.from = state.k;
+        paint(s, dir); drawTable(); drawText(dir);
+        return Promise.resolve();
+      }
+      state.fresh = []; state.forward = dir === 'next';
+      paint(state.k, dir); drawTable(); drawText(dir);
       var items = state.fresh; state.fresh = [];
       return reveal(items, spec.dur || 600, state);
     }
-    /* a press during a reveal finishes it at once and goes on: clicks are never dropped */
-    function hurry() { if (state.busy && state.finish) { state.finish(); state.busy = false; } }
-    function next() {
-      hurry();
-      if (state.busy || state.k >= max()) return Promise.resolve(false);
-      state.busy = true; state.k += 1;
-      return render('next').then(function () { state.busy = false; return true; });
+    /* glide from step `from` to step state.k: the sentence changes at once, the table when the motion ends */
+    function glide(from, dir) {
+      var to = state.k, a = stateAt(from), b = stateAt(to), dur = spec.dur || 900;
+      drawText(dir);
+      return new Promise(function (done) {
+        var t0 = performance.now(), fin = false;
+        function frame(f) { var s = lerp(a, b, f); s.k = to; s.from = from; s.t = f; paint(s, dir); }
+        function finish() {
+          if (fin) return; fin = true;
+          frame(1); drawTable(); state.finish = null; done();
+        }
+        state.finish = finish;
+        if (reduce) { finish(); return; }
+        (function tick() {
+          if (fin) return;
+          var f = Math.min(1, (performance.now() - t0) / dur);
+          if (f >= 1) { finish(); return; }
+          frame(ease(f));
+          requestAnimationFrame(tick);
+        })();
+        setTimeout(finish, dur + 300);
+      });
     }
-    function prev() { hurry(); if (state.busy || state.k <= min()) return; state.k -= 1; render('prev'); }
+    /* a press during a motion finishes it at once and goes on: clicks are never dropped */
+    function hurry() { if (state.busy && state.finish) { state.finish(); state.busy = false; } }
+    function move(d) {
+      hurry();
+      if (state.busy) return Promise.resolve(false);
+      if (d > 0 ? state.k >= max() : state.k <= min()) return Promise.resolve(false);
+      var from = state.k; state.k += d;
+      var dir = d > 0 ? 'next' : 'prev';
+      if (!spec.at) {
+        if (d < 0) { render(dir); return Promise.resolve(true); }
+        state.busy = true;
+        return render(dir).then(function () { state.busy = false; return true; });
+      }
+      state.busy = true;
+      return glide(from, dir).then(function () { state.busy = false; return true; });
+    }
+    function next() { return move(1); }
+    function prev() { return move(-1); }
     function reset() { hurry(); if (state.busy) return; state.k = min(); render('reset'); }
     function setParam(key, v) {
       hurry();
@@ -281,7 +343,7 @@
       (function loop() {
         if (!state.playing) return;
         if (state.k >= max()) { stopPlay(); render('stay'); return; }
-        next().then(function () { if (state.playing) state.playing = setTimeout(loop, spec.playGap || 1100); });
+        next().then(function () { if (state.playing) state.playing = setTimeout(loop, spec.playGap || (spec.at ? 450 : 1100)); });
       })();
     }
     function stopPlay() {

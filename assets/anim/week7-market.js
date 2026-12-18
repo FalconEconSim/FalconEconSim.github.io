@@ -6,10 +6,16 @@
  * q = 3, break-even $5.51 at q = 3.58, supply q = 2 + sqrt(P - 3) at or above $4. All numbers come from
  * assets/predict/week7/models.js (window.W7): W7.chain for 7.7, W7.market for 7.8, W7.longrun for 7.9.
  *
- * Two or three graphs side by side are too small on a phone, so each spec has a wide and a stacked layout:
- * draw() reads the width of the graph box, sets the svg viewBox to match (spec.viewBox or spec.viewBoxNarrow) and
- * redraws if the box crosses the breakpoint later. The stacked viewBox is already 640 wide, so these specs cap
- * the engine's small-screen text scaling at maxTextScale 1.35. */
+ * Two or three graphs side by side are too small on a phone, so each spec has a wide and a stacked layout: the
+ * engine sets H.narrow (graph narrower than 560 px) before every draw and redraws when the width crosses it, and
+ * draw() sets the svg viewBox to match (spec.viewBox or spec.viewBoxNarrow). The stacked viewBox is already 640
+ * wide, so these specs cap the engine's small-screen text scaling at maxTextScale 1.35.
+ *
+ * All three glide (see README, "Gliding"): at(k) describes a step as numbers (a price, a shift from 0 to 1, a
+ * number of firms) and draw() works everything out from them on every frame, so curves slide, points travel along
+ * their curves, rectangles grow and numbers in labels count. Labels that pick a spot from a list of candidates
+ * pick it once per step, not per frame (spotSeq, which keeps the previous step's spot while it stays clear), and
+ * cross-fade from one step's spot to the next (glideLabel), so they never jump. */
 (function () {
   'use strict';
   var W7 = window.W7, F = W7.firm, U = W7.util;
@@ -20,46 +26,62 @@
   var BE = F.be(cp(7));   // q 3.584, P $5.509
 
   /* ---------------- shared drawing ---------------- */
-  var NARROW = 600, TSCALE = 1.35;
-  var watched = typeof WeakMap === 'function' ? new WeakMap() : null;
-  /* the engine's small-screen text factor (anim.js wantScale), so label widths can be estimated */
-  function textScale(svg, spec) {
-    var w = svg.getBoundingClientRect ? svg.getBoundingClientRect().width : 0;
-    return w ? Math.min(spec.maxTextScale || 1.8, Math.max(1, 640 / w)) : 1;
+  var TSCALE = 1.35;
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function rgb(c) { return [1, 3, 5].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }); }
+  /* colour a to colour b (both #rrggbb), t from 0 to 1 */
+  function mix(a, b, t) {
+    if (t <= 0) return a; if (t >= 1) return b;
+    var x = rgb(a), y = rgb(b);
+    return 'rgb(' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(',') + ')';
   }
-  /* pick the wide or the stacked layout from the width of the graph box; returns true when stacked */
-  function layout(svg, spec, k, P, H) {
-    var host = svg.parentNode, w = host && host.clientWidth ? host.clientWidth : 1000, nar = w < NARROW;
-    var vb = nar ? spec.viewBoxNarrow : spec.viewBox;
+  /* fade an element (multiplies any opacity it already has) */
+  function op(e, o) {
+    if (o >= 0.999) return e;
+    var cur = parseFloat(e.getAttribute('opacity')); if (isNaN(cur)) cur = 1;
+    e.setAttribute('opacity', (cur * Math.max(0, o)).toFixed(3));
+    return e;
+  }
+  /* the wide or the stacked layout (the engine decides H.narrow from the graph's width); returns true when stacked */
+  function layout(svg, spec, H) {
+    var nar = !!H.narrow, vb = nar ? spec.viewBoxNarrow : spec.viewBox;
     svg.setAttribute('viewBox', '0 0 ' + vb[0] + ' ' + vb[1]);
-    if (watched && host && window.ResizeObserver) {
-      var rec = watched.get(svg);
-      if (!rec) {
-        rec = {}; watched.set(svg, rec);
-        new ResizeObserver(function () {
-          if (((host.clientWidth || 1000) < NARROW) === rec.nar) return;
-          while (svg.firstChild) svg.removeChild(svg.firstChild);
-          rec.spec.draw(svg, rec.k, rec.P, rec.H, 'stay');
-          var f = textScale(svg, rec.spec);   // as the engine does after its own draws
-          if (f !== 1) svg.querySelectorAll('text').forEach(function (t) {
-            t.setAttribute('font-size', ((parseFloat(t.getAttribute('font-size')) || 16) * f).toFixed(1));
-          });
-        }).observe(host);
-      }
-      rec.spec = spec; rec.k = k; rec.P = P; rec.H = H; rec.nar = nar;
-    }
     return nar;
   }
+  /* which candidate spot a label takes at each step 0..kmax: the previous step's spot while it is still clear, else
+     the first clear one. Worked out once per chip and layout, not per frame */
+  var seqCache = {};
+  function spotSeq(key, kmax, flagsAt) {
+    if (!seqCache[key]) {
+      var out = [], prev = -1;
+      for (var j = 0; j <= kmax; j++) {
+        var f = flagsAt(j), pick = prev >= 0 && f[prev] ? prev : f.indexOf(true);
+        if (pick < 0) pick = prev >= 0 ? prev : 0;
+        out.push(pick); prev = pick;
+      }
+      seqCache[key] = out;
+    }
+    return seqCache[key];
+  }
+  /* a label at its step's spot; while gliding between two steps whose spots differ it fades out of the old spot and
+     into the new one (both ride the moving line), rather than sliding across the curves in between */
+  function glideLabel(H, g, cands, seq, st, text, color, size) {
+    var a = cands[seq[st.from]], b = cands[seq[st.k]], t = st.t == null ? 1 : st.t;
+    if (a === b || t >= 1) return H.label(g, b.x, b.y, text, color, { size: size, anchor: b.anchor || 'start' });
+    op(H.label(g, a.x, a.y, text, color, { size: size, anchor: a.anchor || 'start' }), clamp01(1 - 2 * t));
+    return op(H.label(g, b.x, b.y, text, color, { size: size, anchor: b.anchor || 'start' }), clamp01(2 * t - 1));
+  }
 
-  /* one graph: axes, a title above it (plum and underlined when the step happens in this panel) */
+  /* one graph: axes, a title above it (plum and underlined when the step happens in this panel; `active` is a
+     number from 0 to 1, so the highlight fades from one panel to the next) */
   function panel(H, g, b, o) {
     var xs = H.lin(0, o.x1, b.L, b.R), ys = H.lin(0, o.y1, b.B, b.T);
     H.axes(g, { xs: xs, ys: ys, x0: 0, x1: o.x1, y0: 0, y1: o.y1, xTicks: o.xTicks, yTicks: o.yTicks, xFmt: o.xFmt, yFmt: o.yFmt,
                 xLabel: o.xLabel, yLabel: o.yLabel });
     if (o.title) {
-      var ty = b.T - 40 - 27 * (o.ts || 1);
-      H.el('text', { x: b.L - 10, y: ty, 'font-size': 21, 'font-weight': 800, fill: o.active ? H.C.plum : H.C.soft }, g, o.title);
-      if (o.active) H.el('rect', { x: b.L - 10, y: ty + 7, width: 34, height: 4, rx: 2, fill: H.C.plum }, g);
+      var ty = b.T - 40 - 27 * (o.ts || 1), w = +o.active || 0;
+      H.el('text', { x: b.L - 10, y: ty, 'font-size': 21, 'font-weight': 800, fill: mix(H.C.soft, H.C.plum, w) }, g, o.title);
+      if (w > 0.01) op(H.el('rect', { x: b.L - 10, y: ty + 7, width: 34, height: 4, rx: 2, fill: H.C.plum }, g), w);
     }
     return { xs: xs, ys: ys, b: b, x1: o.x1, y1: o.y1 };
   }
@@ -125,6 +147,38 @@
     out.push(H.label(g, x, y + (row || 28), moved ? fmt(v0) + ' \u2192 ' + fmt(v1) : fmt(v0), moved ? H.C.plum : H.C.ink, { size: 18, anchor: 'middle', weight: 650 }));
     return out;
   }
+  /* a sliding price on a panel's axis: the old price P0 stays (plum, turning grey once the price leaves it), the
+     new price's tick slides with the line and its value counts; the value fades in as it moves clear of P0 */
+  function priceSlide(H, g, pan, P0, p, ts) {
+    var C = H.C, x = pan.b.L, y0 = pan.ys(P0), y = pan.ys(p), dy = y - y0, gap = 21 * ts, mv = clamp01(Math.abs(dy) / (gap * 0.6));
+    var c0 = mix(C.plum, C.mute, mv);
+    H.el('line', { x1: x - 7, y1: y0, x2: x, y2: y0, stroke: c0, 'stroke-width': 2.4 }, g);
+    H.el('text', H.halo({ x: x - 11, y: y0 + 6 * ts, 'font-size': 18, 'font-weight': mv > 0.5 ? 500 : 750, 'text-anchor': 'end', fill: c0 }), g, H.money(P0, 2));
+    if (mv <= 0) return;
+    H.el('line', { x1: x - 7, y1: y, x2: x, y2: y, stroke: C.plum, 'stroke-width': 2.4 }, g);
+    var ty = y0 + (dy < 0 ? -1 : 1) * Math.max(Math.abs(dy), gap);
+    op(H.el('text', H.halo({ x: x - 11, y: ty + 6 * ts, 'font-size': 18, 'font-weight': 750, 'text-anchor': 'end', fill: C.plum }), g, m2(p)), mv);
+  }
+  /* qMark for a moving value: as w goes from 0 to 1 the plain "v0" (centred on its tick) grows a fading-in " → v1"
+     and slides to centre itself between the two ticks; v1 counts as it moves. One text, so nothing overlaps */
+  function qSlide(H, g, pan, v0, v1, fmt, row, w, ts) {
+    var y = pan.b.B, C = H.C, a = fmt(v0), x0 = pan.xs(v0);
+    H.el('line', { x1: x0, y1: y, x2: x0, y2: y + 9, stroke: C.soft, 'stroke-width': 2.6 }, g);
+    if (w <= 0) { H.label(g, x0, y + row, a, C.ink, { size: 18, anchor: 'middle', weight: 650 }); return; }
+    op(H.el('line', { x1: pan.xs(v1), y1: y, x2: pan.xs(v1), y2: y + 9, stroke: C.plum, 'stroke-width': 2.6 }, g), w);
+    var b = ' \u2192 ' + fmt(v1), cw = 0.55 * 18 * (ts || 1), wa = cw * a.length, wt = wa + cw * b.length;
+    var left = (x0 - wa / 2) + ((x0 + pan.xs(v1)) / 2 - wt / 2 - (x0 - wa / 2)) * w;
+    var tx = H.label(g, left, y + row, '', mix(C.ink, C.plum, w), { size: 18, weight: 650 });
+    H.el('tspan', {}, tx, a);
+    H.el('tspan', { 'fill-opacity': w.toFixed(3) }, tx, b);
+  }
+  /* how far a new curve's label has come out from under the old one's: 0 while they would collide, 1 once clear */
+  function apart(px) { return clamp01((Math.abs(px) - 14) / 10); }
+  /* a grey dot left at an earlier point, fading in as the live point moves away from it */
+  function ghost(H, g, pan, q, p, qNow, pNow) {
+    var d = Math.hypot(pan.xs(q) - pan.xs(qNow), pan.ys(p) - pan.ys(pNow));
+    if (d > 1) op(H.dot(g, pan.xs(q), pan.ys(p), H.C.mute, 5), clamp01(d / 12));
+  }
   function rectBetween(H, g, pan, q, pA, pB, good) {
     var y0 = pan.ys(Math.max(pA, pB)), y1 = pan.ys(Math.min(pA, pB));
     return H.el('rect', { x: pan.xs(0), y: y0, width: pan.xs(q) - pan.xs(0), height: Math.max(0.5, y1 - y0),
@@ -133,6 +187,11 @@
   /* put a label at the first candidate spot (baseline x, y, anchor) whose box is clear of the given curves
      (data functions of x, null where not drawn), horizontal lines (data y) and rectangles ([x0, x1, y0, y1] data) */
   function placeLabel(H, g, pan, text, color, cands, curves, lines, rects, ts, size) {
+    var fl = clearFlags(pan, text, cands, curves, lines, rects, ts, size), i = fl.indexOf(true), pick = cands[Math.max(0, i)];
+    return H.label(g, pick.x, pick.y, text, color, { size: size || 18, anchor: pick.anchor || 'start' });
+  }
+  /* for each candidate spot: is the label's box clear there? */
+  function clearFlags(pan, text, cands, curves, lines, rects, ts, size) {
     size = size || 18;
     var w = 0.56 * size * ts * text.length, hgt = 0.78 * size * ts;
     function clear(c) {
@@ -149,8 +208,7 @@
       }
       return true;
     }
-    var pick = cands.filter(clear)[0] || cands[0];
-    return H.label(g, pick.x, pick.y, text, color, { size: size, anchor: pick.anchor || 'start' });
+    return cands.map(clear);
   }
   function priceLabelSpots(pan, P, ts) {
     var y = pan.ys(P), up = y - 9, dn = y + 20 * ts, L = pan.xs(0.15), R = pan.b.R - 4, M = pan.xs(pan.x1 * 0.3);
@@ -217,99 +275,96 @@
     maxTextScale: TSCALE,
     note: 'A demand shock starts with consumers and reaches firms through the price; a cost shock starts with firms and reaches consumers through the price. Each firm is a price taker: it never sees demand, only the price, and moves along its <i>SMC</i> to where <i>SMC</i> = <i>P</i>.',
 
-    draw: function (svg, k, P, H, dir) {
-      var s = s77(P.shock), nar = layout(svg, this, k, P, H), ts = textScale(svg, this), C = H.C, el = H.el, nw = dir === 'next';
-      function fr(e, d) { if (nw) H.fresh(e, d); return e; }
-      var act = ACT77[s.dem ? 'dem' : 'cost'][k];
+    /* gliding: a step is a handful of numbers. The shifts (dc consumer demand, dm market demand, cf firm costs,
+       cm market supply) go from 0 to 1 of the shock, p is the market price, pf the price the firm has answered,
+       pc the price the consumer has answered; gap, e0, e1, trail and rect fade pieces in and out. */
+    dur: 1100,
+    at: function (k, P) {
+      var s = s77(P.shock), a = ACT77[s.dem ? 'dem' : 'cost'][k];
+      return { dc: s.dem && k >= 1 ? 1 : 0, dm: s.dem && k >= 2 ? 1 : 0, cf: !s.dem && k >= 1 ? 1 : 0, cm: !s.dem && k >= 2 ? 1 : 0,
+        gap: k === 3 ? 1 : 0, e0: k <= 2 ? 1 : 0, e1: k >= 4 ? 1 : 0, p: k >= 4 ? s.P1 : s.P0, pf: k >= 5 ? s.P1 : s.P0, trail: k === 5 ? 1 : 0,
+        rect: k >= 6 ? 1 : 0, pc: k >= 7 ? s.P1 : s.P0, act: { firm: a === 'firm' ? 1 : 0, mkt: a === 'mkt' ? 1 : 0, cons: a === 'cons' ? 1 : 0 } };
+    },
+
+    draw: function (svg, st, P, H) {
+      var s = s77(P.shock), nar = layout(svg, this, H), ts = H.textScale || 1, C = H.C, el = H.el, self = this;
       var B = nar ? [0, 1, 2].map(function (i) { return { L: 96, R: 560, T: i * 380 + 104, B: i * 380 + 310 }; })
                   : [70, 395, 720].map(function (L) { return { L: L, R: L + 240, T: 112, B: 462 }; });
       var gA = el('g', {}, svg), gR = el('g', {}, svg), gM = el('g', {}, svg), gC = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
-      var pf = panel(H, gA, B[0], { x1: 6, y1: 10, xLabel: 'q', yLabel: 'Price, cost', title: 'Typical firm', active: act === 'firm', ts: ts });
-      var pm = panel(H, gA, B[1], { x1: 600, y1: 10, xLabel: 'Q', yLabel: 'Price', title: 'Market', active: act === 'mkt', ts: ts });
-      var pc = panel(H, gA, B[2], { x1: 4, y1: 10, xLabel: 'q', yLabel: 'Price', title: 'Typical consumer', active: act === 'cons', ts: ts });
-      var Pnow = k >= 4 ? s.P1 : s.P0, moved = k >= 4;
+      var pf = panel(H, gA, B[0], { x1: 6, y1: 10, xLabel: 'q', yLabel: 'Price, cost', title: 'Typical firm', active: st.act.firm, ts: ts });
+      var pm = panel(H, gA, B[1], { x1: 600, y1: 10, xLabel: 'Q', yLabel: 'Price', title: 'Market', active: st.act.mkt, ts: ts });
+      var pc = panel(H, gA, B[2], { x1: 4, y1: 10, xLabel: 'q', yLabel: 'Price', title: 'Typical consumer', active: st.act.cons, ts: ts });
+      var p = st.p, moved = Math.abs(p - s.P0) > 1e-6, dP = s.P1 - s.P0;
 
-      /* prices: one dashed line through all three panels when they sit side by side, one per panel when stacked */
-      (nar ? [pf, pm, pc] : [null]).forEach(function (p) {
-        var x0 = p ? p.b.L : pf.b.L, x1 = p ? p.b.R : pc.b.R, yp = (p || pf).ys;
+      /* prices: one dashed line through all three panels when they sit side by side, one per panel when stacked.
+         The line slides; the old price stays behind, grey */
+      (nar ? [pf, pm, pc] : [null]).forEach(function (pp) {
+        var x0 = pp ? pp.b.L : pf.b.L, x1 = pp ? pp.b.R : pc.b.R, yp = (pp || pf).ys;
         if (moved) H.hline(gM, yp(s.P0), x0, x1, C.mute, '5 6', 1.6);
-        var ln = H.hline(gM, yp(Pnow), x0, x1, C.plum, '9 6', 2.4);
-        if (k === 4) fr(ln);
+        H.hline(gM, yp(p), x0, x1, C.plum, '9 6', 2.4);
       });
-      (nar ? [pf, pm, pc] : [pf]).forEach(function (p) {
-        var marks = [{ P: s.P0, text: H.money(s.P0, 2), color: moved ? C.mute : C.plum, bold: !moved }];
-        if (moved) marks.push({ P: s.P1, text: H.money(s.P1, 2), color: C.plum, bold: true });
-        priceMarks(H, gM, p, marks, ts);
-      });
+      (nar ? [pf, pm, pc] : [pf]).forEach(function (pp) { priceSlide(H, gM, pp, s.P0, p, ts); });
 
-      /* ---- firm ---- */
-      var cNow = !s.dem && k >= 1 ? s.c1 : 7, pr = cNow !== 7 ? '\u2032' : '';
-      if (cNow !== 7) smcCurve(H, gC, pf, 7, FAINT);   // the old SMC stays as a trace (the old SAC would crowd the panel)
+      /* ---- firm: a cost shock slides SMC and SAC up; the firm's point rides its SMC ---- */
+      var cNow = 7 + st.cf * (s.c1 - 7);
+      if (st.cf > 0) smcCurve(H, gC, pf, 7, FAINT);   // the old SMC stays as a trace (the old SAC would crowd the panel)
       var cm = smcCurve(H, gC, pf, cNow, { stroke: C.orange }), ca = sacCurve(H, gC, pf, cNow, 6, { stroke: C.gold, 'stroke-width': 3.2 });
-      var lm = H.label(gL, pf.xs(cm.top[0]) + (pr ? -10 : 8), pf.ys(cm.top[1]) + 18 * ts, 'SMC' + pr, C.orange, { anchor: pr ? 'end' : 'start' });
-      var la = H.label(gL, pf.xs(ca.end[0]) + 6, pf.ys(ca.end[1]) + 6 * ts, 'SAC' + pr, C.gold);
-      if (k === 1 && !s.dem) [cm.el, ca.el, lm, la].forEach(function (e) { fr(e); });
+      var xm = pf.xs(cm.top[0]), ym = pf.ys(cm.top[1]) + 18 * ts, xa = pf.xs(ca.end[0]) + 6, ya = pf.ys(ca.end[1]) + 6 * ts;
+      if (st.cf < 1) { op(H.label(gL, xm + 8, ym, 'SMC', C.orange), 1 - st.cf); op(H.label(gL, xa, ya, 'SAC', C.gold), 1 - st.cf); }
+      if (st.cf > 0) { op(H.label(gL, xm - 10, ym, 'SMC\u2032', C.orange, { anchor: 'end' }), st.cf); op(H.label(gL, xa, ya, 'SAC\u2032', C.gold), st.cf); }
       var loss = s.pi1 < 0;
-      var fc = [smcFn(cNow), sacFn(cNow)].concat(cNow !== 7 ? [smcFn(7)] : []);
-      placeLabel(H, gL, pf, 'P = MR', C.plum, priceLabelSpots(pf, Pnow, ts), fc, moved ? [s.P0] : [], k >= 6 ? [[0, s.q1, s.P1, s.sac1]] : [], ts);
-      if (k >= 6) {
-        var rc = rectBetween(H, gR, pf, s.q1, s.P1, s.sac1, !loss);
-        var cap = H.label(gL, pf.b.R, pf.ys(0.9), (loss ? 'loss ' : 'profit ') + H.money(Math.abs(s.pi1), 2), loss ? C.red : C.green, { anchor: 'end', size: 19 });
-        if (k === 6) { fr(rc); fr(cap, 150); }
+      var seq = spotSeq('77|' + P.shock + '|' + nar + '|' + ts.toFixed(2), 7, function (j) {
+        var t = self.at(j, P), c = 7 + t.cf * (s.c1 - 7);
+        return clearFlags(pf, 'P = MR', priceLabelSpots(pf, t.p, ts), [smcFn(c), sacFn(c)].concat(t.cf > 0 ? [smcFn(7)] : []),
+          Math.abs(t.p - s.P0) > 1e-6 ? [s.P0] : [], t.rect ? [[0, s.q1, s.P1, s.sac1]] : [], ts);
+      });
+      glideLabel(H, gL, priceLabelSpots(pf, p, ts), seq, st, 'P = MR', C.plum, 18, ts);
+      if (st.rect > 0.001) {   // the profit (or loss) rectangle grows out from the price axis
+        rectBetween(H, gR, pf, s.q1 * st.rect, s.P1, s.sac1, !loss);
+        op(H.label(gL, pf.b.R, pf.ys(0.9), (loss ? 'loss ' : 'profit ') + H.money(Math.abs(s.pi1), 2), loss ? C.red : C.green, { anchor: 'end', size: 19 }), st.rect);
       }
-      var qf = firmQ(s, k), Pf = k >= 5 ? s.P1 : s.P0, qPrev = firmQ(s, 4);
-      if (k === 5) fr(para(H, gD, pf, function (q) { return q; }, function (q) { return smc(cNow, q); }, qPrev, s.q1, { stroke: C.plum, 'stroke-width': 6 }, 20));
-      if (Math.abs(qf - s.q0) > 1e-9 || Pf !== s.P0) H.dot(gD, pf.xs(s.q0), pf.ys(s.P0), C.mute, 5);
-      var df = H.dot(gD, pf.xs(qf), pf.ys(Pf), C.plum, 7);
-      var mf = qMark(H, gL, pf, s.q0, qf, q2, 28 * ts);
-      if ((k === 1 && !s.dem) || k === 5) { fr(df, 200); mf.forEach(function (e) { fr(e, 200); }); }
+      var qf = qOf(cNow, st.pf), qPrev = firmQ(s, 4);
+      if (st.trail > 0.001 && Math.abs(qf - qPrev) > 1e-4)
+        op(para(H, gD, pf, function (q) { return q; }, function (q) { return smc(cNow, q); }, qPrev, qf, { stroke: C.plum, 'stroke-width': 6 }, 20), st.trail);
+      var wf = s.dem ? clamp01(4 * Math.abs(st.pf - s.P0) / Math.abs(dP)) : st.cf;
+      if (wf > 0) op(H.dot(gD, pf.xs(s.q0), pf.ys(s.P0), C.mute, 5), wf);
+      H.dot(gD, pf.xs(qf), pf.ys(st.pf), C.plum, 7);
+      qSlide(H, gL, pf, s.q0, qf, q2, 28 * ts, wf, ts);
 
-      /* ---- market ---- */
-      var dShift = s.dem && k >= 2, sShift = !s.dem && k >= 2;
-      var D0 = demandLine(H, gC, pm, CB.A, CH.B, dShift ? FAINT : { stroke: C.blue });
-      H.label(gL, pm.xs(D0.hi[0]) + 16, pm.ys(D0.hi[1]) + 18 * ts, 'D', dShift ? C.mute : C.blue);
-      if (dShift) {
-        var D1 = demandLine(H, gC, pm, CB.A + s.Dsh, CH.B, { stroke: C.blue });
-        var lD1 = s.sh > 0 ? H.label(gL, pm.xs(D1.hi[0]) + 16, pm.ys(D1.hi[1]) + 18 * ts, 'D\u2032', C.blue)   // a left shift: label at its foot, clear of D
-                         : H.label(gL, pm.xs(D1.lo[0]) - 22, pm.ys(D1.lo[1]) - 12, 'D\u2032', C.blue, { anchor: 'end' });
-        if (k === 2) { fr(D1.el); fr(lD1, 100); }
+      /* ---- market: D (or S) slides, the shortage bar grows at the old price, then the price rises until it closes ---- */
+      var shM = s.sh * st.dm, cM = 7 + st.cm * (s.c1 - 7);
+      if (st.dm > 0) demandLine(H, gC, pm, CB.A, CH.B, FAINT);
+      var D0 = demandLine(H, gC, pm, CB.A + shM * CB.Q0, CH.B, { stroke: C.blue }), Dz = demandLine(H, null, pm, CB.A, CH.B, {});
+      H.label(gL, pm.xs(Dz.hi[0]) + 16, pm.ys(Dz.hi[1]) + 18 * ts, 'D', mix(C.blue, C.mute, st.dm));
+      if (st.dm > 0) op(s.sh > 0 ? H.label(gL, pm.xs(D0.hi[0]) + 16, pm.ys(D0.hi[1]) + 18 * ts, 'D\u2032', C.blue)   // a left shift: label at its foot, clear of D
+                                 : H.label(gL, pm.xs(D0.lo[0]) - 22, pm.ys(D0.lo[1]) - 12, 'D\u2032', C.blue, { anchor: 'end' }), st.dm * apart(pm.xs(D0.hi[0]) - pm.xs(Dz.hi[0])));
+      if (st.cm > 0) supplyCurve(H, gC, pm, CH.n, 7, FAINT);
+      var S1 = supplyCurve(H, gC, pm, CH.n, cM, { stroke: C.orange }), S0top = [CH.n * qOf(7, pm.y1), pm.y1];
+      H.label(gL, pm.xs(S0top[0]) + 8, pm.ys(S0top[1]) + 18 * ts, 'S', mix(C.orange, C.mute, st.cm));
+      if (st.cm > 0) op(H.label(gL, pm.xs(S1.top[0]) - 10, pm.ys(S1.top[1]) + 18 * ts, 'S\u2032', C.orange, { anchor: 'end' }), st.cm);   // S' sits left of its top, S right of its own: they never meet
+      var Qs = CH.S(cM, p), Qd = CH.D(shM, p), yy = pm.ys(p);
+      if (st.gap > 0.001 && Math.abs(Qd - Qs) > 1e-6) {
+        var Qe = Qs + st.gap * (Qd - Qs);
+        el('line', { x1: pm.xs(Qs), y1: yy, x2: pm.xs(Qe), y2: yy, stroke: C.red, 'stroke-width': 6, 'stroke-linecap': 'round' }, gD);
+        op(H.dot(gD, pm.xs(Qs), yy, C.orange, 6), st.gap); op(H.dot(gD, pm.xs(Qe), yy, C.blue, 6), st.gap);
+        op(H.label(gL, pm.xs(270), pm.ys(1.0), (s.gap > 0 ? 'shortage: ' : 'surplus: ') + n1(Math.abs(Qd - Qs)), C.red, { anchor: 'middle' }), st.gap);
       }
-      var S0 = supplyCurve(H, gC, pm, CH.n, 7, sShift ? FAINT : { stroke: C.orange });
-      H.label(gL, pm.xs(S0.top[0]) + 8, pm.ys(S0.top[1]) + 18 * ts, 'S', sShift ? C.mute : C.orange);
-      if (sShift) {
-        var S1 = supplyCurve(H, gC, pm, CH.n, s.c1, { stroke: C.orange });
-        var lS1 = H.label(gL, pm.xs(S1.top[0]) - 10, pm.ys(S1.top[1]) + 18 * ts, 'S\u2032', C.orange, { anchor: 'end' });
-        if (k === 2) { fr(S1.el); fr(lS1, 100); }
-      }
-      if (k === 3) {
-        var ga = Math.min(s.QsAt0, s.QdAt0), gb = Math.max(s.QsAt0, s.QdAt0), yy = pm.ys(s.P0);
-        [el('line', { x1: pm.xs(ga), y1: yy, x2: pm.xs(gb), y2: yy, stroke: C.red, 'stroke-width': 6, 'stroke-linecap': 'round' }, gD),
-          H.dot(gD, pm.xs(s.QsAt0), yy, C.orange, 6), H.dot(gD, pm.xs(s.QdAt0), yy, C.blue, 6),
-          H.label(gL, pm.xs(270), pm.ys(1.0), (s.gap > 0 ? 'shortage: ' : 'surplus: ') + n1(Math.abs(s.gap)), C.red, { anchor: 'middle' })
-        ].forEach(function (e) { fr(e); });
-      } else {
-        if (moved) H.dot(gD, pm.xs(s.Q0), pm.ys(s.P0), C.mute, 5);
-        var dm = H.dot(gD, pm.xs(k >= 4 ? s.Q1 : s.Q0), pm.ys(Pnow), C.plum, 7);
-        if (k === 4) fr(dm, 200);
-      }
-      var mm = qMark(H, gL, pm, s.Q0, k >= 4 ? s.Q1 : null, n1, 28 * ts);
-      if (k === 4) mm.forEach(function (e) { fr(e, 200); });
+      if (st.e1 > 0 && moved) op(H.dot(gD, pm.xs(s.Q0), pm.ys(s.P0), C.mute, 5), st.e1);
+      if (st.e0 > 0) op(H.dot(gD, pm.xs(s.Q0), pm.ys(s.P0), C.plum, 7), st.e0);
+      if (st.e1 > 0) op(H.dot(gD, pm.xs(Qs), yy, C.plum, 7), st.e1);   // the new equilibrium rides S up as the price rises
+      qSlide(H, gL, pm, s.Q0, Qs, n1, 28 * ts, st.e1 * clamp01(Math.abs(pm.xs(Qs) - pm.xs(s.Q0)) / 6), ts);
 
-      /* ---- consumer ---- */
-      var cShift = s.dem && k >= 1;
-      var d0 = demandLine(H, gC, pc, CB.A / CH.N, CH.B / CH.N, cShift ? FAINT : { stroke: C.blue });
-      H.label(gL, pc.xs(d0.hi[0]) + 13, pc.ys(d0.hi[1]) + 18 * ts, 'd', cShift ? C.mute : C.blue);
-      if (cShift) {
-        var d1 = demandLine(H, gC, pc, (CB.A + s.Dsh) / CH.N, CH.B / CH.N, { stroke: C.blue });
-        var ld1 = s.sh > 0 ? H.label(gL, pc.xs(d1.hi[0]) + 13, pc.ys(d1.hi[1]) + 18 * ts, 'd\u2032', C.blue)
-                         : H.label(gL, pc.xs(d1.lo[0]) - 20, pc.ys(d1.lo[1]) - 12, 'd\u2032', C.blue, { anchor: 'end' });
-        if (k === 1) { fr(d1.el); fr(ld1, 100); }
-      }
-      var xc = consX(s, k), Pc = k >= 7 ? s.P1 : s.P0;
-      if (Math.abs(xc - s.x0) > 1e-9 || Pc !== s.P0) H.dot(gD, pc.xs(s.x0), pc.ys(s.P0), C.mute, 5);
-      var dc = H.dot(gD, pc.xs(xc), pc.ys(Pc), C.plum, 7);
-      var mc = qMark(H, gL, pc, s.x0, xc, q2, 28 * ts);
-      if ((k === 1 && s.dem) || k === 7) { fr(dc, 200); mc.forEach(function (e) { fr(e, 200); }); }
+      /* ---- consumer: d slides; her point rides d, then slides along d to the new price ---- */
+      var shC = s.sh * st.dc;
+      if (st.dc > 0) demandLine(H, gC, pc, CB.A / CH.N, CH.B / CH.N, FAINT);
+      var d1 = demandLine(H, gC, pc, (CB.A + shC * CB.Q0) / CH.N, CH.B / CH.N, { stroke: C.blue }), dz = demandLine(H, null, pc, CB.A / CH.N, CH.B / CH.N, {});
+      H.label(gL, pc.xs(dz.hi[0]) + 13, pc.ys(dz.hi[1]) + 18 * ts, 'd', mix(C.blue, C.mute, st.dc));
+      if (st.dc > 0) op(s.sh > 0 ? H.label(gL, pc.xs(d1.hi[0]) + 13, pc.ys(d1.hi[1]) + 18 * ts, 'd\u2032', C.blue)
+                                 : H.label(gL, pc.xs(d1.lo[0]) - 20, pc.ys(d1.lo[1]) - 12, 'd\u2032', C.blue, { anchor: 'end' }), st.dc * apart(pc.xs(d1.hi[0]) - pc.xs(dz.hi[0])));
+      var xc = CH.d(shC, st.pc), wc = s.dem ? st.dc : clamp01(4 * Math.abs(st.pc - s.P0) / Math.abs(dP));
+      if (wc > 0) op(H.dot(gD, pc.xs(s.x0), pc.ys(s.P0), C.mute, 5), wc);
+      H.dot(gD, pc.xs(xc), pc.ys(st.pc), C.plum, 7);
+      qSlide(H, gL, pc, s.x0, xc, q2, 28 * ts, wc, ts);
     },
 
     table: function (k, P, H) {
@@ -383,17 +438,21 @@
     maxTextScale: TSCALE,
     note: 'Market supply is the horizontal sum: at each price, add the quantities of all the firms (<i>Q</i> = <i>n</i> &times; <i>q</i>); never add prices. With more firms the curve starts further out (at <i>Q</i> = 3<i>n</i>, $4) and is flatter, because each $1 rise in price adds <i>n</i> times as many units.',
 
-    draw: function (svg, k, P, H, dir) {
-      var nar = layout(svg, this, k, P, H), ts = textScale(svg, this), C = H.C, el = H.el, nw = dir === 'next', p = P.P, n = k, q = MK.q(p);
-      function fr(e, d) { if (nw) H.fresh(e, d); return e; }
+    /* gliding: a step is the number of firms, n. Mid-glide n is fractional, so the market curve Q = n q(P) stretches
+       out smoothly and the newest firm's stripe grows along the price line */
+    dur: 950,
+    at: function (k) { return { n: k }; },
+
+    draw: function (svg, st, P, H) {
+      var nar = layout(svg, this, H), ts = H.textScale || 1, C = H.C, el = H.el, p = P.P, n = st.n, nT = st.k, q = MK.q(p);
       var B = nar ? [0, 1].map(function (i) { return { L: 96, R: 560, T: i * 570 + 106, B: i * 570 + 480 }; })
                   : [{ L: 90, R: 330, T: 98, B: 480 }, { L: 470, R: 910, T: 98, B: 480 }];
       var gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
       var pxPer = (B[0].B - B[0].T) / 14, yT = [2, 4, 6, 8, 10, 12, 14].filter(function (v) { return Math.abs(v - p) * pxPer > 21 * ts; });
       var xT1 = nar ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6], xT2 = nar ? [10, 20, 30, 40, 50] : [10, 20, 30, 40, 50, 60];
-      var yF = function (v) { return '$' + v; };
+      var yF = function (v) { return '$' + v; }, maxX = nar ? 636 : 996;
       var pf = panel(H, gA, B[0], { x1: 6, y1: 14, xTicks: xT1, yTicks: yT, yFmt: yF, xLabel: 'q', yLabel: 'Price', title: 'One firm', ts: ts });
-      var pm = panel(H, gA, B[1], { x1: 60, y1: 14, xTicks: xT2, yTicks: yT, yFmt: yF, xLabel: 'Q', yLabel: 'Price', title: 'Market: ' + n + (n === 1 ? ' firm' : ' firms'), active: true, ts: ts });
+      var pm = panel(H, gA, B[1], { x1: 60, y1: 14, xTicks: xT2, yTicks: yT, yFmt: yF, xLabel: 'Q', yLabel: 'Price', title: 'Market: ' + nT + (nT === 1 ? ' firm' : ' firms'), active: 1, ts: ts });
       [pf, pm].forEach(function (pp) { priceMarks(H, gA, pp, [{ P: p, text: '$' + p, color: C.plum, bold: true }], ts); });
 
       /* the price line: through both graphs when they sit side by side */
@@ -401,38 +460,36 @@
         H.hline(gS, (pp || pf).ys(p), pp ? pp.b.L : pf.b.L, pp ? pp.b.R : pm.b.R, C.plum, '9 6', 2.2);
       });
 
-      /* m firms' supply: nothing below $4 (on the price axis), then from (3m, $4) up */
-      function sup(pp, m, attrs, isNew) {
-        var out = [];
-        out.push(el('line', { x1: pp.xs(0), y1: pp.ys(0), x2: pp.xs(0), y2: pp.ys(4), stroke: attrs.stroke, 'stroke-width': attrs['stroke-width'] || 4, opacity: attrs.opacity }, gC));
-        if (!attrs.opacity) out.push(H.hline(gC, pp.ys(4), pp.xs(0), pp.xs(3 * m), C.mute, '4 5', 1.6));
-        var sc = supplyCurve(H, gC, pp, m, 7, attrs); out.push(sc.el);
-        if (!attrs.opacity) out.push(H.dot(gD, pp.xs(3 * m), pp.ys(4), C.orange, 6));
-        if (isNew) out.forEach(function (e) { fr(e); });
+      /* m firms' supply (m may be fractional mid-glide): nothing below $4 (on the price axis), then from (3m, $4) up */
+      function sup(pp, m, attrs) {
+        el('line', { x1: pp.xs(0), y1: pp.ys(0), x2: pp.xs(0), y2: pp.ys(4), stroke: attrs.stroke, 'stroke-width': attrs['stroke-width'] || 4, opacity: attrs.opacity }, gC);
+        if (!attrs.opacity) H.hline(gC, pp.ys(4), pp.xs(0), pp.xs(3 * m), C.mute, '4 5', 1.6);
+        var sc = supplyCurve(H, gC, pp, m, 7, attrs);
+        if (!attrs.opacity) H.dot(gD, pp.xs(3 * m), pp.ys(4), C.orange, 6);
         return sc;
       }
       var sf = sup(pf, 1, { stroke: C.orange });
       H.label(gL, pf.xs(sf.top[0]) + 8, pf.ys(sf.top[1]) + 18 * ts, 's', C.orange, { italic: true });
-      for (var i = 1; i < n; i++) sup(pm, i, trace(C.orange), false);
-      var sm = sup(pm, n, { stroke: C.orange }, n > 1);
-      var sl = 'S: ' + n + (n === 1 ? ' firm' : ' firms');
-      var sRight = pm.xs(sm.top[0]) + 10 + 8.8 * ts * sl.length < (nar ? 636 : 996);
-      var lS = H.label(gL, pm.xs(sm.top[0]) + (sRight ? 10 : -10), pm.ys(sm.top[1]) + 18 * ts, sl, C.orange, { anchor: sRight ? 'start' : 'end' });
-      var lStart = H.label(gL, pm.xs(3 * n) + 10, pm.ys(4) + 26 * ts, 'starts at Q = ' + 3 * n, C.orange, { size: 18 });
-      if (n > 1) { fr(lS, 150); fr(lStart, 150); }
+      for (var i = 1; i < n - 1e-6; i++) sup(pm, i, trace(C.orange));   // each smaller market stays behind as a trace
+      var sm = sup(pm, n, { stroke: C.orange });
+      /* labels ride the curve: its name above its top end (kept inside the graph), its start beside its foot */
+      var sl = 'S: ' + nT + (nT === 1 ? ' firm' : ' firms'), wl = 9.3 * ts * sl.length;
+      H.label(gL, Math.max(pm.b.L + 72 * ts + wl / 2, Math.min(pm.xs(sm.top[0]), maxX - wl / 2)), pm.ys(sm.top[1]) - 10, sl, C.orange, { anchor: 'middle' });
+      H.label(gL, pm.xs(3 * n) + 10, pm.ys(4) + 26 * ts, 'starts at Q = ' + Math.round(3 * n), C.orange, { size: 18 });
 
-      /* the stripes: each firm's q, laid end to end along the price line */
-      var h = 13;
+      /* the stripes: each firm's q, laid end to end along the price line; the newest one grows in */
+      var h = 13, full = Math.floor(n + 1e-9), frac = n - full;
       el('rect', { x: pf.xs(0), y: pf.ys(p) - h / 2, width: pf.xs(q) - pf.xs(0), height: h, fill: STRIPE[0], stroke: '#fff', 'stroke-width': 1.5 }, gD);
       H.label(gL, pf.xs(q / 2), pf.ys(p) - 13, 'q = ' + fq(q), C.ink, { size: 18, anchor: 'middle' });
-      for (i = 0; i < n; i++) {
-        var r = el('rect', { x: pm.xs(i * q), y: pm.ys(p) - h / 2, width: pm.xs(q) - pm.xs(0), height: h, fill: STRIPE[i % 2], stroke: '#fff', 'stroke-width': 1.5 }, gD);
-        if (i === n - 1 && n > 1) fr(r, 250);
-      }
-      var txt = n === 1 ? 'Q = ' + fq(q) : 'Q = ' + n + ' \u00d7 ' + fq(q) + ' = ' + fQ(n * q), xe = pm.xs(n * q);
-      var fits = xe + 14 + 8.8 * ts * txt.length < (nar ? 636 : 996);
-      var lQ = H.label(gL, fits ? xe + 14 : xe - 4, pm.ys(p) + (fits ? 6 * ts : h / 2 + 20 * ts), txt, C.plum, { anchor: fits ? 'start' : 'end', weight: 750 });
-      if (n > 1) fr(lQ, 350);
+      for (i = 0; i < full + (frac > 1e-4 ? 1 : 0); i++)
+        el('rect', { x: pm.xs(i * q), y: pm.ys(p) - h / 2, width: (pm.xs(q) - pm.xs(0)) * (i < full ? 1 : frac), height: h, fill: STRIPE[i % 2], stroke: '#fff', 'stroke-width': 1.5 }, gD);
+      /* the total sits just past the stripes' end, or, where that would run off the graph, under the stripes and
+         ending at their end. If the two ends of a glide differ, the label travels from one spot to the other */
+      var txt = nT === 1 ? 'Q = ' + fq(q) : 'Q = ' + nT + ' \u00d7 ' + fq(q) + ' = ' + fQ(nT * q), xe = pm.xs(n * q), wq = 9.3 * ts * txt.length;
+      var fits = function (m) { return pm.xs(m * q) + 14 + wq <= maxX; };
+      var spotQ = function (right) { return right ? [xe + 14, pm.ys(p) + 6 * ts] : [xe - 4 - wq, pm.ys(p) + h / 2 + 20 * ts]; };
+      var qa = spotQ(fits(st.from)), qb = spotQ(fits(nT)), tq = st.t == null ? 1 : st.t;
+      H.label(gL, qa[0] + (qb[0] - qa[0]) * tq, qa[1] + (qb[1] - qa[1]) * tq, txt, C.plum, { weight: 750 });
     },
 
     table: function (k, P, H) {
@@ -469,6 +526,43 @@
     return o;
   }
   function nTxt(n) { return n === NLR ? 'about ' + Math.round(n) : String(n); }
+  /* the firm count on the S label while it slides: whole firms, then "about 297" once it lands on the long run */
+  function nCount(n) { return Math.abs(n - NLR) < 1e-6 ? 'about ' + Math.round(n) : String(Math.round(n)); }
+  var P0_79 = LR.srP(LP, 150, LP.A0);
+  /* step k as gliding numbers (see the spec's at) */
+  function at79(mode, k) {
+    if (mode === 'exit') return { dUp: 1, n: SEQ.exit[Math.min(k, 5)], pw: 1, sh: 0, fa: k === 0 ? 1 : 0, lrs: k === 6 ? 1 : 0 };
+    return { dUp: k >= 1 ? 1 : 0, n: k <= 2 ? 150 : SEQ.enter[Math.min(k, 7) - 2], pw: k >= 2 ? 1 : 0, sh: k === 1 ? 1 : 0, fa: k === 2 ? 1 : 0, lrs: k === 8 ? 1 : 0 };
+  }
+  /* the market for (possibly in-between) numbers t: demand Q = A - BP, the price (held at $5.51 until pw = 1, then
+     the short-run price for n firms), one firm's q, SAC and profit, what the firms make (Q) and what buyers want (Qd) */
+  function pt79(mode, t) {
+    var A = mode === 'exit' ? LP.A1 : LP.A0 + t.dUp * (LP.A1 - LP.A0), Pe = LR.srP(LP, t.n, A);
+    var P = t.pw >= 1 ? Pe : (1 - t.pw) * P0_79 + t.pw * Pe, q = qOf(7, P), c = sac(7, q);
+    return { n: t.n, A: A, P: P, q: q, sac: c, pi: q * (P - c), Q: t.n * q, Qd: A - LP.B * P };
+  }
+  var steps79Cache = {};
+  function steps79(mode) {
+    if (!steps79Cache[mode]) { steps79Cache[mode] = []; for (var k = 0; k <= (mode === 'exit' ? 6 : 8); k++) steps79Cache[mode].push(pt79(mode, at79(mode, k))); }
+    return steps79Cache[mode];
+  }
+  function invD(A) { return function (Q) { return (A - Q) / LP.B; }; }
+  function invS(n) { return function (Q) { return Q >= 3 * n ? 3 + (Q / n - 2) * (Q / n - 2) : null; }; }
+  /* where the shortage label sits under its bar: the first spot (worked out once, at the shortage step) that no
+     curve crosses. Returns the fraction along the bar, the drop below it and the label's width */
+  var shortCache = {};
+  function shortSpot(pm, ts, nar) {
+    var key = nar + '|' + ts.toFixed(2);
+    if (!shortCache[key]) {
+      var s = steps79('enter')[1], yy = pm.ys(s.P), wl = 0.56 * 19 * ts * 13, cands = [];
+      [28, 48, 68, 88].forEach(function (dy) { [0.5, 0.65, 0.35, 0.8, 0.2].forEach(function (f) {
+        cands.push({ x: pm.xs(s.Q + f * (s.Qd - s.Q)) - wl / 2, y: yy + dy * ts, f: f, dy: dy }); }); });
+      var fl = clearFlags(pm, 'shortage: ' + comma0(s.Qd - s.Q), cands, [invD(LP.A0), invD(LP.A1), invS(150)], [], [], ts, 19), c = cands[Math.max(0, fl.indexOf(true))];
+      shortCache[key] = { f: c.f, dy: c.dy, w: wl };
+    }
+    return shortCache[key];
+  }
+
 
   (window.ANIMS = window.ANIMS || []).push({
     fig: '7.9',
@@ -485,99 +579,96 @@
     maxTextScale: TSCALE,
     note: 'Zero economic profit means each firm earns exactly its opportunity cost. With constant costs every new firm has the same cost curves, so entry or exit stops only at <i>P</i> = minimum <i>SAC</i>: the long-run supply curve (<i>LRS</i>) is flat at $5.51.',
 
-    draw: function (svg, k, P, H, dir) {
-      var mode = P.mode, nar = layout(svg, this, k, P, H), ts = textScale(svg, this), C = H.C, el = H.el, nw = dir === 'next';
-      function fr(e, d) { if (nw) H.fresh(e, d); return e; }
-      var s = st79(mode, k), prevS = k > 0 ? st79(mode, k - 1) : null, X = mode === 'exit' ? 2000 : 1600;
+    /* gliding: a step is dUp (how far demand has shifted, 0 to 1), n (firms, fractional mid-glide so S slides),
+       pw (0: the price is held at $5.51, 1: the price clears the market), sh (the shortage on show), fa (the firm's
+       panel is the active one) and lrs (how much of the long-run supply line is drawn). The price, each firm's q,
+       its rectangle and the market point are all worked out from those, so they move together. */
+    dur: 1100,
+    at: function (k, P) { return at79(P.mode, k); },
+
+    draw: function (svg, st, P, H) {
+      var mode = P.mode, nar = layout(svg, this, H), ts = H.textScale || 1, C = H.C, el = H.el, self = this, X = mode === 'exit' ? 2000 : 1600;
       var B = nar ? [0, 1].map(function (i) { return { L: 96, R: 560, T: i * 570 + 106, B: i * 570 + 480 }; })
                   : [{ L: 84, R: 344, T: 98, B: 470 }, { L: 486, R: 910, T: 98, B: 470 }];
       var gA = el('g', {}, svg), gR = el('g', {}, svg), gS = el('g', {}, svg), gC = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
       var yF = function (v) { return '$' + v; };
-      var firmAct = (mode === 'enter' && k === 2) || (mode === 'exit' && k === 0);
-      var pf = panel(H, gA, B[0], { x1: 6.5, y1: 8, xTicks: [1, 2, 3, 4, 5, 6], yTicks: [2, 4, 6, 8], yFmt: yF, xLabel: 'q', yLabel: 'Price, cost', title: 'Typical firm', active: firmAct, ts: ts });
+      var pf = panel(H, gA, B[0], { x1: 6.5, y1: 8, xTicks: [1, 2, 3, 4, 5, 6], yTicks: [2, 4, 6, 8], yFmt: yF, xLabel: 'q', yLabel: 'Price, cost', title: 'Typical firm', active: st.fa, ts: ts });
       var xt = mode === 'exit' ? [500, 1000, 1500, 2000] : [400, 800, 1200, 1600];
       if (nar) xt = xt.slice(0, 3);   // the last tick would meet the axis name
-      var pm = panel(H, gA, B[1], { x1: X, y1: 8, xTicks: xt, yTicks: [2, 4, 6, 8], yFmt: yF, xLabel: 'Q', yLabel: 'Price', title: 'Market', active: !firmAct, ts: ts });
+      var pm = panel(H, gA, B[1], { x1: X, y1: 8, xTicks: xt, yTicks: [2, 4, 6, 8], yFmt: yF, xLabel: 'Q', yLabel: 'Price', title: 'Market', active: 1 - st.fa, ts: ts });
+      var m = pt79(mode, st), steps = steps79(mode), seen = Math.max(st.k, st.from);
+      var prev = st.k > 0 ? steps[st.k - 1] : null;
 
-      /* price lines: the previous step's price faint, this step's plum */
-      var showPrev = prevS && Math.abs(prevS.P - s.P) > 1e-6;
+      /* price lines: the previous step's price faint (fading in when stepping back), the live price plum */
       (nar ? [pf, pm] : [null]).forEach(function (pp) {
         var x0 = pp ? pp.b.L : pf.b.L, x1 = pp ? pp.b.R : pm.b.R, yp = (pp || pf).ys;
-        if (showPrev) H.hline(gS, yp(prevS.P), x0, x1, C.mute, '5 6', 1.5);
-        var ln = H.hline(gS, yp(s.P), x0, x1, C.plum, '9 6', 2.4);
-        if (showPrev) fr(ln);
+        if (prev && Math.abs(prev.P - m.P) > 1e-4) op(H.hline(gS, yp(prev.P), x0, x1, C.mute, '5 6', 1.5), st.from > st.k ? st.t : 1);
+        H.hline(gS, yp(m.P), x0, x1, C.plum, '9 6', 2.4);
       });
 
-      /* ---- firm ---- */
+      /* ---- firm: its point slides along SMC with the price, and the rectangle between P and SAC follows ---- */
       var cm = smcCurve(H, gC, pf, 7, { stroke: C.orange }), ca = sacCurve(H, gC, pf, 7, 6, { stroke: C.gold, 'stroke-width': 3.2 });
       H.label(gL, pf.xs(cm.top[0]) + 8, pf.ys(cm.top[1]) + 18 * ts, 'SMC', C.orange);
       H.label(gL, pf.xs(ca.end[0]) + 6, pf.ys(ca.end[1]) + 22 * ts, 'SAC', C.gold);
-      var good = s.pi > 0.005, bad = s.pi < -0.005;
-      placeLabel(H, gL, pf, 'P = MR', C.plum, priceLabelSpots(pf, s.P, ts), [smcFn(7), sacFn(7)], showPrev ? [prevS.P] : [], (good || bad) ? [[0, s.q, s.P, s.sac]] : [], ts);
-      var newRect = nw && !(mode === 'enter' && k === 1) && !s.lrs;
-      if (good || bad) { var rc = rectBetween(H, gR, pf, s.q, s.P, s.sac, good); if (newRect) fr(rc, 150); }
-      if (!s.shortage) {
-        var cap = H.label(gL, pf.b.R + 10, pf.ys(0.9), good ? 'profit ' + m2(s.pi) + ' per firm' : bad ? 'loss ' + m2(-s.pi) + ' per firm' : 'zero profit',
-          good ? C.green : bad ? C.red : C.ink, { anchor: 'end', size: 19 });
-        if (newRect) fr(cap, 250);
-      }
-      if (showPrev) H.dot(gD, pf.xs(prevS.q), pf.ys(prevS.P), C.mute, 5);
-      var df = H.dot(gD, pf.xs(s.q), pf.ys(s.P), C.plum, 7);
-      var mf = qMark(H, gL, pf, s.q, null, q2, 50 * ts);
-      if (showPrev) { fr(df, 200); mf.forEach(function (e) { fr(e, 200); }); }
+      var good = m.pi > 0.005, bad = m.pi < -0.005;
+      var seq = spotSeq('79f|' + mode + '|' + nar + '|' + ts.toFixed(2), steps.length - 1, function (j) {
+        var a = steps[j];
+        return clearFlags(pf, 'P = MR', priceLabelSpots(pf, a.P, ts), [smcFn(7), sacFn(7)], [],
+          Math.abs(a.pi) > 0.005 ? [[0, a.q, a.P, a.sac]] : [], ts);
+      });
+      glideLabel(H, gL, priceLabelSpots(pf, m.P, ts), seq, st, 'P = MR', C.plum, 18, ts);
+      if (good || bad) rectBetween(H, gR, pf, m.q, m.P, m.sac, good);
+      if (st.sh < 0.999) op(H.label(gL, pf.b.R + 10, pf.ys(0.9), good ? 'profit ' + m2(m.pi) + ' per firm' : bad ? 'loss ' + m2(-m.pi) + ' per firm' : 'zero profit',
+        good ? C.green : bad ? C.red : C.ink, { anchor: 'end', size: 19 }), 1 - st.sh);
+      for (var j = 0; j < st.k; j++) ghost(H, gD, pf, steps[j].q, steps[j].P, m.q, m.P);   // where the firm has been (earlier steps)
+      H.dot(gD, pf.xs(m.q), pf.ys(m.P), C.plum, 7);
+      qMark(H, gL, pf, m.q, null, q2, 50 * ts);
 
-      /* ---- market ---- */
-      var dUp = mode === 'enter' && k >= 1;
+      /* ---- market: D slides to D'; S slides with the number of firms; earlier S curves stay as traces ---- */
       if (mode === 'enter') {
-        var D0 = demandLine(H, gC, pm, LP.A0, LP.B, dUp ? FAINT : { stroke: C.blue });
-        H.label(gL, pm.xs(D0.lo[0]) + 8, pm.ys(D0.lo[1]) + 6 * ts, 'D', dUp ? C.mute : C.blue);
+        demandLine(H, gC, pm, LP.A0, LP.B, st.dUp > 0 ? FAINT : { stroke: C.blue });
+        var Dz = demandLine(H, null, pm, LP.A0, LP.B, {});
+        H.label(gL, pm.xs(Dz.lo[0]) + 8, pm.ys(Dz.lo[1]) + 6 * ts, 'D', mix(C.blue, C.mute, st.dUp));
       }
-      if (dUp || mode === 'exit') {
-        var D1 = demandLine(H, gC, pm, LP.A1, LP.B, { stroke: C.blue });
-        var lD1 = H.label(gL, pm.xs(D1.lo[0]) + 8, pm.ys(D1.lo[1]) + 6 * ts, mode === 'exit' ? 'D' : 'D\u2032', C.blue);
-        if (k === 1 && mode === 'enter') { fr(D1.el); fr(lD1, 100); }
+      if (st.dUp > 0) {
+        var D1 = demandLine(H, gC, pm, m.A, LP.B, { stroke: C.blue });
+        op(H.label(gL, pm.xs(D1.lo[0]) + 8, pm.ys(D1.lo[1]) + 6 * ts, mode === 'exit' ? 'D' : 'D\u2032', C.blue), mode === 'exit' ? 1 : st.dUp);
       }
-      var seq = SEQ[mode], upto = mode === 'enter' ? (k <= 2 ? 0 : Math.min(k, 7) - 2) : Math.min(k, 5);
-      for (var i = 0; i < upto; i++) supplyCurve(H, gC, pm, seq[i], 7, trace(C.orange));
-      var sm = supplyCurve(H, gC, pm, s.n, 7, { stroke: C.orange });
-      var sl = 'S: ' + nTxt(s.n) + ' firms', sx = pm.xs(sm.top[0]), atTop = sm.top[1] >= pm.y1 - 1e-6;
-      var lS = atTop ? H.label(gL, Math.min(sx, pm.b.R + 30 - 5.2 * ts * sl.length), pm.ys(sm.top[1]) - 10, sl, C.orange, { anchor: 'middle' })
-                     : H.label(gL, sx + 8, pm.ys(sm.top[1]) + 6, sl, C.orange);
-      if (prevS && prevS.n !== s.n) { fr(sm.el); fr(lS, 100); }
+      var traced = {};
+      for (j = 0; j <= seen; j++) {
+        var nv = steps[j].n;
+        if (!traced[nv] && (mode === 'enter' ? nv < m.n - 0.5 : nv > m.n + 0.5)) { traced[nv] = 1; supplyCurve(H, gC, pm, nv, 7, trace(C.orange)); }
+      }
+      var sm = supplyCurve(H, gC, pm, m.n, 7, { stroke: C.orange });
+      var sl = 'S: ' + nCount(m.n) + ' firms', sx = pm.xs(sm.top[0]);
+      H.label(gL, Math.min(sx, pm.b.R + 30 - 5.2 * ts * sl.length), pm.ys(sm.top[1]) - 10, sl, C.orange, { anchor: 'middle' });
 
-      var invD = function (A) { return function (Q) { return (A - Q) / LP.B; }; };
-      var invS = function (n) { return function (Q) { return Q >= 3 * n ? 3 + (Q / n - 2) * (Q / n - 2) : null; }; };
-      var mCurves = [invD(LP.A1), invS(s.n)].concat(mode === 'enter' ? [invD(LP.A0)] : []);
-      if (s.shortage) {
-        var yy = pm.ys(s.P);
-        [el('line', { x1: pm.xs(s.Q), y1: yy, x2: pm.xs(s.Qd), y2: yy, stroke: C.red, 'stroke-width': 6, 'stroke-linecap': 'round' }, gD),
-          H.dot(gD, pm.xs(s.Q), yy, C.orange, 6), H.dot(gD, pm.xs(s.Qd), yy, C.blue, 6),
-        ].forEach(function (e) { fr(e, 250); });
-        /* its label: the first spot under the bar that no curve crosses */
-        var cands = [];
-        [28, 48, 68, 88].forEach(function (dy) { [0.5, 0.65, 0.35, 0.8, 0.2].forEach(function (f) {
-          cands.push({ x: pm.xs(s.Q + f * (s.Qd - s.Q)), y: yy + dy * ts, anchor: 'middle' }); }); });
-        var wl = 0.56 * 19 * ts * 13;
-        cands.forEach(function (c) { c.x -= wl / 2; c.anchor = 'start'; });
-        fr(placeLabel(H, gL, pm, 'shortage: ' + comma0(s.Qd - s.Q), C.red, cands, [invD(LP.A0), invD(LP.A1), invS(150)], [], [], ts, 19), 250);
-      } else {
-        if (showPrev) H.dot(gD, pm.xs(prevS.Q), pm.ys(prevS.P), C.mute, 5);
-        var dm = H.dot(gD, pm.xs(s.Q), pm.ys(s.P), C.plum, 7);
-        if (showPrev) fr(dm, 200);
+      /* the shortage: at the held price, the gap between what the firms make and what buyers want. It opens as D
+         slides and closes as the price rises */
+      var yy = pm.ys(m.P), gpx = pm.xs(m.Qd) - pm.xs(m.Q), g = st.sh * clamp01(gpx / 12);
+      if (st.sh > 0.001 && gpx > 1) {
+        el('line', { x1: pm.xs(m.Q), y1: yy, x2: pm.xs(m.Qd), y2: yy, stroke: C.red, 'stroke-width': 6, 'stroke-linecap': 'round' }, gD);
+        op(H.dot(gD, pm.xs(m.Q), yy, C.orange, 6), g); op(H.dot(gD, pm.xs(m.Qd), yy, C.blue, 6), g);
+        var sl79 = shortSpot(pm, ts, nar), full = steps[1].Qd - steps[1].Q;
+        op(H.label(gL, pm.xs(m.Q + sl79.f * (m.Qd - m.Q)) - sl79.w / 2, yy + sl79.dy * ts, 'shortage: ' + comma0(m.Qd - m.Q), C.red, { size: 19 }),
+          st.sh * clamp01(((m.Qd - m.Q) / full - 0.7) / 0.25));
       }
-      var mq = qMark(H, gL, pm, s.Q, null, comma0, 50 * ts);
-      if (showPrev) mq.forEach(function (e) { fr(e, 200); });
-      var yP = pm.ys(s.P), lpS = [{ x: pm.b.R, y: yP - 10, anchor: 'end' }, { x: pm.b.R, y: yP + 24 * ts, anchor: 'end' },
-        { x: pm.xs(0.72 * X), y: yP - 10, anchor: 'end' }, { x: pm.xs(0.72 * X), y: yP + 24 * ts, anchor: 'end' }, { x: pm.b.L + 10, y: yP - 10 }, { x: pm.b.L + 10, y: yP + 24 * ts }];
-      var lp = placeLabel(H, gL, pm, 'P = ' + H.money(s.P, 2), C.plum, lpS, mCurves, s.lrs ? [] : [], [], ts, 19);
-      if (showPrev) fr(lp, 200);
+      for (j = 0; j < st.k; j++) ghost(H, gD, pm, steps[j].Q, steps[j].P, m.Q, m.P);
+      if (g < 1) op(H.dot(gD, pm.xs(m.Q), yy, C.plum, 7), 1 - g);
+      qMark(H, gL, pm, m.Q, null, comma0, 50 * ts);
+      var lpS = function (Pv) { var y = pm.ys(Pv); return [{ x: pm.b.R, y: y - 10, anchor: 'end' }, { x: pm.b.R, y: y + 24 * ts, anchor: 'end' },
+        { x: pm.xs(0.72 * X), y: y - 10, anchor: 'end' }, { x: pm.xs(0.72 * X), y: y + 24 * ts, anchor: 'end' }, { x: pm.b.L + 10, y: y - 10 }, { x: pm.b.L + 10, y: y + 24 * ts }]; };
+      var seqM = spotSeq('79m|' + mode + '|' + nar + '|' + ts.toFixed(2), steps.length - 1, function (j) {
+        var a = steps[j];
+        return clearFlags(pm, 'P = $0.00', lpS(a.P), [invD(LP.A1), invS(a.n)].concat(mode === 'enter' ? [invD(LP.A0)] : []), [], [], ts, 19);
+      });
+      glideLabel(H, gL, lpS(m.P), seqM, st, 'P = ' + H.money(m.P, 2), C.plum, 19, ts);
 
-      /* ---- the long run ---- */
-      if (s.lrs) {
-        var bits = [path(H, gS, [[pm.xs(0), pm.ys(LS.Pstar)], [pm.xs(X), pm.ys(LS.Pstar)]], { stroke: C.purple, 'stroke-width': 5 }),
-          H.label(gL, pm.b.L + 10, pm.ys(LS.Pstar) + 26 * ts, 'LRS', C.purple, { weight: 800 })];
-        if (mode === 'enter') bits.push(H.dot(gD, pm.xs(LS.Q0), pm.ys(LS.Pstar), C.purple, 7), H.dot(gD, pm.xs(LS.QLR), pm.ys(LS.Pstar), C.purple, 7));
-        bits.forEach(function (e) { fr(e); });
+      /* ---- the long run: LRS draws itself along its length ---- */
+      if (st.lrs > 0.001) {
+        H.part(path(H, gS, [[pm.xs(0), pm.ys(LS.Pstar)], [pm.xs(X), pm.ys(LS.Pstar)]], { stroke: C.purple, 'stroke-width': 5 }), st.lrs);
+        op(H.label(gL, pm.b.L + 10, pm.ys(LS.Pstar) + 26 * ts, 'LRS', C.purple, { weight: 800 }), st.lrs);
+        if (mode === 'enter') { op(H.dot(gD, pm.xs(LS.Q0), pm.ys(LS.Pstar), C.purple, 7), st.lrs); op(H.dot(gD, pm.xs(LS.QLR), pm.ys(LS.Pstar), C.purple, 7), st.lrs); }
       }
     },
 

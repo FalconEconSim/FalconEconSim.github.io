@@ -52,6 +52,33 @@ fresh element fades in. (Dashed paths fade instead of drawing.) Back, reset and 
 Table rows: `cls` on the `<tr>` (`new` = the newest row, tinted; `best` = bold; `dim` = grey), `tdc` per cell
 (`up` blue, `down` orange, `good` green, `bad` red, `tag` plum). The table scrolls to keep the `new` row in view.
 
+## Gliding (required for new work): `at()` plus a `draw()` of numbers
+
+A step must never be a cut. Describe each step as **numbers** and let the engine glide between them:
+
+```js
+dur: 1000,                                      // ms per step (eased in and out)
+at: function (k, P, H) { return { p: DOWN[k], shift: k >= 2 ? 1 : 0, show: { rect: k >= 6 ? 1 : 0 } }; },
+draw: function (svg, s, P, H, dir) { ... }      // s = the numbers, part way between two steps
+```
+
+With `at` present, `draw` receives `s` instead of `k`: every number in `at(k)` (nested objects and arrays too)
+is eased from the old step's value to the new one and `draw` runs on every animation frame. `s.k` is the step
+being moved to, `s.from` the step being left, `s.t` the eased progress 0 to 1 (1 when standing still).
+Non-number fields switch to the new value at once. The sentence changes when the motion starts, the table when it
+ends. Back glides backwards. `H.fresh` is not used in gliding specs.
+
+How to make things move rather than cut:
+- **Anything that moves is computed from a number in the state**: a price line at `s.p`, a curve shifted by
+  `s.shift`, a firm's point at `supply(s.p)` so it slides along its curve, a count `s.n` so a market curve
+  stretches. Labels follow (and numbers in labels count, e.g. `q = 3.47` while sliding).
+- **Anything that appears or disappears** gets a 0/1 number in the state and is drawn with that opacity
+  (`opacity: s.show.rect`), or a path drawn part way: `H.part(pathEl, s.show.line)` (0 to 1 of its length).
+  Shading can grow instead: a rectangle whose width is `q * s.show.rect`.
+- Things that belong to the history (dots left behind at earlier prices, faint earlier curves) are drawn from the
+  steps already visited: `Math.max(s.k, s.from)`.
+- Everything is redrawn every frame: keep draw() cheap (no label searches over hundreds of candidates).
+
 ## Helpers (`H`)
 
 - `H.C`: colours. `ink`, `soft`, `mute`, `grid`, `blue`, `orange`, `green`, `red`, `plum`, `gold`, `purple`,

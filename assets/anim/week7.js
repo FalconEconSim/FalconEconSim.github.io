@@ -25,10 +25,15 @@
       return b;
     },
 
-    draw: function (svg, k, P, H, dir) {
-      var C = H.C, el = H.el, p = P.P, qs = this.best(P);
+    /* gliding: a step is the number of units; the curves grow continuously out to it */
+    dur: 950,
+    at: function (k) { return { q: k }; },
+
+    draw: function (svg, s, P, H, dir) {
+      var C = H.C, el = H.el, p = P.P, qs = this.best(P), Q = s.q;
       function R(q) { return p * q; }
       function Pi(q) { return R(q) - TC(q); }
+      function clamp01(v) { return Math.max(0, Math.min(1, v)); }
       var xs = H.lin(0, 7.6, 110, 880);
       var ya = H.lin(0, 80, 285, 50);          // panel (a): revenue and cost
       var yb = H.lin(-25, 20, 610, 400);        // panel (b): profit
@@ -45,43 +50,47 @@
       H.key(gA, xs(0) + 24, ya(80) + 36, C.orange, 'TC = total cost');
       H.key(gA, xs(4.9), yb(-25) - 8, C.ink, 'profit = TR \u2212 TC');
 
-      /* q*: dashed through both panels once the firm has reached it */
-      if (k >= qs && qs > 0) {
-        var x = xs(qs);
-        H.vline(gS, x, ya(80) + 50, ya(0), C.plum, '7 6', 1.8);
-        H.vline(gS, x, yb(20) - 6, yb(-25), C.plum, '7 6', 1.8);
-        el('text', { x: x, y: ya(0) + 50, 'font-size': 20, 'font-weight': 700, 'text-anchor': 'middle', fill: C.plum }, gS, 'q* = ' + qs);
+      /* q*: fades in as the firm arrives there */
+      var qsOn = qs > 0 ? clamp01((Q - qs + 0.35) / 0.35) : 0;
+      if (qsOn > 0) {
+        var x = xs(qs), g = el('g', { opacity: qsOn }, gS);
+        H.vline(g, x, ya(80) + 50, ya(0), C.plum, '7 6', 1.8);
+        H.vline(g, x, yb(20) - 6, yb(-25), C.plum, '7 6', 1.8);
+        el('text', { x: x, y: ya(0) + 50, 'font-size': 20, 'font-weight': 700, 'text-anchor': 'middle', fill: C.plum }, g, 'q* = ' + qs);
       }
 
-      /* the curves so far, one unit at a time; the newest unit draws in */
-      H.dot(gD, xs(0), ya(0), C.blue); H.dot(gD, xs(0), ya(TC(0)), C.orange); H.dot(gD, xs(0), yb(Pi(0)), C.ink);
-      for (var i = 1; i <= k; i++) {
-        var isNew = i === k && dir === 'next';
-        var segs = [H.curve(gC, R, i - 1, i, xs, ya, { stroke: C.blue }, 12),
-                    H.curve(gC, TC, i - 1, i, xs, ya, { stroke: C.orange }, 12),
-                    H.curve(gC, Pi, i - 1, i, xs, yb, { stroke: C.ink }, 12)];
-        var dots = [H.dot(gD, xs(i), ya(R(i)), C.blue), H.dot(gD, xs(i), ya(TC(i)), C.orange), H.dot(gD, xs(i), yb(Pi(i)), C.ink)];
-        if (isNew) segs.concat(dots).forEach(function (e) { H.fresh(e); });
+      /* the three curves, grown out to Q; a dot at every whole unit passed, and one riding the tip */
+      if (Q > 0.001) {
+        H.curve(gC, R, 0, Q, xs, ya, { stroke: C.blue }, Math.max(4, Math.ceil(Q * 14)));
+        H.curve(gC, TC, 0, Q, xs, ya, { stroke: C.orange }, Math.max(4, Math.ceil(Q * 14)));
+        H.curve(gC, Pi, 0, Q, xs, yb, { stroke: C.ink }, Math.max(4, Math.ceil(Q * 14)));
+      }
+      for (var i = 0; i <= Math.floor(Q + 1e-6); i++) {
+        H.dot(gD, xs(i), ya(R(i)), C.blue); H.dot(gD, xs(i), ya(TC(i)), C.orange); H.dot(gD, xs(i), yb(Pi(i)), C.ink);
+      }
+      if (Math.abs(Q - Math.round(Q)) > 1e-6) {
+        H.dot(gD, xs(Q), ya(R(Q)), C.blue, 5); H.dot(gD, xs(Q), ya(TC(Q)), C.orange, 5); H.dot(gD, xs(Q), yb(Pi(Q)), C.ink, 5);
       }
 
-      if (k === 0) {
+      if (Q < 1e-6) {
         H.label(gL, xs(0) + 14, ya(TC(0)) - 12, '$5 of fixed cost', C.orange, { size: 18 });
         H.label(gL, xs(0) + 14, yb(Pi(0)) + 26, H.money(Pi(0)) + ' if it makes nothing', C.ink, { size: 18 });
         return;
       }
-      /* unit k: its extra revenue (blue rise), its extra cost (orange rise) and the change in profit */
-      var r0 = R(k - 1), r1 = R(k), c0 = TC(k - 1), c1 = TC(k), p0 = Pi(k - 1), p1 = Pi(k), d = p1 - p0, X = xs(k);
-      var bits = [
-        H.hline(gS, ya(r0), xs(k - 1), X - 6), el('line', { x1: X - 6, y1: ya(r0), x2: X - 6, y2: ya(r1), stroke: C.blue, 'stroke-width': 4.5 }, gS),
-        H.hline(gS, ya(c0), xs(k - 1), X + 6), el('line', { x1: X + 6, y1: ya(c0), x2: X + 6, y2: ya(c1), stroke: C.orange, 'stroke-width': 4.5 }, gS),
-        H.hline(gS, yb(p0), xs(k - 1), X), el('line', { x1: X, y1: yb(p0), x2: X, y2: yb(p1), stroke: d >= 0 ? C.green : C.red, 'stroke-width': 4.5 }, gS)
-      ];
-      var costHigher = c1 >= r1;
+      /* the unit being made (or taken back): its rises grow with it, and the numbers count */
+      var K = Math.ceil(Q - 1e-6), q0 = K - 1, X = xs(Q);
+      var r0 = R(q0), r1 = R(Q), c0 = TC(q0), c1 = TC(Q), p0 = Pi(q0), p1 = Pi(Q), d = p1 - p0;
+      var full = { r: R(K) - r0, c: TC(K) - c0, d: Pi(K) - p0 };
+      var lab = clamp01((Q - q0) / 0.5);
+      H.hline(gS, ya(r0), xs(q0), X - 6); el('line', { x1: X - 6, y1: ya(r0), x2: X - 6, y2: ya(r1), stroke: C.blue, 'stroke-width': 4.5 }, gS);
+      H.hline(gS, ya(c0), xs(q0), X + 6); el('line', { x1: X + 6, y1: ya(c0), x2: X + 6, y2: ya(c1), stroke: C.orange, 'stroke-width': 4.5 }, gS);
+      H.hline(gS, yb(p0), xs(q0), X); el('line', { x1: X, y1: yb(p0), x2: X, y2: yb(p1), stroke: full.d >= 0 ? C.green : C.red, 'stroke-width': 4.5 }, gS);
+      var costHigher = TC(K) >= R(K);
       var hiY = ya(Math.max(r1, c1)) - 12, loY = ya(Math.min(r1, c1)) + 24;
-      bits.push(H.label(gL, X - 12, costHigher ? loY : hiY, '+' + H.money(r1 - r0), C.blue, { anchor: 'end' }));
-      bits.push(H.label(gL, X + 14, costHigher ? hiY : loY, '+' + H.money(c1 - c0, 2), C.orange));
-      bits.push(H.label(gL, X + 14, d >= 0 ? yb(p1) - 12 : yb(p1) + 26, H.signed(d), d >= 0 ? C.green : C.red));
-      if (dir === 'next') bits.forEach(function (e) { H.fresh(e, 120); });
+      var gl = el('g', { opacity: lab }, gL);
+      H.label(gl, X - 12, costHigher ? loY : hiY, '+' + H.money(r1 - r0, Math.abs(Q - K) < 1e-6 ? null : 2), C.blue, { anchor: 'end' });
+      H.label(gl, X + 14, costHigher ? hiY : loY, '+' + H.money(c1 - c0, 2), C.orange);
+      H.label(gl, X + 14, full.d >= 0 ? yb(p1) - 12 : yb(p1) + 26, H.signed(d, 2), full.d >= 0 ? C.green : C.red);
     },
 
     table: function (k, P, H) {
