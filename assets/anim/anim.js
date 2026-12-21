@@ -301,7 +301,8 @@
       bNext.disabled = atMax; bPrev.disabled = atMin;
       bNext.textContent = atMax && spec.doneLabel ? spec.doneLabel(P) : (typeof spec.next === 'function' ? spec.next(state.k, P) : spec.next);
       bPrev.textContent = typeof spec.prev === 'function' ? spec.prev(state.k, P) : spec.prev;
-      bPlay.disabled = atMax && !state.playing;
+      bPlay.disabled = false;
+      if (!state.playing) bPlay.textContent = atMax ? 'Play again' : 'Play';
       var lo = min(), hi = max();
       root.querySelector('.an-step').textContent = 'Step ' + (state.k - lo + 1) + ' of ' + (hi - lo + 1);
       root.querySelector('.an-bar i').style.width = (hi > lo ? 100 * (state.k - lo) / (hi - lo) : 100) + '%';
@@ -420,5 +421,40 @@
     return out;
   }
 
-  window.Anim = { mount: mount, mountAll: mountAll, C: C, helpers: makeHelpers };
+  /* A chapter contents list (Naveen, Dec 2026): one link per animation on the page, in figure order,
+     and a "Back to contents" link under each animation. contents(el) fills el; call after mountAll. */
+  function contents(el, opts) {
+    opts = opts || {};
+    if (!el) return;
+    var specs = (window.ANIMS || []).filter(function (s) { return document.getElementById('an-' + s.fig.replace(/\./g, '')); })
+      .sort(function (a, b) { return parseFloat(a.fig) - parseFloat(b.fig); });
+    if (!specs.length) return;
+    if (!el.id) el.id = 'an-contents';
+    var items = specs.map(function (s) {
+      var id = 'an-' + s.fig.replace(/\./g, '');
+      return '<li><a href="#' + id + '"><span class="an-toc-n">' + s.fig + '</span><span class="an-toc-t">' + s.title + '</span>' +
+        '<span class="an-toc-go" aria-hidden="true">&rarr;</span></a></li>';
+    }).join('');
+    el.classList.add('an-toc');
+    el.innerHTML = '<p class="an-toc-k">' + (opts.kicker || 'Animations in this chapter') + '</p>' +
+      '<p class="an-toc-sub">' + (opts.sub || 'Pick one to jump to it. Each has a Play button, or step through it yourself.') + '</p><ol>' + items + '</ol>';
+    specs.forEach(function (s) {
+      var host = document.getElementById('an-' + s.fig.replace(/\./g, ''));
+      var bay = host.closest('.an-bay') || host;
+      if (bay.nextElementSibling && bay.nextElementSibling.classList.contains('an-back')) return;
+      var back = document.createElement('p'); back.className = 'an-back';
+      back.innerHTML = '<a href="#' + el.id + '">&uarr; Back to contents</a>';
+      bay.parentNode.insertBefore(back, bay.nextSibling);
+    });
+    el.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href^="#an-"]'); if (!a) return;
+      var host = document.getElementById(a.getAttribute('href').slice(1)); if (!host) return;
+      e.preventDefault();
+      (host.closest('.an-bay') || host).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', a.getAttribute('href'));
+      var r = host.querySelector('.anim'); if (r) r.focus({ preventScroll: true });
+    });
+  }
+
+  window.Anim = { mount: mount, mountAll: mountAll, contents: contents, C: C, helpers: makeHelpers };
 })();
