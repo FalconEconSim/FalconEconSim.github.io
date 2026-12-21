@@ -1,24 +1,25 @@
 /* Week 7 step animations, part 1: 7.1 (make one more unit).
- * The course firm from week7-viz.html: TC = q^3/3 - 2q^2 + 7q + 5 (W7.firm with c = 7, F = 5), so SMC = q^2 - 4q + 7,
- * shutdown at $4 (q = 3), break-even at $5.51 (q = 3.58). Needs assets/predict/week7/models.js (window.W7). */
+ * The textbook's benchmark firm (Chapter 7): STC = 64 + 10q - 4q^2 + q^3 (W7.firm with a = 10, b = 4, F = 64), so
+ * SMC = 10 - 8q + 3q^2, shutdown at $6 (q = 2), break-even at $26 (q = 4). At $45 the table is Example 7.1's:
+ * q = 3 to 7, STC 85, 104, 139, 196, 281, profit 50, 76, 86, 74, 34. Needs assets/predict/week7/models.js (window.W7). */
 (function () {
   'use strict';
-  var F = window.W7.firm, base = { c: 7, F: 5 };
+  var F = window.W7.firm, base = { a: 10, b: 4, F: 64 };
   function TC(q) { return F.tc(base, q); }
 
   (window.ANIMS = window.ANIMS || []).push({
     fig: '7.1',
     title: 'Make one more unit',
-    blurb: 'Revenue, cost and profit, one unit at a time. Profit peaks where the next unit costs more than the price (P = MC).',
-    sub: 'The firm sells every unit at the market price <i>P</i>. Its total cost is <i>TC</i> = <i>q</i>&sup3;/3 &minus; 2<i>q</i>&sup2; + 7<i>q</i> + 5, and $5 of that is fixed. Add one unit at a time: does the next unit bring in more than it costs?',
-    params: [{ key: 'P', label: 'Market price (<i>P</i>)', value: 10, options: [{ v: 4, label: '$4' }, { v: 7, label: '$7' }, { v: 10, label: '$10' }] }],
+    blurb: 'Revenue, cost and profit, one unit at a time (the textbook\'s Example 7.1). Profit peaks where the next unit costs more than the price (P = MC).',
+    sub: 'The firm sells every unit at the market price <i>P</i>. Its total cost is the textbook\'s benchmark, <i>STC</i> = 64 + 10<i>q</i> &minus; 4<i>q</i>&sup2; + <i>q</i>&sup3;, and $64 of that is fixed. Add one unit at a time: does the next unit bring in more than it costs?',
+    params: [{ key: 'P', label: 'Market price (<i>P</i>)', value: 45, options: [{ v: 6, label: '$6' }, { v: 13, label: '$13' }, { v: 26, label: '$26' }, { v: 45, label: '$45' }] }],
     next: 'Make one more unit', prev: 'One fewer unit',
     doneLabel: function () { return 'That is enough units'; },
-    max: function (P) { return P.P === 10 ? 7 : 6; },
+    max: function (P) { return { 6: 4, 13: 5, 26: 6, 45: 7 }[P.P] || 6; },
     viewBox: [1000, 650],
     note: 'Extra revenue from one more unit is marginal revenue (<i>MR</i>): for a price taker, the price. Extra cost is marginal cost (<i>MC</i>). Profit rises while <i>MR</i> &gt; <i>MC</i> and falls once <i>MC</i> &gt; <i>MR</i>.',
 
-    /* the best whole number of units (ties go to the larger, so at $4 it is 3, which loses the same $5 as closing) */
+    /* the best whole number of units (ties go to the larger, so at $6 it is 2, which loses the same $64 as closing) */
     best: function (P) {
       var b = 0;
       for (var i = 1; i <= this.max(P); i++) if (P.P * i - TC(i) >= P.P * b - TC(b) - 1e-9) b = i;
@@ -35,27 +36,27 @@
       function Pi(q) { return R(q) - TC(q); }
       function clamp01(v) { return Math.max(0, Math.min(1, v)); }
       var xs = H.lin(0, 7.6, 110, 880);
-      var ya = H.lin(0, 80, 285, 50);          // panel (a): revenue and cost
-      var yb = H.lin(-25, 20, 610, 400);        // panel (b): profit
+      var ya = H.lin(0, 350, 285, 50);         // panel (a): revenue and cost
+      var yb = H.lin(-120, 100, 610, 400);      // panel (b): profit
       var gA = el('g', {}, svg), gC = el('g', {}, svg), gS = el('g', {}, svg), gD = el('g', {}, svg), gL = el('g', {}, svg);
-      H.axes(gA, { xs: xs, ys: ya, x0: 0, x1: 7.6, y0: 0, y1: 80, xTicks: [1, 2, 3, 4, 5, 6, 7], yTicks: [20, 40, 60, 80],
+      H.axes(gA, { xs: xs, ys: ya, x0: 0, x1: 7.6, y0: 0, y1: 350, xTicks: [1, 2, 3, 4, 5, 6, 7], yTicks: [100, 200, 300],
                    yFmt: function (v) { return '$' + v; }, yLabel: 'Revenue, cost', xLabel: 'Units, q', grid: true });
-      H.axes(gA, { xs: xs, ys: yb, x0: 0, x1: 7.6, y0: -25, y1: 20, xAt: 0, yTicks: [-20, -10, 10, 20],
+      H.axes(gA, { xs: xs, ys: yb, x0: 0, x1: 7.6, y0: -120, y1: 100, xAt: 0, yTicks: [-100, -50, 50, 100],
                    yFmt: function (v) { return H.money(v); }, yLabel: 'Profit', grid: true });
       el('text', { x: xs(0) - 11, y: yb(0) + 6, 'font-size': 18, 'text-anchor': 'end', fill: C.soft }, gA, '$0');
       el('text', { x: xs(7.6) + 22, y: yb(0) - 12, 'font-size': 21, 'font-weight': 600, 'text-anchor': 'end', fill: C.ink }, gA, 'q');
-      el('text', { x: xs(0) - 8, y: yb(-25) + 30, 'font-size': 19, 'text-anchor': 'start', fill: C.soft }, gA, 'Loss');
+      el('text', { x: xs(0) - 8, y: yb(-120) + 30, 'font-size': 19, 'text-anchor': 'start', fill: C.soft }, gA, 'Loss');
 
-      H.key(gA, xs(0) + 24, ya(80) + 8, C.blue, 'TR = total revenue = $' + p + ' \u00d7 q');
-      H.key(gA, xs(0) + 24, ya(80) + 36, C.orange, 'TC = total cost');
-      H.key(gA, xs(4.9), yb(-25) - 8, C.ink, 'profit = TR \u2212 TC');
+      H.key(gA, xs(0) + 24, ya(350) + 8, C.blue, 'TR = total revenue = $' + p + ' \u00d7 q');
+      H.key(gA, xs(0) + 24, ya(350) + 36, C.orange, 'STC = total cost');
+      H.key(gA, xs(4.9), yb(-120) - 8, C.ink, 'profit = TR \u2212 STC');
 
       /* q*: fades in as the firm arrives there */
       var qsOn = qs > 0 ? clamp01((Q - qs + 0.35) / 0.35) : 0;
       if (qsOn > 0) {
         var x = xs(qs), g = el('g', { opacity: qsOn }, gS);
-        H.vline(g, x, ya(80) + 50, ya(0), C.plum, '7 6', 1.8);
-        H.vline(g, x, yb(20) - 6, yb(-25), C.plum, '7 6', 1.8);
+        H.vline(g, x, ya(350) + 50, ya(0), C.plum, '7 6', 1.8);
+        H.vline(g, x, yb(100) - 6, yb(-120), C.plum, '7 6', 1.8);
         el('text', { x: x, y: ya(0) + 50, 'font-size': 20, 'font-weight': 700, 'text-anchor': 'middle', fill: C.plum }, g, 'q* = ' + qs);
       }
 
@@ -73,7 +74,7 @@
       }
 
       if (Q < 1e-6) {
-        H.label(gL, xs(0) + 14, ya(TC(0)) - 12, '$5 of fixed cost', C.orange, { size: 18 });
+        H.label(gL, xs(0) + 14, ya(TC(0)) - 12, '$64 of fixed cost', C.orange, { size: 18 });
         H.label(gL, xs(0) + 14, yb(Pi(0)) + 26, H.money(Pi(0)) + ' if it makes nothing', C.ink, { size: 18 });
         return;
       }
@@ -114,7 +115,7 @@
       function Pi(q) { return p * q - TC(q); }
       if (k === 0) {
         s = dir === 'param' ? 'The market price is now <b>$' + p + '</b>. ' : '';
-        return s + 'With no output the firm earns nothing and still pays its <b>$5</b> fixed cost, so its profit is ' + H.money(-5) + '. Press <b>Make one more unit</b>.';
+        return s + 'With no output the firm earns nothing and still pays its <b>$64</b> fixed cost, so its profit is ' + H.money(-64) + '. Press <b>Make one more unit</b>.';
       }
       var mc = TC(k) - TC(k - 1), d = Pi(k) - Pi(k - 1);
       if (dir === 'prev') {
@@ -128,8 +129,10 @@
       if (k === qs) {
         var next = TC(qs + 1) - TC(qs);
         s += ' <b>This is q* = ' + qs + '.</b> Unit ' + (qs + 1) + ' would cost ' + H.money(next, 2) + ', more than the ' + H.money(p) + ' it sells for.';
-        if (p === 4) s += ' At $4 the firm loses $5 either way: making 3 units or making none. That is the shutdown price.';
-        else if (p === 10) s += ' (Without whole units, the exact best is 4.65, where <i>P</i> = <i>MC</i>.)';
+        if (p === 6) s += ' At $6 the firm loses $64 either way: making 2 units or making none. That is the shutdown price, the bottom of <i>AVC</i>.';
+        else if (p === 13) s += ' A loss, but $18 smaller than the $64 it would lose by shutting down: keep producing.';
+        else if (p === 26) s += ' Profit is exactly $0: $26 is the break-even price, the bottom of <i>ATC</i>.';
+        else if (p === 45) s += ' This is the textbook\'s Example 7.1: profit peaks at $86, and with calculus <i>SMC</i> = 10 &minus; 8<i>q</i> + 3<i>q</i>&sup2; = 45 exactly at <i>q</i> = 5.';
       } else if (k > qs) {
         s += ' Past q* every unit costs more than it sells for.';
       }
