@@ -5,6 +5,9 @@
  *   Surface3D.specs.production  Week 5, Cobb-Douglas production hill + isoquants + diminishing returns
  *   Surface3D.specs.cournot     Week 10, firm 1's profit over (q1, q2) + best-response ridge
  *   Surface3D.specs.pricedisc   Week 8, two-market monopoly profit over (Q1, Q2) + one-price fence
+ *   Surface3D.specs.lrac        Week 6, average cost over (q, K): SRAC slices, LRAC as the valley floor
+ *   Surface3D.specs.stackelberg Week 10, leader profit + the follower best-response fence
+ *   Surface3D.specs.abatement   Week 11, two-firm cleanup cost bowl + the 100-ton target fence
  *
  * Rendering: canvas 2D, orthographic camera (yaw around the vertical axis,
  * tilt above the floor, zoom, focus point), painter's algorithm made exact with
@@ -25,6 +28,9 @@
   var FONT = "'Libre Franklin', system-ui, sans-serif";
   var D2R = Math.PI / 180;
   var DOM = 10, HALF = 5, BOXH = 6.2, N = 24, BIG = 1e12;
+  var SWAY = 4200, SWAY_FULL = 2, SWAY_FADE = 1;  /* idle sway: period ms, full cycles, then fade to rest */
+  var SPIN_TAU = 120, SPIN_MAX = 0.5;               /* drag inertia: decay ms, cap in degrees per ms */
+  function REDUCE() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
   var RAMP = [[0, [228, 233, 226]], [0.45, [164, 189, 186]], [1, [62, 99, 112]]];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -194,10 +200,10 @@
     var home = { yaw: spec.view ? spec.view.yaw : 18, tilt: spec.view ? spec.view.tilt : 24 };
     var st = {
       yaw: home.yaw, tilt: home.tilt, zoom: 1, fw: 0, fit: 0, fp: [HALF, HALF, 0], ghost: 0.4,
-      level: hasLevel ? spec.level.value : BIG, wall: SL && SL.always ? 'slice' : null,
+      level: hasLevel ? spec.level.value : BIG, wall: SL && SL.always ? 'slice' : spec.budget && spec.budget.on ? 'budget' : null,
       slice: SL ? SL.value : 0, flags: {}, view: 'home',
-      tween: null, auto: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-      autoT0: performance.now(), visible: true, touched: false
+      tween: null, auto: !REDUCE(), autoT: 0, visible: true, touched: false,
+      lt: null, spin: null, glide: null, lastT: 0, stale: false
     };
     (spec.toggles || []).forEach(function (t) { st.flags[t.key] = !!t.value; });
     var baseYaw = st.yaw;
@@ -241,7 +247,7 @@
       return { wrap: w, inp: inp, out: out, set: function (v) { inp.value = v; out.textContent = show(v); } };
     }
     var lvl = hasLevel ? slider(spec.level.label, spec.level.min, spec.level.max, spec.level.step, st.level,
-      spec.level.fmt || fmt, function (v) { st.level = v; refresh(); }) : null;
+      spec.level.fmt || fmt, function (v) { st.lt = null; st.level = v; refresh(); }) : null;
     var sls = SL ? slider(SL.label, SL.min, SL.max, SL.step, st.slice, SL.fmt || fmt,
       function (v) { st.slice = v; refresh(); }) : null;
     (spec.sliders || []).forEach(function (d) {
@@ -289,24 +295,26 @@
     if (snapBtn) snapBtn.addEventListener('click', function () {
       stopAuto(); animateLevel(wallPeak().z);
     });
+    /* level glides are time-based and run inside the one render loop */
     function animateLevel(target) {
       if (!hasLevel) return;
-      var from = st.level, to = clamp(Math.round(target * 10) / 10, spec.level.min, spec.level.max), t0 = performance.now();
-      (function step(now) {
-        var u = clamp((now - t0) / 600, 0, 1);
-        st.level = lerp(from, to, ease(u));
-        lvl.set(st.level);
-        refresh();
-        if (u < 1) requestAnimationFrame(step);
-      })(t0);
+      var to = clamp(Math.round(target * 10) / 10, spec.level.min, spec.level.max);
+      st.lt = { from: st.level, to: to, t0: performance.now(), dur: REDUCE() ? 1 : 600 };
+      schedule();
     }
 
     /* ---------- model ---------- */
     var zs = BOXH / spec.zMax;
     function f(x, y) { return spec.f(x * sx, y * sy, params); }  /* internal coords in, real z out */
-    var quads = [], grid = null, GM = 64, cCache = {};
+    var quads = [], grid = null, GM = 64, cCache = {}, pv = 0, geo = null, peakCache = {};
+    /* a drawable face: 3D points (internal x, y, real z) plus its centroid, used as the depth key */
+    function piece(pts, color) {
+      var cx = 0, cy = 0, cz = 0, n = pts.length;
+      for (var i = 0; i < n; i++) { cx += pts[i][0]; cy += pts[i][1]; cz += pts[i][2]; }
+      return { pts: pts, color: color, cx: cx / n, cy: cy / n, cz: cz / n, zlo: 0, zhi: 0 };
+    }
     function buildSurface() {
-      quads = []; grid = null; cCache = {};
+      quads = []; grid = null; cCache = {}; geo = null; peakCache = {}; pv++;
       var L = [-0.42, -0.5, 0.76], ll = Math.hypot(L[0], L[1], L[2]);
       L = [L[0] / ll, L[1] / ll, L[2] / ll];
       var h = DOM / N, v = [];
@@ -321,7 +329,9 @@
         var nl = Math.hypot(dzx, dzy, 1);
         var lam = Math.max(0, (-dzx * L[0] - dzy * L[1] + L[2]) / nl);
         var zc = (a[2] + b[2] + c[2] + d[2]) / 4;
-        quads.push({ pts: [a, b, c, d], color: rampColor(zc / spec.zMax, 0.8 + 0.24 * lam) });
+        var q = piece([a, b, c, d], rampColor(zc / spec.zMax, 0.8 + 0.24 * lam));
+        q.zlo = Math.min(a[2], b[2], c[2], d[2]); q.zhi = Math.max(a[2], b[2], c[2], d[2]);
+        quads.push(q);
       }
     }
     buildSurface();
@@ -347,9 +357,10 @@
     }
     function levelCurves(level) {
       if (level >= BIG) return [];
-      if (spec.contour === 'ray') return rayCurve(level);
       var key = level.toFixed(4);
       if (cCache[key]) return cCache[key];
+      if (Object.keys(cCache).length > 40) cCache = {};
+      if (spec.contour === 'ray') return (cCache[key] = rayCurve(level));
       if (!grid) {
         grid = [];
         for (var i = 0; i <= GM; i++) {
@@ -357,8 +368,6 @@
           for (var j = 0; j <= GM; j++) grid[i][j] = f(i * DOM / GM, j * DOM / GM);
         }
       }
-      var keys = Object.keys(cCache);
-      if (keys.length > 40) cCache = {};
       return (cCache[key] = marching(grid, GM, DOM / GM, level));
     }
 
@@ -367,7 +376,7 @@
       if (st.wall === 'budget' && spec.budget) {
         var B = spec.budget, a = B.px * sx, b = B.py * sy, c = B.I;
         var e = lineInBox(a, b, c, DOM, DOM);
-        return e ? { a: a, b: b, c: c, ends: e, kind: 'budget', curve: C.plum, fill: 'rgba(122,31,92,0.40)' } : null;
+        return e ? { a: a, b: b, c: c, ends: e, kind: 'budget', curve: B.color || C.plum, fill: B.fill || 'rgba(122,31,92,0.40)' } : null;
       }
       if (st.wall === 'slice' && SL) {
         var yv = st.slice / sy;
@@ -379,19 +388,27 @@
     function wallPeak(wl) {
       wl = wl || getWall() || (spec.budget ? { ends: lineInBox(spec.budget.px * sx, spec.budget.py * sy, spec.budget.I, DOM, DOM) } : null);
       if (!wl || !wl.ends) return { x: 0, y: 0, z: 0, ix: 0, iy: 0 };
-      var e = wl.ends, best = null;
+      var e = wl.ends, pkey = e[0][0] + ',' + e[0][1] + ',' + e[1][0] + ',' + e[1][1];
+      if (peakCache[pkey]) return peakCache[pkey];
+      if (Object.keys(peakCache).length > 60) peakCache = {};
+      return (peakCache[pkey] = scanPeak(e));
+    }
+    /* the wall's top, or its bottom for specs with seek: 'min' (cost bowls and valleys) */
+    var SEEK = spec.seek === 'min' ? -1 : 1;
+    function scanPeak(e) {
+      var best = null;
       for (var i = 0; i <= 2000; i++) {
         var t = i / 2000, x = lerp(e[0][0], e[1][0], t), y = lerp(e[0][1], e[1][1], t), z = f(x, y);
-        if (!best || z > best.z) best = { ix: x, iy: y, z: z, t: t };
+        if (!best || SEEK * z > SEEK * best.z) best = { ix: x, iy: y, z: z, t: t };
       }
       var lo = Math.max(0, best.t - 1 / 2000), hi = Math.min(1, best.t + 1 / 2000);
       var at = function (u) { return f(lerp(e[0][0], e[1][0], u), lerp(e[0][1], e[1][1], u)); };
       for (var it = 0; it < 40; it++) {
         var m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3;
-        if (at(m1) < at(m2)) lo = m1; else hi = m2;
+        if (SEEK * at(m1) < SEEK * at(m2)) lo = m1; else hi = m2;
       }
       var tb = (lo + hi) / 2, zb = at(tb);
-      if (zb >= best.z) best = { ix: lerp(e[0][0], e[1][0], tb), iy: lerp(e[0][1], e[1][1], tb), z: zb };
+      if (SEEK * zb >= SEEK * best.z) best = { ix: lerp(e[0][0], e[1][0], tb), iy: lerp(e[0][1], e[1][1], tb), z: zb };
       best.x = best.ix * sx; best.y = best.iy * sy;
       return best;
     }
@@ -425,7 +442,12 @@
         cy = lerp(cy, midY + up * s, st.fw);
       }
       cam = { ca: ca, sa: sa, ce: ce, se: se, s: s, cx: cx, cy: cy, flatT: flatT };
+      /* the same projection as P(), unrolled into affine coefficients so hot loops allocate nothing */
+      KX = ca * s; KY = -sa * s; OX = cx - HALF * (KX + KY);
+      LX = -se * sa * s; LY = -se * ca * s; LZ = -ce * zs * s; OY = cy - HALF * (LX + LY);
+      DX = -ce * sa; DY = -ce * ca; DZ = zs * se;
     }
+    var KX = 0, KY = 0, OX = 0, LX = 0, LY = 0, LZ = 0, OY = 0, DX = 0, DY = 0, DZ = 0;
     function P(x, y, z) {
       var X = x - HALF, Y = y - HALF, Z = z * zs;
       var x1 = X * cam.ca - Y * cam.sa, y1 = X * cam.sa + Y * cam.ca;
@@ -433,65 +455,84 @@
     }
 
     /* ---------- drawing helpers ---------- */
-    function poly(g, pts, fill, stroke, lw) {
+    function trace(g, pts, z) {
       g.beginPath();
       for (var i = 0; i < pts.length; i++) {
-        var p = P(pts[i][0], pts[i][1], pts[i][2]);
-        if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]);
+        var p = pts[i], pz = z == null ? p[2] : z;
+        var X = OX + p[0] * KX + p[1] * KY, Y = OY + p[0] * LX + p[1] * LY + pz * LZ;
+        if (i) g.lineTo(X, Y); else g.moveTo(X, Y);
       }
+    }
+    function poly(g, pts, fill, stroke, lw) {
+      trace(g, pts);
       g.closePath();
       if (fill) { g.fillStyle = fill; g.fill(); }
       if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1; g.stroke(); }
     }
+    var NODASH = [];
     function path3(g, pts, z, color, lw, dash, alpha) {
       if (pts.length < 2) return;
       g.save();
       g.globalAlpha = alpha == null ? 1 : alpha;
-      g.beginPath();
-      for (var i = 0; i < pts.length; i++) {
-        var p = P(pts[i][0], pts[i][1], z == null ? pts[i][2] : z);
-        if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]);
-      }
+      trace(g, pts, z);
       g.strokeStyle = color; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
-      g.setLineDash(dash || []); g.stroke(); g.restore();
+      g.setLineDash(dash || NODASH); g.stroke(); g.restore();
     }
     /* canvas text with "_x" subscripts, e.g. 'q_1' */
+    /* parsed runs and widths are memoised per string, size and weight (cleared when fonts load) */
+    var textMemo = {}, textMemoN = 0;
     function text(g, s, x, y, align, color, weight, size) {
       size = size || 12.5;
-      var runs = String(s).split(/(_[^_\s,)]+)/).filter(Boolean).map(function (r) {
-        return r.charAt(0) === '_' && r.length > 1 ? { t: r.slice(1), sub: true } : { t: r, sub: false };
-      });
+      var fMain = (weight || 500) + ' ' + size + 'px ' + FONT, fSub = (weight || 500) + ' ' + (size * 0.74).toFixed(1) + 'px ' + FONT;
+      var mk = fMain + '|' + s, m = textMemo[mk];
       g.save();
       g.textBaseline = 'middle'; g.textAlign = 'left';
       g.lineWidth = 3.5; g.strokeStyle = 'rgba(239,241,238,0.92)'; g.lineJoin = 'round';
-      var fMain = (weight || 500) + ' ' + size + 'px ' + FONT, fSub = (weight || 500) + ' ' + (size * 0.74).toFixed(1) + 'px ' + FONT;
-      var wTot = 0;
-      runs.forEach(function (r) { g.font = r.sub ? fSub : fMain; r.w = g.measureText(r.t).width; wTot += r.w; });
-      var cx = align === 'left' ? x : align === 'right' ? x - wTot : x - wTot / 2;
-      runs.forEach(function (r) {
+      if (!m) {
+        var runs = String(s).split(/(_[^_\s,)]+)/).filter(Boolean).map(function (r) {
+          return r.charAt(0) === '_' && r.length > 1 ? { t: r.slice(1), sub: true } : { t: r, sub: false };
+        });
+        var wTot = 0;
+        runs.forEach(function (r) { g.font = r.sub ? fSub : fMain; r.w = g.measureText(r.t).width; wTot += r.w; });
+        if (++textMemoN > 400) { textMemo = {}; textMemoN = 0; }
+        m = textMemo[mk] = { runs: runs, w: wTot };
+      }
+      var cx = align === 'left' ? x : align === 'right' ? x - m.w : x - m.w / 2;
+      g.fillStyle = color || C.ink;
+      for (var i = 0; i < m.runs.length; i++) {
+        var r = m.runs[i];
         g.font = r.sub ? fSub : fMain;
         var yy = r.sub ? y + size * 0.3 : y;
         g.strokeText(r.t, cx, yy);
-        g.fillStyle = color || C.ink; g.fillText(r.t, cx, yy);
+        g.fillText(r.t, cx, yy);
         cx += r.w;
-      });
+      }
       g.restore();
     }
     function dot(g, p, color, r) {
       g.save(); g.beginPath(); g.arc(p[0], p[1], r || 5, 0, 7);
       g.fillStyle = color; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.restore();
     }
-    function sortDraw(g, list) {
-      for (var i = 0; i < list.length; i++) {
-        var p = list[i].pts, d = 0;
-        for (var j = 0; j < p.length; j++) d += P(p[j][0], p[j][1], p[j][2])[2];
-        list[i].d = d / p.length;
-      }
-      list.sort(function (a, b) { return a.d - b.d; });
-      for (i = 0; i < list.length; i++) {
-        poly(g, list[i].pts, list[i].color, null);
-        g.strokeStyle = list[i].color; g.lineWidth = 0.9; g.stroke();
-        g.strokeStyle = 'rgba(20,24,27,0.16)'; g.lineWidth = 0.6; g.stroke();
+    /* a face list keeps its draw order between frames, so re-sorting a slowly turning view is
+       nearly free (the engine's merge sort is adaptive); depth is linear, so a face's mean
+       projected depth is just the depth of its centroid */
+    function faceList(items) {
+      var order = new Array(items.length);
+      for (var i = 0; i < items.length; i++) order[i] = i;
+      return { items: items, order: order, depth: new Float64Array(items.length), cmp: null };
+    }
+    function sortDraw(g, L) {
+      var it = L.items, dp = L.depth, n = it.length;
+      for (var i = 0; i < n; i++) dp[i] = it[i].cx * DX + it[i].cy * DY + it[i].cz * DZ;
+      if (!L.cmp) L.cmp = function (a, b) { return dp[a] - dp[b]; };
+      L.order.sort(L.cmp);
+      var dark = 'rgba(20,24,27,0.16)';
+      for (i = 0; i < n; i++) {
+        var q = it[L.order[i]];
+        trace(g, q.pts); g.closePath();
+        g.fillStyle = q.color; g.fill();
+        g.strokeStyle = q.color; g.lineWidth = 0.9; g.stroke();
+        g.strokeStyle = dark; g.lineWidth = 0.6; g.stroke();
       }
     }
     /* helpers handed to spec hooks: they take real units */
@@ -507,6 +548,64 @@
       };
       for (var key in extra) o[key] = extra[key];
       return o;
+    }
+
+    /* ---------- cached geometry ----------
+       Splitting the mesh by the level plane and the wall does not depend on the camera, so it is
+       done once per (params, level, wall) and reused while the view turns. Faces that do not
+       straddle a cut are passed through whole; only the straddlers are clipped. */
+    function split(list, val, lo, hi) {
+      var neg = [], pos = [];
+      for (var i = 0; i < list.length; i++) {
+        var q = list[i], p = q.pts, mn = Infinity, mx = -Infinity;
+        for (var j = 0; j < p.length; j++) { var v = val(p[j]); if (v < mn) mn = v; if (v > mx) mx = v; }
+        if (mx < 0) neg.push(q);
+        else if (mn > 0) pos.push(q);
+        else {
+          var s = clip(p, val);
+          if (s[0]) neg.push(piece(s[0], q.color));
+          if (s[1]) pos.push(piece(s[1], q.color));
+        }
+      }
+      return [neg, pos];
+    }
+    function geometry(lvlZ, WL) {
+      var key = pv + '|' + (hasLevel ? lvlZ : '-') + '|' + (WL ? WL.a + ',' + WL.b + ',' + WL.c : '-');
+      if (geo && geo.key === key) return geo;
+      var byLevel = function (p) { return p[2] - lvlZ; };
+      var lv = hasLevel ? split(quads, byLevel) : [quads, []];
+      var G = { key: key, plane: [[0, 0, lvlZ], [DOM, 0, lvlZ], [DOM, DOM, lvlZ], [0, DOM, lvlZ]] };
+      if (!WL) {
+        G.below = faceList(lv[0]); G.above = faceList(lv[1]);
+      } else {
+        var sv = function (p) { return WL.a * p[0] + WL.b * p[1] - WL.c; };
+        var fence = [], e2 = WL.ends, M = 48, i;
+        for (i = 0; i < M; i++) {
+          var x0 = lerp(e2[0][0], e2[1][0], i / M), y0 = lerp(e2[0][1], e2[1][1], i / M);
+          var x1 = lerp(e2[0][0], e2[1][0], (i + 1) / M), y1 = lerp(e2[0][1], e2[1][1], (i + 1) / M);
+          fence.push([[x0, y0, 0], [x1, y1, 0], [x1, y1, f(x1, y1)], [x0, y0, f(x0, y0)]]);
+        }
+        var top = [];
+        for (i = 0; i <= 120; i++) {
+          var xt = lerp(e2[0][0], e2[1][0], i / 120), yt = lerp(e2[0][1], e2[1][1], i / 120);
+          top.push([xt, yt, f(xt, yt)]);
+        }
+        var side = function (pieces, fenceSide) {
+          var s = split(pieces, sv), fparts = [];
+          fence.forEach(function (fq) {
+            var part = fq;
+            if (hasLevel) { var c = clip(fq, byLevel); part = fenceSide < 0 ? c[0] : c[1]; }
+            if (part) fparts.push(part);
+          });
+          return {
+            neg: faceList(s[0]), pos: faceList(s[1]), fence: fparts,
+            top: top.filter(function (p) { return fenceSide < 0 ? p[2] <= lvlZ : p[2] >= lvlZ; })
+          };
+        };
+        G.lo = side(lv[0], -1);
+        if (hasLevel) G.hi = side(lv[1], 1);
+      }
+      return (geo = G);
     }
 
     /* ---------- frame ---------- */
@@ -557,64 +656,35 @@
       var o = octx;
       o.setTransform(dpr, 0, 0, dpr, 0, 0);
       o.clearRect(0, 0, W, H);
-      var below = [], above = [];
-      quads.forEach(function (q) {
-        if (!hasLevel) { below.push(q); return; }
-        var s = clip(q.pts, function (p) { return p[2] - lvlZ; });
-        if (s[0]) below.push({ pts: s[0], color: q.color });
-        if (s[1]) above.push({ pts: s[1], color: q.color });
-      });
+      var G = geometry(lvlZ, WL);
       var planeA = hasLevel ? 0.16 * (1 - ft) * clamp(st.ghost / 0.4, 0.4, 1) : 0;
-      var plane = [[0, 0, lvlZ], [DOM, 0, lvlZ], [DOM, DOM, lvlZ], [0, DOM, lvlZ]];
-      var cutLines = function () { curves.forEach(function (c) { path3(o, c, lvlZ, C.red, 3); }); };
+      var plane = G.plane;
+      var cutLines = function () { for (var ci = 0; ci < curves.length; ci++) path3(o, curves[ci], lvlZ, C.red, 3); };
       if (!WL) {
-        sortDraw(o, below);
+        sortDraw(o, G.below);
         if (planeA > 0.005) poly(o, plane, 'rgba(122,31,92,' + planeA + ')', 'rgba(122,31,92,' + (planeA * 3) + ')', 1);
         cutLines();
-        sortDraw(o, above);
+        sortDraw(o, G.above);
       } else {
-        var sv = function (p) { return WL.a * p[0] + WL.b * p[1] - WL.c; };
         var frontPos = (WL.a * -cam.sa + WL.b * -cam.ca) > 0;
-        var fence = [], e2 = WL.ends, M = 48;
-        for (var i = 0; i < M; i++) {
-          var x0 = lerp(e2[0][0], e2[1][0], i / M), y0 = lerp(e2[0][1], e2[1][1], i / M);
-          var x1 = lerp(e2[0][0], e2[1][0], (i + 1) / M), y1 = lerp(e2[0][1], e2[1][1], (i + 1) / M);
-          fence.push([[x0, y0, 0], [x1, y1, 0], [x1, y1, f(x1, y1)], [x0, y0, f(x0, y0)]]);
-        }
-        var top = [];
-        for (i = 0; i <= 120; i++) {
-          var xt = lerp(e2[0][0], e2[1][0], i / 120), yt = lerp(e2[0][1], e2[1][1], i / 120);
-          top.push([xt, yt, f(xt, yt)]);
-        }
         var ghostA = lerp(st.ghost, 1, ft);
-        var layer = function (pieces, fenceSide) {
-          var back = [], front = [];
-          pieces.forEach(function (q) {
-            var s = clip(q.pts, sv);
-            var bk = frontPos ? s[0] : s[1], fr = frontPos ? s[1] : s[0];
-            if (bk) back.push({ pts: bk, color: q.color });
-            if (fr) front.push({ pts: fr, color: q.color });
-          });
+        var layer = function (side) {
+          var back = frontPos ? side.neg : side.pos, front = frontPos ? side.pos : side.neg;
           sortDraw(o, back);
-          fence.forEach(function (fq) {
-            var part = fq;
-            if (hasLevel) { var s = clip(fq, function (p) { return p[2] - lvlZ; }); part = fenceSide < 0 ? s[0] : s[1]; }
-            if (part) poly(o, part, WL.fill, null);
-          });
-          var seg = top.filter(function (p) { return fenceSide < 0 ? p[2] <= lvlZ : p[2] >= lvlZ; });
-          path3(o, seg, null, WL.curve, 2.6);
+          for (var fi = 0; fi < side.fence.length; fi++) poly(o, side.fence[fi], WL.fill, null);
+          path3(o, side.top, null, WL.curve, 2.6);
           /* the part of the hill in front of the wall is ghosted so the wall reads */
-          if (front.length && ghostA > 0.01) {
+          if (front.items.length && ghostA > 0.01) {
             gctx.setTransform(dpr, 0, 0, dpr, 0, 0); gctx.clearRect(0, 0, W, H);
             sortDraw(gctx, front);
             o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = ghostA; o.drawImage(ghost, 0, 0); o.restore();
           }
         };
-        layer(below, -1);
+        layer(G.lo);
         if (hasLevel) {
           if (planeA > 0.005) poly(o, plane, 'rgba(122,31,92,' + planeA + ')', 'rgba(122,31,92,' + (planeA * 3) + ')', 1);
           cutLines();
-          layer(above, 1);
+          layer(G.hi);
         }
       }
       g.save();
@@ -671,44 +741,88 @@
           ? (spec.budget.peakLabel ? spec.budget.peakLabel(op) : 'Optimum (' + fmt(op.x) + ', ' + fmt(op.y) + ')')
           : (SL.peakLabel ? SL.peakLabel(op, st.slice) : 'Peak');
         var onRight = pt[0] < W * 0.62;
-        text(g, lab, pt[0] + (onRight ? 10 : -10), pt[1] - 14, onRight ? 'left' : 'right', WL.curve, 700, narrow ? 12 : 13);
+        /* a minimum sits at the bottom of a U, so its label goes underneath, clear of the curve */
+        text(g, lab, pt[0] + (onRight ? 10 : -10), pt[1] + (SEEK < 0 ? 18 : -14), onRight ? 'left' : 'right', WL.curve, 700, narrow ? 12 : 13);
       }
       if (!st.touched) text(g, 'Drag to rotate', 10, 14, 'left', C.soft, 500, 12);
     }
 
-    function refresh() {
+    /* text updates (readout, caption) are coalesced into the next frame, and skipped when unchanged */
+    var textDirty = false, lastReadout = null, lastCap = null;
+    function refresh() { textDirty = true; schedule(); }
+    function refreshNow() { updateText(); schedule(); }
+    function updateText() {
+      textDirty = false;
       var WL = getWall(), pk = WL ? wallPeak(WL) : null;
       var info = { slice: st.slice, wall: WL ? WL.kind : null, peak: pk, flags: st.flags, fmt: fmt, money: money, num: num };
       var h = spec.readout(hasLevel ? st.level : null, params, info);
       if (WL && WL.kind === 'budget') h += ' ' + spec.budget.readout(pk, params, fmt);
       if (WL && WL.kind === 'slice' && SL.readout) h += ' ' + SL.readout(pk, st.slice, params);
-      readout.innerHTML = h;
+      if (h !== lastReadout) { readout.innerHTML = h; lastReadout = h; }
       var v = curView();
-      if (v && v.caption && !cap.hidden) cap.innerHTML = typeof v.caption === 'function' ? v.caption(info) : v.caption;
-      schedule();
+      if (v && v.caption && !cap.hidden) {
+        var c = typeof v.caption === 'function' ? v.caption(info) : v.caption;
+        if (c !== lastCap || cap.innerHTML === '') { cap.innerHTML = c; lastCap = c; }
+      }
     }
     function curView() {
       for (var i = 0; i < views.length; i++) if (views[i].id === st.view) return views[i];
       return null;
     }
 
-    /* ---------- loop ---------- */
+    /* ---------- loop ----------
+       One requestAnimationFrame per figure at most, and only while something is moving: input,
+       a camera tween, drag inertia, a key glide, a level glide or the opening sway. Every motion
+       is driven by elapsed time, so it looks the same at 60, 120 or 144 Hz. Figures off screen
+       skip drawing and catch up when they scroll back in. */
     var raf = 0, TW = ['yaw', 'tilt', 'zoom', 'fw', 'ghost', 'fit'];
     function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
     function frame(now) {
       raf = 0;
-      var again = false;
+      var dt = st.lastT ? clamp(now - st.lastT, 1, 64) : 16.7;
+      st.lastT = now;
+      var again = false, k;
       if (st.tween) {
         var tw = st.tween, u = clamp((now - tw.t0) / tw.dur, 0, 1), e = ease(u);
-        TW.forEach(function (key) { st[key] = lerp(tw.a[key], tw.b[key], e); });
-        st.fp = [0, 1, 2].map(function (i) { return lerp(tw.a.fp[i], tw.b.fp[i], e); });
+        for (k = 0; k < TW.length; k++) st[TW[k]] = lerp(tw.a[TW[k]], tw.b[TW[k]], e);
+        st.fp = [lerp(tw.a.fp[0], tw.b.fp[0], e), lerp(tw.a.fp[1], tw.b.fp[1], e), lerp(tw.a.fp[2], tw.b.fp[2], e)];
         if (u >= 1) st.tween = null; else again = true;
+      } else if (st.spin) {
+        /* exact integral of an exponentially decaying velocity over dt: frame-rate independent */
+        var sp = st.spin, dec = Math.exp(-dt / SPIN_TAU), gain = SPIN_TAU * (1 - dec);
+        st.yaw += sp.vy * gain;
+        var nt = st.tilt + sp.vt * gain;
+        st.tilt = clamp(nt, 4, 90);
+        if (st.tilt !== nt) sp.vt = 0;
+        sp.vy *= dec; sp.vt *= dec;
+        if (Math.abs(sp.vy) < 0.003 && Math.abs(sp.vt) < 0.003) st.spin = null; else again = true;
+      } else if (st.glide) {
+        var gl = st.glide, kk = 1 - Math.exp(-dt / 65);
+        st.yaw += (gl.yaw - st.yaw) * kk; st.tilt += (gl.tilt - st.tilt) * kk;
+        if (Math.abs(gl.yaw - st.yaw) < 0.02 && Math.abs(gl.tilt - st.tilt) < 0.02) {
+          st.yaw = gl.yaw; st.tilt = gl.tilt; st.glide = null;
+        } else again = true;
       } else if (st.auto && st.visible) {
-        st.yaw = baseYaw + 11 * Math.sin((now - st.autoT0) / 4200 * 2 * Math.PI);
-        again = true;
+        /* the opening sway: a few gentle swings, then it eases to rest on the home view */
+        st.autoT += dt;
+        var full = SWAY * SWAY_FULL, end = SWAY * (SWAY_FULL + SWAY_FADE), env = 1;
+        if (st.autoT >= end) { st.auto = false; st.yaw = baseYaw; }
+        else {
+          if (st.autoT > full) { var w = (st.autoT - full) / (end - full); env = 1 - w * w * (3 - 2 * w); }
+          st.yaw = baseYaw + 11 * env * Math.sin(st.autoT / SWAY * 2 * Math.PI);
+          again = true;
+        }
       }
-      draw();
-      if (again) schedule();
+      if (st.lt) {
+        var lt = st.lt, lu = clamp((performance.now() - lt.t0) / lt.dur, 0, 1);
+        st.level = lerp(lt.from, lt.to, ease(lu));
+        if (lvl) lvl.set(st.level);
+        textDirty = true;
+        if (lu >= 1) st.lt = null; else again = true;
+      }
+      if (textDirty) updateText();
+      if (st.visible) { draw(); st.stale = false; } else st.stale = true;
+      if (again) schedule(); else st.lastT = 0;
     }
     function stopAuto() { if (st.auto) { st.auto = false; } }
     function tweenTo(b) {
@@ -718,8 +832,8 @@
       /* keep the focus point from swinging when the focus weight starts at zero */
       if (a.fw < 0.001) a.fp = b.fp.slice();
       b.yaw = b.yaw + 360 * Math.round((st.yaw - b.yaw) / 360);
-      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      st.tween = { t0: performance.now(), dur: reduce ? 1 : 900, a: a, b: b };
+      st.spin = null; st.glide = null;
+      st.tween = { t0: performance.now(), dur: REDUCE() ? 1 : 900, a: a, b: b };
       schedule();
     }
     function markView(id) {
@@ -735,7 +849,7 @@
         if (st.wall === 'slice' && !(SL && SL.always)) setWall(null);
         markView(id); cap.hidden = true; cap.innerHTML = '';
         tweenTo({ yaw: home.yaw, tilt: home.tilt, zoom: 1, fw: 0, ghost: 0.4, fit: 0 });
-        refresh();
+        refreshNow();
         return;
       }
       if (v.wall !== undefined) setWall(v.wall);
@@ -758,7 +872,7 @@
       tweenTo({ yaw: yaw, tilt: v.tilt, zoom: v.zoom || 1, fw: fw, fp: fp, ghost: v.ghost == null ? 0.4 : v.ghost,
                 fit: v.fit != null ? v.fit : v.yaw === 'wall' ? 1 : 0 });
       if (v.level != null && hasLevel) animateLevel(typeof v.level === 'function' ? v.level({ peak: wallPeak() }) : v.level);
-      refresh();
+      refreshNow();
     }
 
     /* ---------- input ---------- */
@@ -768,11 +882,13 @@
       if (!st.touched) { st.touched = true; }
       if (!keepView && st.view) { markView(null); cap.hidden = true; }
     }
+    function halt() { st.tween = null; st.spin = null; st.glide = null; }
     cv.addEventListener('pointerdown', function (ev) {
-      interact(); st.tween = null;
-      drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      interact(); halt();
+      drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, hist: [[ev.timeStamp, st.yaw, st.tilt]] };
       try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
       cv.classList.add('drag'); ev.preventDefault();
+      schedule();
     });
     cv.addEventListener('pointermove', function (ev) {
       if (!drag || ev.pointerId !== drag.id) return;
@@ -780,51 +896,89 @@
       drag.x = ev.clientX; drag.y = ev.clientY;
       st.yaw += dx * 0.45;
       st.tilt = clamp(st.tilt + dy * 0.35, 4, 90);
+      /* recent (time, yaw, tilt) samples give a release velocity for the inertia */
+      var hs = drag.hist; hs.push([ev.timeStamp, st.yaw, st.tilt]);
+      while (hs.length > 2 && ev.timeStamp - hs[0][0] > 90) hs.shift();
       schedule();
     });
-    function endDrag() { drag = null; cv.classList.remove('drag'); }
-    cv.addEventListener('pointerup', endDrag);
-    cv.addEventListener('pointercancel', endDrag);
+    function endDrag(ev, fling) {
+      if (!drag) return;
+      var hs = drag.hist, last = hs[hs.length - 1], first = hs[0];
+      drag = null; cv.classList.remove('drag');
+      if (!fling || REDUCE() || !ev || ev.timeStamp - last[0] > 60) return;
+      var span = last[0] - first[0];
+      if (span < 12) return;
+      var vy = clamp((last[1] - first[1]) / span, -SPIN_MAX, SPIN_MAX), vt = clamp((last[2] - first[2]) / span, -SPIN_MAX, SPIN_MAX);
+      if (Math.abs(vy) + Math.abs(vt) < 0.02) return;
+      st.spin = { vy: vy, vt: vt * 0.6 };
+      schedule();
+    }
+    cv.addEventListener('pointerup', function (ev) { endDrag(ev, true); });
+    cv.addEventListener('pointercancel', function (ev) { endDrag(ev, false); });
+    /* arrow keys glide to the next step instead of jumping; repeated presses add up */
     cv.addEventListener('keydown', function (ev) {
-      var k = ev.key, hit = true;
-      if (k === 'ArrowLeft') st.yaw -= 6;
-      else if (k === 'ArrowRight') st.yaw += 6;
-      else if (k === 'ArrowUp') st.tilt = clamp(st.tilt - 4, 4, 90);
-      else if (k === 'ArrowDown') st.tilt = clamp(st.tilt + 4, 4, 90);
-      else hit = false;
-      if (hit) { interact(); st.tween = null; ev.preventDefault(); schedule(); }
+      var k = ev.key, dy = 0, dt = 0;
+      if (k === 'ArrowLeft') dy = -6;
+      else if (k === 'ArrowRight') dy = 6;
+      else if (k === 'ArrowUp') dt = -4;
+      else if (k === 'ArrowDown') dt = 4;
+      else return;
+      interact(); ev.preventDefault();
+      var gl = st.glide || { yaw: st.yaw, tilt: st.tilt };
+      st.tween = null; st.spin = null;
+      gl.yaw += dy; gl.tilt = clamp(gl.tilt + dt, 4, 90);
+      if (REDUCE()) { st.yaw = gl.yaw; st.tilt = gl.tilt; st.glide = null; } else st.glide = gl;
+      schedule();
     });
 
-    /* ---------- sizing / visibility ---------- */
+    /* ---------- sizing / visibility ----------
+       The backing store is sized in whole device pixels (devicePixelRatio, capped at 2 so 3x
+       phones do not pay 9x the fill cost) and the CSS box is set to match exactly, so the
+       canvas is never resampled and stays crisp at 125% and 150% display scaling. */
     function resize() {
-      var w = Math.round(stage.clientWidth);
-      if (!w) return;
-      var h = Math.round(Math.min(w * (w < 520 ? 0.94 : 0.74), 620));
-      if (w === W && h === H) return;
-      W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = off.width = ghost.width = Math.round(W * dpr);
-      cv.height = off.height = ghost.height = Math.round(H * dpr);
-      cv.style.height = H + 'px';
-      draw();
+      var rw = stage.getBoundingClientRect().width;
+      if (!rw) return;
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      var pw = Math.max(1, Math.floor(rw * d + 0.01));
+      var ph = Math.round(Math.round(Math.min(rw * (rw < 520 ? 0.94 : 0.74), 620)) * d);
+      if (W && pw === cv.width && ph === cv.height && d === dpr) return;
+      W = pw / d; H = ph / d; dpr = d;
+      cv.width = off.width = ghost.width = pw;
+      cv.height = off.height = ghost.height = ph;
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      watchDpr();
+      draw(); st.stale = false;
+    }
+    var mq = null;
+    function onDpr() { resize(); }
+    function watchDpr() {
+      if (!window.matchMedia) return;
+      if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', onDpr); else mq.removeListener(onDpr); }
+      mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+      if (mq.addEventListener) mq.addEventListener('change', onDpr); else mq.addListener(onDpr);
     }
     var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
-    if (ro) ro.observe(stage); else window.addEventListener('resize', resize);
+    if (ro) ro.observe(stage);
+    window.addEventListener('resize', resize);
     var io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(function (en) {
-      st.visible = en[0].isIntersecting; if (st.visible) schedule();
-    }) : null;
+      st.visible = en[en.length - 1].isIntersecting;
+      if (st.visible && (st.stale || st.auto || st.tween || st.spin || st.glide || st.lt)) schedule();
+    }, { rootMargin: '80px 0px' }) : null;
     if (io) io.observe(cv);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { textMemo = {}; textMemoN = 0; draw(); });
     resize();
-    refresh();
+    refreshNow();
 
     return {
       setFlat: function (on) { goView(on ? 'above' : 'home'); },
-      setView: function (yaw, tilt) { stopAuto(); st.tween = null; st.yaw = yaw; st.tilt = clamp(tilt, 4, 90); schedule(); },
+      setView: function (yaw, tilt) { stopAuto(); halt(); st.yaw = yaw; st.tilt = clamp(tilt, 4, 90); schedule(); },
       goView: goView,
       views: views.map(function (v) { return v.id; }),
       destroy: function () {
         if (ro) ro.disconnect(); if (io) io.disconnect();
-        cancelAnimationFrame(raf); el.innerHTML = '';
+        window.removeEventListener('resize', resize);
+        if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', onDpr); else mq.removeListener(onDpr); }
+        cancelAnimationFrame(raf); raf = -1; el.innerHTML = '';
       }
     };
   }
@@ -1031,6 +1185,173 @@
           caption: 'Square-on to the one-price fence: its top, $1,633, sits on the cutting plane while the hill behind rises to $2,050, and that gap is what price discrimination earns.' },
         { id: 'above', label: 'From above',
           caption: 'From above, the rings are isoprofit curves centred on the peak at Q<sub>1</sub> = 40, Q<sub>2</sub> = 30, the point where MR<sub>1</sub> = MR<sub>2</sub> = MC.' }
+      ]
+    },
+
+    /* Week 6: the course's plants (Fig 6.6): Q = sqrt(L K), w = 4, v = 6, so SRAC = 4q/K + 6K/q.
+       Every SRAC bottoms out at 2 sqrt(wv) = $9.80 at q = 1.22K, so LRAC is flat at $9.80. The
+       surface is squeezed smoothly under a $32 lid (exact to the cent below $20) so the walls fit. */
+    lrac: {
+      ariaLabel: 'Rotatable 3D surface of average cost over output q and plant size K, with short-run average cost 4q over K plus 6K over q. Each fixed-plant slice is a short-run U, and the floor of the valley is long-run average cost. Drag or use arrow keys to rotate.',
+      f: function (q, K) {
+        if (q <= 0 || K <= 0) return 32;
+        var ac = 4 * q / K + 6 * K / q;
+        return ac > 300 ? 32 : ac / Math.pow(1 + Math.pow(ac / 32, 8), 1 / 8);
+      },
+      params: {},
+      seek: 'min',
+      domain: { x: 10, y: 8 },
+      grid: { x: 2, y: 2 },
+      ticks: { x: [0, 2, 4, 6, 8, 10], y: [0, 2, 4, 6, 8] },
+      zMax: 32,
+      view: { yaw: 206, tilt: 28 },
+      axes: { x: 'q', y: 'K', z: 'AC' },
+      floorLevels: [12, 16, 24],
+      toggles: [{ key: 'plants', label: 'Fig 6.6 plants, K = 1 to 4', value: false }],
+      readout: function () {
+        return 'Long-run average cost is the floor of the valley: <b>$9.80</b> at every output, because in the long run the firm builds the plant that suits it, K = 0.82q.';
+      },
+      slice: {
+        label: 'Plant size K =', min: 1, max: 8, step: 1, value: 2,
+        color: C.gold, fill: 'rgba(226,204,170,0.78)',
+        fmt: function (v) { return String(Math.round(v)); },
+        peakLabel: function (o) { return 'SRAC low: $' + o.z.toFixed(2) + ' at q = ' + fmt(o.x); },
+        readout: function (o, K) {
+          return 'With the plant fixed at <i>K = ' + Math.round(K) + '</i>, short-run average cost is a U, lowest at <em>q = ' + fmt(o.x) +
+            ', $' + o.z.toFixed(2) + '</em>, right on the valley floor. Any other output costs more per unit with this plant.';
+        }
+      },
+      floor: function (A) {
+        var r = Math.sqrt(2 / 3);
+        A.path([[0, 0], [8 / r, 8]], 0, C.plum, 2, [6, 4], 0.9);
+      },
+      overlay: function (A) {
+        var r = Math.sqrt(2 / 3), m = 2 * Math.sqrt(24), qe = 8 / r, i, K;
+        var fade = A.wall ? 0.55 : 1;
+        if (A.st.flags.plants) {
+          for (K = 1; K <= 4; K++) {
+            var pts = [];
+            for (i = 0; i <= 200; i++) {
+              var q = 0.05 * i;
+              if (q > 0 && 4 * q / K + 6 * K / q < 26) pts.push([q, K, A.f(q, K)]);
+            }
+            A.path(pts, null, C.gold, 2.2, null, fade * (1 - 0.5 * A.ft));
+          }
+        }
+        A.path([[0.35, 0.35 * r, m], [qe, 8, m]], null, C.plum, 3, null, fade * (1 - 0.4 * A.ft));
+        if (A.ft < 0.5) {
+          var lp = A.P(qe, 8, m);
+          A.text(A.g, 'LRAC $9.80', lp[0] - 4, lp[1] + 16, 'right', C.plum, 700, A.narrow ? 12 : 13);
+        }
+      },
+      views: [
+        { id: 'plant', label: 'One plant size', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', ghost: 0.05,
+          focus: function (c) { return [5, c.slice, 15]; },
+          caption: function (c) {
+            return 'With the plant fixed at K = ' + Math.round(c.slice) + ', average cost along the slice is a U, the short-run curve. Its lowest point just touches the valley floor at $9.80; move the plant-size slider and the U slides along the floor.';
+          } },
+        { id: 'envelope', label: 'See the envelope', yaw: 0, tilt: 0.4, fit: 1, wall: null, ghost: 0.4, flags: { plants: true },
+          caption: 'Looking straight along the plant-size axis, every short-run U lines up and the bottom edge of the whole surface is a flat line at $9.80. That edge is long-run average cost: the lower envelope of the short-run curves, as in Fig 6.6.' },
+        { id: 'above', label: 'From above',
+          caption: 'From above, the faint lines are average-cost levels, and they are straight rays from the origin: doubling output and plant together leaves average cost unchanged. The plum ray is the cheapest plant for each output.' }
+      ]
+    },
+
+    /* Week 10: Stackelberg on the course's duopoly (Fig 10.1): P = 120 - Q, MC = 0. The leader's
+       profit surface is the Cournot one; firm 2's reply q2 = 60 - q1/2 is the fence it must stand on.
+       Fence top: q1 = 60, q2 = 30, P = $30, $1,800 (Cournot: 40 each, $1,600).
+       Domain stops at q2 = 40 so q1 + q2 never passes 120 (no kink where profit hits zero). */
+    stackelberg: {
+      ariaLabel: 'Rotatable 3D surface of the leader profit over its own output q1 and the follower output q2, with demand P = 120 minus total output and zero cost, and a fence along the follower best response. Drag or use arrow keys to rotate.',
+      f: function (q1, q2) { return q1 * Math.max(0, 120 - q1 - q2); },
+      params: {},
+      domain: { x: 80, y: 40 },
+      grid: { x: 10, y: 10 },
+      ticks: { x: [0, 20, 40, 60, 80], y: [0, 20, 40] },
+      zMax: 3600,
+      view: { yaw: 214, tilt: 30 },
+      axes: { x: 'q_1', y: 'q_2', z: '\u03c0_1' },
+      floorLevels: [800, 1600, 1800, 2800],
+      readout: function () { return ''; },
+      budget: {
+        on: true, px: 0.5, py: 1, I: 60,
+        color: C.teal, fill: 'rgba(47,111,126,0.30)',
+        toggleLabel: 'Firm 2\u2019s reply fence',
+        peakLabel: function (o) { return 'Leader: q_1 = ' + Math.round(o.x) + ', ' + money(o.z); },
+        readout: function (o) {
+          return 'If firm 1 moves first, firm 2 answers with its best response q<sub>2</sub> = 60 &minus; q<sub>1</sub>/2, so firm 1 can only stand on the teal fence. Its top is <em>q<sub>1</sub> = ' +
+            Math.round(o.x) + ', q<sub>2</sub> = ' + Math.round(o.y) + ', P = $' + Math.round(120 - o.x - o.y) + ', profit ' + money(o.z) +
+            '</em>, above the Cournot point (40, 40) at $1,600.';
+        }
+      },
+      floor: function (A) {
+        A.path([[60, 0], [40, 40]], 0, C.plum, 2.2);
+        if (A.st.tilt > 15) {
+          var t1 = A.P(56, 9, 0);
+          A.text(A.g, 'BR_1', t1[0] + 12, t1[1], 'left', C.plum, 700, 13);
+        }
+        A.dot(40, 40, 0, C.ink, 3.5);
+      },
+      overlay: function (A) {
+        /* firm 1's own best-response ridge, and the Cournot point where it crosses the fence */
+        var ridge = [];
+        for (var i = 0; i <= 40; i++) { var q1 = 60 - i / 2; ridge.push([q1, i, A.f(q1, i)]); }
+        A.path(ridge, null, C.plum, 2.6, null, (A.wall ? (A.st.ghost < 0.3 ? 0.3 : 0.6) : 1) * (1 - 0.6 * A.ft));
+        var z = A.ft > 0.5 ? 0 : 1600, p = A.P(40, 40, z);
+        A.dot(40, 40, z, C.ink, 4.5);
+        A.text(A.g, 'Cournot $1,600', p[0] + 10, p[1] + 17, 'left', C.ink, 700, A.narrow ? 12 : 13);
+      },
+      views: [
+        { id: 'fence', label: 'Look along firm 2\u2019s reply', yaw: 'wall', tilt: 6, zoom: 1.3, wall: 'budget', ghost: 0.06,
+          focus: function () { return [60, 30, 1000]; },
+          caption: 'Square-on to firm 2\u2019s best response, firm 1\u2019s profit along it is one hump. The leader climbs to its top, q<sub>1</sub> = 60, and earns $1,800; the Cournot point, where the plum ridge crosses the fence, is lower at $1,600.' },
+        { id: 'ridge', label: 'Ridge vs fence', yaw: 75.96, tilt: 16, fit: 1, ghost: 0.4, wall: 'budget',
+          caption: 'Side-on to the plum ridge (firm 1\u2019s best response if it moved second) with the teal fence behind it: they meet only at the Cournot point. Moving first lets firm 1 leave its own ridge and pick the best spot on firm 2\u2019s fence instead.' },
+        { id: 'above', label: 'From above',
+          caption: 'From above you get the textbook Stackelberg picture: the leader picks the point on firm 2\u2019s best response that touches the highest isoprofit curve, (60, 30), instead of the Cournot crossing at (40, 40).' }
+      ]
+    },
+
+    /* Week 11: the course's cap on two polluters (Fig 11.2): MAC_A = 2e_A, MAC_B = 8e_B, so total
+       cost is e_A^2 + 4 e_B^2; the target e_A + e_B = 100 is the fence. Cheapest: A 80, B 20,
+       $8,000, both MACs $160 (the permit price); equal shares cost $12,500. */
+    abatement: {
+      ariaLabel: 'Rotatable 3D bowl of total cleanup cost over the tons cut by firm A and firm B, with a fence along the target of 100 tons in total. Drag or use arrow keys to rotate.',
+      f: function (a, b) { return a * a + 4 * b * b; },
+      params: {},
+      seek: 'min',
+      domain: { x: 100, y: 60 },
+      grid: { x: 20, y: 20 },
+      ticks: { x: [0, 20, 40, 60, 80], y: [0, 20, 40, 60] },
+      zMax: 24400,
+      view: { yaw: 24, tilt: 30 },
+      axes: { x: 'e_A', y: 'e_B', z: 'Cost' },
+      level: { label: 'Total cost', min: 500, max: 24000, step: 100, value: 12500, fmt: function (v) { return money(v); } },
+      floorLevels: [4000, 8000, 16000],
+      readout: function (L) {
+        return '<b>Cost = ' + money(L) + '</b>: every split of the cleanup on the red ring costs the two firms the same in total.';
+      },
+      budget: {
+        on: true, px: 1, py: 1, I: 100,
+        toggleLabel: '100-ton target', snapLabel: 'Lower the cost onto the target',
+        peakLabel: function (o) { return 'Cheapest: ' + money(o.z); },
+        readout: function (o) {
+          return 'Cutting 100 tons in total keeps you on the fence. Its lowest point is <em>A cuts ' + Math.round(o.x) + ', B cuts ' + Math.round(o.y) +
+            ', ' + money(o.z) + '</em>, where both firms\u2019 next ton costs $' + Math.round(2 * o.x) + ', the permit price. Equal shares (50 each) cost $12,500.';
+        }
+      },
+      overlay: function (A) {
+        var z = A.ft > 0.5 ? 0 : 12500, p = A.P(50, 50, z);
+        A.dot(50, 50, z, C.ink, 4.5);
+        if (A.ft < 0.5 || !A.wall) A.text(A.g, 'Equal shares $12,500', p[0] + 10, p[1] - 12, 'left', C.ink, 700, A.narrow ? 12 : 13);
+      },
+      views: [
+        { id: 'fence', label: 'Look along the target', yaw: 'wall', tilt: 6, zoom: 1.05, wall: 'budget', ghost: 0.2,
+          level: function (c) { return c.peak.z; },
+          focus: function () { return [70, 30, 9000]; },
+          caption: 'Square-on to the 100-ton fence, total cost along it is a U. The cost plane drops until it just touches the bottom: A cuts 80 tons, B cuts 20, for $8,000, where each firm\u2019s next ton costs $160.' },
+        { id: 'above', label: 'From above',
+          caption: 'From above, the rings are splits with the same total cost. The cheapest way to hit the target is where a ring just touches the fence, which is where MAC<sub>A</sub> = MAC<sub>B</sub>.' }
       ]
     }
   };
