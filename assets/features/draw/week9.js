@@ -138,7 +138,7 @@
       return {
         total: r.total, msg: r.total ? 'Right: the gap between AC and the price, on every unit.' : r.msg + ' The loss is (AC - P) &times; Q: between the price and AC at Q = ' + s.Qc + '.',
         rows: [['Area you tapped', r.hit ? r.hit.short : '-', 'loss'], ['Loss', '', money(p.F)]],
-        why: 'At P = MC = ' + money(p.c) + ' output is efficient (' + s.Qc + ' units), but AC there is ' + money(s.A) + '. Each unit loses ' + money(s.A - p.c) + ', so the loss is ' + money(s.A - p.c) + ' &times; ' + s.Qc + ' = ' + money(p.F) + ': exactly the fixed cost, because revenue only covers the variable cost. Without a subsidy the firm would not stay in business.'
+        why: 'At P = MC = ' + money(p.c) + ' output is efficient (' + s.Qc + ' units), but AC there is ' + money(s.A) + ', so price falls short of average cost by ' + money(s.A - p.c) + ' and the loss is ' + money(s.A - p.c) + ' &times; ' + s.Qc + ' = ' + money(p.F) + ': exactly the fixed cost. Each unit covers its own marginal cost; nothing is left over for the fixed cost. Without a subsidy the firm would not stay in business.'
       };
     }
   });

@@ -1,24 +1,24 @@
 /* Week 8 economics for "Predict, then see". Pure functions, no DOM. Loaded by the page and by
  * verify.js in node (module.exports), so every number the page shows is a number the script checked.
  *
- * Defaults match week8-viz.html (and textbook ch. 8) except where a live default is a degenerate
- * question; those first rounds are noted here and in NOTES.md:
- *   8.1  D: P = 20 - Q, S: P = 4 + Q, P* = $12, Q* = 8, TS max $64. Live price slider starts AT P*
- *        (no question), so the first round holds the price at $15: buyers want 5, sellers 11,
- *        5 trade, CS $12.50, PS $42.50, DWL $9.
- *   8.2  D: P = 10 - Q, MC = $2, Q* = 8, restricted to Q = 4: P = $6, transfer $16, DWL $8.
- *   8.3  D: P = 20 - Q, S: P = 4 + Q, P_W = $6. Live tariff starts at $0 (no question), so the first
- *        round adds a $2 tariff: P_t = $8, Q_s 2 -> 4, Q_d 14 -> 12, revenue $16, DWL $4.
- *   8.4  D: P = 10 - Q, MC = $2 (film): MR hits 0 at 5, Q_M = 4, P_M = $6, profit $16.
- *   8.5  D: P = 10 - Q, MC = $2: competition CS $32; monopoly P $6, CS $8, profit $16, DWL $8.
- *   8.7  D: P = 10 - Q, MC = $2: perfect price discrimination sells 8, the last unit at $2, profit $32.
- *   8.8  D: P = 10 - Q, MC = $2. Live tiers start at n = 1 (the plain monopoly of 8.4), so the first
- *        round uses n = 3: blocks end at 2, 4, 6 (prices $8, $6, $4), profit $24, CS $6, DWL $2.
- *   8.9  D1: P = 100 - Q, D2: P = 50 - Q/2, MC = $20: Q1 40 at $60, Q2 30 at $35 (textbook example).
- *   8.10 D: P = 20 - Q, TC = 50 + 2Q: monopoly Q 9 at $11 (profit $31, DWL $40.50); P = AC at
- *        Q = 9 + sqrt(31) = 14.57, P = 11 - sqrt(31) = $5.43 (DWL $5.89); P = MC loses $50.
- *   8.11 same costs, low tier P_R = $2: the lowest break-even P_A = 11 - sqrt(31) = $5.43
- *        (the live slider starts at P_A = $9, which is where the handle starts).
+ * Defaults are the textbook's own examples (Chapter 8, Dec 2026 edition). First rounds that are not
+ * the chapter's figure verbatim are noted here and in NOTES.md:
+ *   8.1  Example 8.1 surplus benchmark D: P = 12 - Q, S: P = 2 + Q, P* = $7, Q* = 5, TS $25. The first round
+ *        holds the price at the $9 floor of Example 8.2: buyers want 3, sellers 7, 3 trade, CS $4.50,
+ *        PS $16.50, DWL $4 (the same areas as the 3-unit quota of Fig 8.2).
+ *   8.2  Example 8.5 monopoly benchmark D: P = 10 - Q, MC = AC = $4, Q_PC = 6, output held at Q_M = 3:
+ *        P $7, transfer $9, DWL $4.50 (Fig 8.7).
+ *   8.3  Examples 8.3 and 8.4: D: P = 30 - Q, S: P = 6 + 0.5Q, P_W = $10, t = $2: P_R = $12, Q_s 8 -> 12,
+ *        Q_d 20 -> 18, imports 12 -> 6; dCS -$38 (a + b + c + d), dPS +$20 (a), revenue $12 (c),
+ *        DWL $6 (b $4 + d $2); gains from trade $24 (Fig 8.3, Fig 8.4, Table 8.1).
+ *   8.4  D: P = 10 - Q, MC = $4 (Example 8.5): MR hits 0 at 5, Q_M = 3, P_M = $7, profit $9 (Figs 8.5, 8.6).
+ *   8.5  Same: competition CS $18; monopoly P $7, CS $4.50, profit $9, DWL $4.50 (Table 8.2).
+ *   8.7  Same: perfect price discrimination sells 6, the last unit at $4, profit $18 (Fig 8.8).
+ *   8.8  Same market, n = 3 price blocks (beyond the chapter: a quantity-discount schedule on one demand
+ *        curve): blocks end at 1.5, 3, 4.5 (prices $8.50, $7, $5.50), profit $13.50, CS $3.375, DWL $1.125.
+ *   8.9  Example 8.6: group 1 P = 100 - Q, group 2 P = 50 - Q/2, MC = $20: Q1 40 at $60, Q2 30 at $35,
+ *        profit $2,050; one price (Example 8.7) $43.33, 70 units, $1,633.33.
+ * Natural monopoly regulation and two-tier pricing (old 8.10, 8.11) moved to Week 9 (Chapter 9, §9.3).
  */
 (function (root) {
   'use strict';
@@ -59,7 +59,7 @@
   /* ---------- 8.1 CS / PS anatomy: a price held away from P* ---------- */
   // D: P = a - Q, S: P = b + Q (live sliders: a 14..24, b 1..8)
   var welfare = {
-    defaults: function () { return { a: 20, b: 4, P: 15 }; },
+    defaults: function () { return { a: 12, b: 2, P: 9 }; },
     gen: function (rng) {
       var a = 14 + Math.floor(rng() * 11), b = 1 + Math.floor(rng() * 8);
       return { a: a, b: b, P: pick(rng, range(b + 1, a - 1, 0.5)) };
@@ -90,7 +90,7 @@
   /* ---------- 8.2 Transfer vs destruction: output held below Q* ---------- */
   // D: P = a - bQ, MC = c, output restricted to Q
   var transfer = {
-    defaults: function () { return { a: 10, b: 1, c: 2, Q: 4 }; },
+    defaults: function () { return { a: 10, b: 1, c: 4, Q: 3 }; },
     gen: function (rng) {
       var b = pick(rng, [0.5, 1, 1, 2]), a = pick(rng, range(8, 20, 1)), c = pick(rng, range(0, 6, 1)), Qs = (a - c) / b;
       return { a: a, b: b, c: c, Q: pick(rng, range(0.5, Qs, 0.5)) };
@@ -117,36 +117,39 @@
   };
 
   /* ---------- 8.3 Trade and tariffs ---------- */
-  // D: P = a - Q, S: P = b + Q, world price Pw, specific tariff t
+  // D: P = a - Q, S: P = b + sQ (Q_s = (P - b)/s), world price Pw, specific tariff t; P_R = Pw + t
   var tariff = {
-    defaults: function () { return { a: 20, b: 4, Pw: 6, t: 2 }; },
+    defaults: function () { return { a: 30, b: 6, s: 0.5, Pw: 10, t: 2 }; },
     gen: function (rng) {
-      var a = 16 + Math.floor(rng() * 9), b = 1 + Math.floor(rng() * 6);
-      return { a: a, b: b, Pw: b + 1 + Math.floor(rng() * 8), t: 1 + Math.floor(rng() * 4) };
+      var s = pick(rng, [0.5, 1, 1]), a = (s === 0.5 ? 24 : 16) + Math.floor(rng() * 9), b = 1 + Math.floor(rng() * 6);
+      return { a: a, b: b, s: s, Pw: b + 1 + Math.floor(rng() * 8), t: 1 + Math.floor(rng() * 4) };
     },
     valid: function (p) {
-      var Ps = (p.a + p.b) / 2;
+      var Ps = tariff.aut(p).P;
       return Ps - p.b >= 5 && p.Pw >= p.b + 1 && p.Pw <= Ps - 3 && p.Pw + p.t <= Ps - 1;
     },
     random: function (rng, prev) { return draw(tariff.gen, tariff.valid, prev, rng); },
+    qs: function (p, P) { return Math.max(0, (P - p.b) / p.s); },
+    // no trade: a - Q = b + sQ
+    aut: function (p) { var Q = (p.a - p.b) / (1 + p.s); return { Q: Q, P: p.a - Q }; },
     // everything at the world price Pw and tariff t (a tariff that reaches P* is prohibitive)
     at: function (p, Pw, t) {
-      var Ps = (p.a + p.b) / 2, Pt = Math.min(Pw + t, Ps), ta = Pt - Pw;
-      var Qs0 = Math.max(0, Pw - p.b), Qd0 = p.a - Pw, Qs = Math.max(0, Pt - p.b), Qd = p.a - Pt;
-      var CS0 = 0.5 * sq(p.a - Pw), PS0 = 0.5 * sq(Qs0), CS = 0.5 * sq(p.a - Pt), PS = 0.5 * sq(Qs);
-      var CSa = 0.5 * sq(p.a - Ps), PSa = 0.5 * sq(Ps - p.b);
+      var A = tariff.aut(p), Ps = A.P, Pt = Math.min(Pw + t, Ps), ta = Pt - Pw;
+      var Qs0 = tariff.qs(p, Pw), Qd0 = p.a - Pw, Qs = tariff.qs(p, Pt), Qd = p.a - Pt;
+      var CS0 = 0.5 * sq(p.a - Pw), PS0 = 0.5 * Qs0 * Math.max(0, Pw - p.b), CS = 0.5 * sq(p.a - Pt), PS = 0.5 * Qs * Math.max(0, Pt - p.b);
+      var CSa = 0.5 * sq(p.a - Ps), PSa = 0.5 * A.Q * (Ps - p.b);
       var rev = ta * Math.max(0, Qd - Qs), dwlP = 0.5 * ta * (Qs - Qs0), dwlC = 0.5 * ta * (Qd0 - Qd);
-      return { Ps: Ps, Qa: Ps - p.b, Pt: Pt, ta: ta, Qs0: Qs0, Qd0: Qd0, Qs: Qs, Qd: Qd, imp0: Qd0 - Qs0, imp: Math.max(0, Qd - Qs),
+      return { Ps: Ps, Qa: A.Q, Pt: Pt, ta: ta, Qs0: Qs0, Qd0: Qd0, Qs: Qs, Qd: Qd, imp0: Qd0 - Qs0, imp: Math.max(0, Qd - Qs),
         CS0: CS0, PS0: PS0, CS: CS, PS: PS, CSa: CSa, PSa: PSa, gain: CS0 + PS0 - CSa - PSa,
         dCS: CS - CS0, dPS: PS - PS0, rev: rev, dwlP: dwlP, dwlC: dwlC, dwl: dwlP + dwlC, prohibitive: Pw + t >= Ps - 1e-9 };
     },
     solve: function (p) { return tariff.at(p, p.Pw, p.t); },
     // zoomed on the trade band: the demand intercept may sit above the frame
-    domain: function (p) { var Ps = (p.a + p.b) / 2, x = niceAxis((p.a - p.Pw) * 1.18), y = niceAxis(Ps + 0.35 * (p.a - Ps)); return { X: x.D, Y: y.D, xs: x.s, ys: y.s }; },
+    domain: function (p) { var Ps = tariff.aut(p).P, x = niceAxis((p.a - p.Pw) * 1.18), y = niceAxis(Ps + 0.35 * (p.a - Ps)); return { X: x.D, Y: y.D, xs: x.s, ys: y.s }; },
     score: function (p, g) {
-      var s = tariff.solve(p);
+      var s = tariff.solve(p), qsc = p.t / p.s;   // production moves by t/s, consumption by t
       var sp = g.mp ? lin((g.P - s.Pt) / p.t, 0.05, 0.8) : 0;
-      var sqs = g.ms ? lin((g.qs - s.Qs) / p.t, 0.05, 0.8) : 0, sqd = g.md ? lin((g.qd - s.Qd) / p.t, 0.05, 0.8) : 0;
+      var sqs = g.ms ? lin((g.qs - s.Qs) / qsc, 0.05, 0.8) : 0, sqd = g.md ? lin((g.qd - s.Qd) / p.t, 0.05, 0.8) : 0;
       return { total: Math.round(100 * (0.4 * sp + 0.3 * sqs + 0.3 * sqd)), parts: [sp, sqs, sqd] };
     }
   };
@@ -154,7 +157,7 @@
   /* ---------- 8.4 Monopoly two-step rule (has a film) ---------- */
   // D: P = a - Q, MR = a - 2Q, MC = c. Q_M = (a - c)/2, P_M = (a + c)/2, profit (a - c)^2 / 4
   var mono = {
-    defaults: function () { return { a: 10, c: 2 }; },
+    defaults: function () { return { a: 10, c: 4 }; },
     gen: function (rng) { return { a: 6 + Math.floor(rng() * 11), c: Math.floor(rng() * 7) }; },
     valid: function (p) { return p.a - p.c >= 4; },
     random: function (rng, prev) { return draw(mono.gen, mono.valid, prev, rng); },
@@ -172,7 +175,7 @@
 
   /* ---------- 8.5 Competition vs monopoly: the biggest profit rectangle ---------- */
   var compare = {
-    defaults: function () { return { a: 10, c: 2 }; },
+    defaults: function () { return { a: 10, c: 4 }; },
     gen: function (rng) { return { a: 8 + Math.floor(rng() * 9), c: Math.floor(rng() * 9) }; },
     valid: function (p) { return p.a - p.c >= 4; },
     random: function (rng, prev) { return draw(compare.gen, compare.valid, prev, rng); },
@@ -187,7 +190,7 @@
 
   /* ---------- 8.7 Perfect price discrimination ---------- */
   var ppd = {
-    defaults: function () { return { a: 10, c: 2 }; },
+    defaults: function () { return { a: 10, c: 4 }; },
     gen: function (rng) { return { a: 8 + Math.floor(rng() * 9), c: Math.floor(rng() * 7) }; },
     valid: function (p) { return p.a - p.c >= 4; },
     random: function (rng, prev) { return draw(ppd.gen, ppd.valid, prev, rng); },
@@ -201,7 +204,7 @@
   // Profit-maximizing block ends are equally spaced: q_i = i Q*/(n+1).
   // Closed forms with TS = Q*^2/2: profit = TS n/(n+1), CS = TS n/(n+1)^2, DWL = TS/(n+1)^2.
   var blocks = {
-    defaults: function () { return { a: 10, c: 2, n: 3 }; },
+    defaults: function () { return { a: 10, c: 4, n: 3 }; },
     gen: function (rng) {
       var n = pick(rng, [2, 3, 4]), k = pick(rng, range(1, 6, 0.5)), Qs = k * (n + 1), c = Math.floor(rng() * 6);
       return { a: Qs + c, c: c, n: n };
@@ -232,8 +235,8 @@
     }
   };
 
-  /* ---------- 8.9 Market separation (third degree) ---------- */
-  // M1: P = a1 - Q (MR1 = a1 - 2Q), M2: P = a2 - Q/2 (MR2 = a2 - Q), MC = c
+  /* ---------- 8.9 Market separation (third degree, Example 8.6: group 1 and group 2) ---------- */
+  // group 1: P = a1 - Q (MR1 = a1 - 2Q), group 2: P = a2 - Q/2 (MR2 = a2 - Q), MC = c
   var separate = {
     defaults: function () { return { a1: 100, a2: 50, c: 20 }; },
     gen: function (rng) { return { a1: pick(rng, range(60, 140, 10)), a2: pick(rng, range(30, 80, 5)), c: pick(rng, range(5, 40, 1)) }; },
@@ -244,7 +247,7 @@
     random: function (rng, prev) { return draw(separate.gen, separate.valid, prev, rng); },
     q1: function (p, P) { return Math.max(0, p.a1 - P); },
     q2: function (p, P) { return Math.max(0, 2 * (p.a2 - P)); },
-    // uniform price: both markets buy if P < a2 (Q = a1 + 2 a2 - 3P), else only market 1
+    // uniform price (Example 8.7): both groups buy if P < a2 (Q = a1 + 2 a2 - 3P), else only market 1
     uniform: function (p) {
       var c = p.c, pBoth = (p.a1 + 2 * p.a2 + 3 * c) / 6, pOne = (p.a1 + c) / 2;
       var piAt = function (P) { return (P - c) * (separate.q1(p, P) + separate.q2(p, P)); };
@@ -256,12 +259,15 @@
       var Q2 = served2 ? p.a2 - c : 0, P2 = (p.a2 + c) / 2;
       var pi1 = (P1 - c) * Q1, pi2 = served2 ? (P2 - c) * Q2 : 0, u = separate.uniform(p);
       var e1 = Q1 > 0 ? -P1 / Q1 : -Infinity, e2 = Q2 > 0 ? -2 * P2 / Q2 : -Infinity;
+      // total surplus (Table 8.3): each group's CS triangle plus profit, separate prices vs one price
+      var TS = 0.5 * Q1 * (p.a1 - P1) + (served2 ? 0.5 * Q2 * (p.a2 - P2) : 0) + pi1 + pi2, uTS = 0.5 * u.Q1 * (p.a1 - u.P) + 0.5 * u.Q2 * Math.max(0, p.a2 - u.P) + u.pi;
       return { Q1: Q1, P1: P1, Q2: Q2, P2: P2, served2: served2, pi1: pi1, pi2: pi2, pi: pi1 + pi2, e1: e1, e2: e2,
         L1: (P1 - c) / P1, L2: served2 ? (P2 - c) / P2 : 0, uP: u.P, uPi: u.pi, uQ1: u.Q1, uQ2: u.Q2, gain: pi1 + pi2 - u.pi,
+        TS: TS, uTS: uTS, dTS: TS - uTS,
         start: Math.round(u.P * 2) / 2 };
     },
-    // one iso-profit family serves both markets (each on its own quantity): (P - c)Q = L touches
-    // business demand at pi1 and leisure demand at pi2; the start cuts both
+    // one iso-profit family serves both groups (each on its own quantity): (P - c)Q = L touches
+    // group 1's demand at pi1 and group 2's at pi2; the start cuts both
     pull: function (p) {
       var s = separate.solve(p), lo = Math.min(s.pi1, s.pi2), hi = Math.max(s.pi1, s.pi2), st = niceStep(hi / 160);
       return isoPull(hi, 0.1 * lo, 1.4 * hi, 0.5 * lo, st);
@@ -274,80 +280,7 @@
     }
   };
 
-  /* ---------- 8.10 Natural monopoly regulation ---------- */
-  // D: P = a - Q, TC = F + cQ, AC = F/Q + c, MC = c
-  var NM = [[16, 2], [18, 2], [20, 2], [22, 2], [24, 2], [20, 1], [20, 3], [24, 4], [18, 1], [22, 3], [16, 1], [24, 3]];
-  var natmono = {
-    defaults: function () { return { a: 20, F: 50, c: 2 }; },
-    gen: function (rng) { var l = pick(rng, NM); return { a: l[0], c: l[1], F: pick(rng, range(20, 100, 5)) }; },
-    valid: function (p) { var r = 4 * p.F / sq(p.a - p.c); return r >= 0.56 && r <= 0.85; },
-    random: function (rng, prev) { return draw(natmono.gen, natmono.valid, prev, rng); },
-    AC: function (p, Q) { return p.F / Q + p.c; },
-    // break-even on demand: (a - Q - c) Q = F; the larger root is the lower price
-    acRoot: function (p) { var m = p.a - p.c, d = Math.sqrt(m * m - 4 * p.F); return (m + d) / 2; },
-    solve: function (p) {
-      var a = p.a, c = p.c, Qm = (a - c) / 2, Pm = (a + c) / 2, Qc = a - c, Qa = natmono.acRoot(p), Pa = a - Qa;
-      return { Qm: Qm, Pm: Pm, ACm: natmono.AC(p, Qm), piM: Qm * (Pm - c) - p.F, dwlM: 0.5 * (Qc - Qm) * (Pm - c), csM: 0.5 * Qm * (a - Pm),
-        Qc: Qc, Pc: c, ACc: natmono.AC(p, Qc), lossC: p.F, csC: 0.5 * Qc * (a - c),
-        Qa: Qa, Pa: Pa, piA: Qa * (Pa - c) - p.F, dwlA: 0.5 * (Qc - Qa) * (Pa - c), csA: 0.5 * Qa * (a - Pa) };
-    },
-    // iso-profit (P - c)Q - F = L: L = 0 is the AC curve, the curve tangent to demand is the monopoly profit
-    pull: function (p) {
-      var pi = natmono.solve(p).piM, st = niceStep((pi + p.F) / 100);
-      return isoPull(pi, -0.6 * p.F, pi + 0.6 * (pi + p.F), 0.6 * pi, st);
-    },
-    domain: function (p) { var x = niceAxis(p.a * 1.06), y = niceAxis(p.a * 1.1); return { X: x.D, Y: y.D, xs: x.s, ys: y.s }; },
-    score: function (p, g) {
-      var s = natmono.solve(p), m = p.a - p.c;
-      var s1 = g.mm ? lin((g.Pm - s.Pm) / m, 0.02, 0.3) : 0, s2 = g.ma ? lin((g.Pa - s.Pa) / m, 0.015, 0.25) : 0;
-      return { total: Math.round(100 * (0.4 * s1 + 0.6 * s2)), parts: [s1, s2] };
-    }
-  };
-
-  /* ---------- 8.11 Two-tier pricing and cross-subsidy ---------- */
-  // same cost structure; high tier pays P_A (Q_A = a - P_A buyers), low tier P_R (buyers Q_A..Q_R)
-  var twotier = {
-    defaults: function () { return { a: 20, F: 50, c: 2, PR: 2, PA0: 9 }; },
-    gen: function (rng) {
-      var a = pick(rng, [18, 20, 22, 24]), c = pick(rng, [1, 2, 3]), F = pick(rng, range(30, 80, 10)), PR = pick(rng, range(c, c + 4, 0.5));
-      var p = { a: a, F: F, c: c, PR: PR, PA0: 0 }, r = twotier.root(p);
-      if (isFinite(r)) p.PA0 = Math.ceil((r + 0.65 * ((a + PR) / 2 - r)) * 2) / 2;
-      return p;
-    },
-    valid: function (p) {
-      var r = twotier.root(p), QR = p.a - p.PR;
-      return isFinite(r) && r >= p.PR + 1.5 && r <= p.a - 3 && twotier.AC(p, QR) - p.PR >= 0.75 && p.PA0 - r >= Math.max(2, 0.16 * (p.a - p.PR)) && p.PA0 <= p.a - 1.5 && twotier.profit(p, p.PA0) > 0;
-    },
-    random: function (rng, prev) { return draw(twotier.gen, twotier.valid, prev, rng); },
-    AC: function (p, Q) { return p.F / Q + p.c; },
-    // net profit as a function of P_A for the round's P_R
-    profit: function (p, PA, PR) {
-      PR = PR == null ? p.PR : PR;
-      var QA = Math.max(0, p.a - PA), QR = Math.max(0, p.a - PR);
-      return PA * QA + PR * (QR - QA) - p.F - p.c * QR;
-    },
-    // P_A^2 - (a + P_R) P_A + (P_R^2 + F + c a - c P_R) = 0, smaller root = lowest break-even P_A
-    root: function (p, PR) {
-      PR = PR == null ? p.PR : PR;
-      var B = p.a + PR, K = PR * PR + p.F + p.c * p.a - p.c * PR, d = B * B - 4 * K;
-      return d < 0 ? NaN : (B - Math.sqrt(d)) / 2;
-    },
-    parts: function (p, PA, PR) {
-      PR = PR == null ? p.PR : PR;
-      var QA = Math.max(0, p.a - PA), QR = Math.max(0, p.a - PR), ACR = twotier.AC(p, QR);
-      var hi = (PA - ACR) * QA, lo = (PR - ACR) * (QR - QA);
-      return { QA: QA, QR: QR, ACR: ACR, hi: hi, lo: lo, green: Math.max(0, hi) + Math.max(0, lo), red: Math.max(0, -hi) + Math.max(0, -lo), net: hi + lo };
-    },
-    solve: function (p) {
-      var r = twotier.root(p), w = twotier.parts(p, r);
-      return { PA: r, QA: w.QA, QR: w.QR, ACR: w.ACR, green: w.green, red: w.red, net: twotier.profit(p, r), start: twotier.parts(p, p.PA0), single: p.a - natmono.acRoot(p) };
-    },
-    // zoomed on the low prices where the tiers live: the top of demand may sit above the frame
-    domain: function (p) { var x = niceAxis(p.a * 1.06), y = niceAxis(Math.max(p.PA0, twotier.AC(p, p.a - p.PR) + 1) * 1.35); return { X: x.D, Y: y.D, xs: x.s, ys: y.s }; },
-    score: function (p, g) { var s = twotier.solve(p), m = p.a - p.PR; return { total: Math.round(100 * lin((g.PA - s.PA) / m, 0.012, 0.15)) }; }
-  };
-
-  var W8 = { welfare: welfare, transfer: transfer, tariff: tariff, mono: mono, compare: compare, ppd: ppd, blocks: blocks, separate: separate, natmono: natmono, twotier: twotier,
+  var W8 = { welfare: welfare, transfer: transfer, tariff: tariff, mono: mono, compare: compare, ppd: ppd, blocks: blocks, separate: separate,
     util: { lin: lin, niceAxis: niceAxis, niceStep: niceStep, isMult: isMult, pick: pick, range: range, clamp: clamp } };
   if (typeof module !== 'undefined' && module.exports) module.exports = W8;
   else root.W8 = W8;

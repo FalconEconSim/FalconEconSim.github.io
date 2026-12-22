@@ -1,9 +1,9 @@
 /* Week 8 figures as predict-then-see specs on the shared kit (../kit/kit.js, README there).
  * Economics lives in models.js; verify.js checks every randomized draw.
- * Colors follow week8-viz.html and the fig84 film: demand blue, supply green, MC orange (green and
- * dashed in 8.10 / 8.11, where orange is the AC curve, as on the live page), MR purple dashed;
+ * Colors follow week8-viz.html and the fig84 film: demand blue, supply green, MC orange, MR purple dashed;
  * consumer surplus blue, profit / transfer / producer surplus gold, deadweight loss red, tariff
- * revenue slate. In 8.9 the business market is blue and the leisure market green.
+ * revenue slate. In 8.9 group 1 is blue and group 2 green (Example 8.6 / Fig 8.9).
+ * Natural monopoly regulation and two-tier pricing (the old 8.10, 8.11) moved to week 9 (Chapter 9).
  * Plum always means "you". */
 (function () {
   'use strict';
@@ -278,8 +278,8 @@
     question: function (f) { return 'The country trades at a world price of ' + money(f.p.Pw) + '. Add a ' + money(f.p.t) + ' tariff: where do the domestic price, production and consumption go?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Domestic demand is <b>P = ' + p.a + ' - Q</b> and supply is <b>P = ' + p.b + ' + Q</b> (on its own the market would clear at ' + money(s.Ps) + '). At the world price of ' + money(p.Pw) + ' home firms make ' + num(s.Qs0, 2) +
-        ', consumers buy ' + num(s.Qd0, 2) + ' and imports fill the gap of ' + num(s.imp0, 2) + '. The government now charges <b>' + money(p.t) + '</b> on every imported unit.';
+      return 'Domestic demand is <b>P = ' + p.a + ' - Q</b> and supply is <b>P = ' + p.b + ' + ' + bnum(p.s) + 'Q</b> (on its own the market would clear at ' + money(s.Ps) + '). At the world price of ' + money(p.Pw) + ' home firms make ' + num(s.Qs0, 2) +
+        ', consumers buy ' + num(s.Qd0, 2) + ' and imports fill the gap of ' + num(s.imp0, 2) + '. The government now charges a tariff of <b>t = ' + money(p.t) + '</b> on every imported unit.';
     },
     steps: [
       { kind: 'drag', label: 'The domestic price', prompt: 'Drag the plum price line to the price buyers pay once the tariff is in place.', check: function (f) { return f.g.mp; } },
@@ -310,21 +310,23 @@
     },
     // rule 2: how much buyers want and home firms make at the price under the pointer. At P_W + t that
     // is the answer: Explore only (with the steppers there, it reads off any tariff's quantities).
-    hover: { snap: 0.5, value: exOnly(function (f, x, y) { var p = f.p; return 'Q_d = ' + fixed(Math.max(0, p.a - y), 1) + ', Q_s = ' + fixed(Math.max(0, y - p.b), 1); }) },
+    hover: { snap: 0.5, value: exOnly(function (f, x, y) { var p = f.p; return 'Q_d = ' + fixed(Math.max(0, p.a - y), 1) + ', Q_s = ' + fixed(Math.max(0, (y - p.b) / p.s), 1); }) },
     render: function (f, S, D) {
       var p = f.p, s = f.sol, b = f.base(), g = f.g, d = dm(p.a, 1);
       var pr = f.t('price'), qt = f.t('qty'), ar = f.t('areas');
       var Pt = f.predicting ? p.Pw : lerp(p.Pw, s.Pt, pr);
       if (ar > 0 && s.ta > 0) {
+        // the four areas of Fig 8.4: a (producers' gain), b and d (deadweight loss), c (tariff revenue)
+        D.area([[0, p.Pw], [s.Qs0, p.Pw], [s.Qs, s.Pt], [0, s.Pt]], { fill: C.gold, fo: 0.3, op: ar });
         if (s.imp > 0) D.area(box(s.Qs, p.Pw, s.Qd, s.Pt), { fill: SLATE, fo: 0.24, op: ar });
         D.area([[s.Qs0, p.Pw], [s.Qs, s.Pt], [s.Qs, p.Pw]], { fill: C.red, fo: 0.34, op: ar });
         D.area([[s.Qd, s.Pt], [s.Qd0, p.Pw], [s.Qd, p.Pw]], { fill: C.red, fo: 0.34, op: ar });
       }
       D.line(0, p.a, p.a, 0, { c: DEM, w: 5, pr: b });
-      D.line(0, p.b, S.X, p.b + S.X, { c: SUP, w: 5, pr: b });
+      D.line(0, p.b, S.X, p.b + p.s * S.X, { c: SUP, w: 5, pr: b });
       if (b > 0.9) {
         lineLabel(D, S, 'D', d, [0.92, 0.85, 0.96]);
-        D.label('S', D.along(function (q) { return p.b + q; }, [0.75 * S.X, 0.65 * S.X, 0.55 * S.X].filter(function (q) { return p.b + q < S.Y * 0.95; }), 12), { c: C.tGreen, size: S.fs });
+        D.label('S', D.along(function (q) { return p.b + p.s * q; }, [0.75 * S.X, 0.65 * S.X, 0.55 * S.X].filter(function (q) { return p.b + p.s * q < S.Y * 0.95; }), 12), { c: C.tGreen, size: S.fs });
       }
       // world price and the free-trade import gap
       D.line(0, p.Pw, S.X, p.Pw, { c: C.purple, w: 3, dash: '9 6', pr: b, layer: 'over' });
@@ -353,7 +355,7 @@
       }
       if (pr > 0 && s.ta > 0) {
         D.line(0, Pt, S.X, Pt, { c: C.red, w: 3.5, layer: 'over' });
-        D.yval(Pt, 'P_t ' + money(Pt), { c: C.tRed, dy: -9, op: pr });
+        D.yval(Pt, 'P_R ' + money(Pt), { c: C.tRed, dy: -9, op: pr });
       }
       if (qt > 0) {
         D.dot(s.Qs, s.Pt, { c: SUP, r: 9, pr: qt }); D.dot(s.Qd, s.Pt, { c: DEM, r: 9, pr: qt });
@@ -362,9 +364,10 @@
       }
       if (ar > 0.3 && s.ta > 0) {
         var o = seg(ar, 0.3, 1);
-        if (s.imp > 0) inArea(D, S, 'revenue ' + money(s.rev), (s.Qs + s.Qd) / 2, (p.Pw + s.Pt) / 2, { c: SLATE, op: o, size: S.ss, more: [{ x: S.x((s.Qs + s.Qd) / 2), y: S.y(s.Pt) - 10, anchor: 'middle' }] });
-        D.label('DWL ' + money(s.dwlP), [{ x: S.x((s.Qs0 + s.Qs) / 2), y: S.y(p.Pw) + 24, anchor: 'middle' }].concat(D.around(s.Qs0, p.Pw, 26).filter(function (c) { return c.y > S.y(p.Pw); })), { c: C.tRed, op: o, size: S.ss, prio: 0, ring: 90 });
-        D.label('DWL ' + money(s.dwlC), [{ x: S.x((s.Qd + s.Qd0) / 2), y: S.y(p.Pw) + 24, anchor: 'middle' }].concat(D.around(s.Qd0, p.Pw, 26).filter(function (c) { return c.y > S.y(p.Pw); })), { c: C.tRed, op: o, size: S.ss, prio: 0, ring: 90 });
+        inArea(D, S, (S.narrow ? 'a ' : 'a: PS +') + money(s.dPS), s.Qs0 * 0.45, (p.Pw + s.Pt) / 2, { c: C.tGold, op: o, size: S.ss, more: [{ x: S.x(s.Qs0 * 0.45), y: S.y(s.Pt) - 10, anchor: 'middle' }] });
+        if (s.imp > 0) inArea(D, S, (S.narrow ? 'c ' : 'c: revenue ') + money(s.rev), (s.Qs + s.Qd) / 2, (p.Pw + s.Pt) / 2, { c: SLATE, op: o, size: S.ss, more: [{ x: S.x((s.Qs + s.Qd) / 2), y: S.y(s.Pt) - 10, anchor: 'middle' }] });
+        D.label((S.narrow ? 'b ' : 'b: DWL ') + money(s.dwlP), [{ x: S.x((s.Qs0 + s.Qs) / 2), y: S.y(p.Pw) + 24, anchor: 'middle' }].concat(D.around(s.Qs0, p.Pw, 26).filter(function (c) { return c.y > S.y(p.Pw); })), { c: C.tRed, op: o, size: S.ss, prio: 0, ring: 90 });
+        D.label((S.narrow ? 'd ' : 'd: DWL ') + money(s.dwlC), [{ x: S.x((s.Qd + s.Qd0) / 2), y: S.y(p.Pw) + 24, anchor: 'middle' }].concat(D.around(s.Qd0, p.Pw, 26).filter(function (c) { return c.y > S.y(p.Pw); })), { c: C.tRed, op: o, size: S.ss, prio: 0, ring: 90 });
       }
       if (f.exploring && s.ta <= 0) corner(D, S, 'free trade: net gain ' + money(s.gain), { c: C.tPurple, size: S.ss });
     },
@@ -373,14 +376,14 @@
       var p = f.p, s = f.sol, g = f.g;
       return {
         rows: [['Domestic price', money(g.P), money(s.Pt)], ['Home production', num(g.qs, 1), num(s.Qs, 2)], ['Consumption', num(g.qd, 1), num(s.Qd, 2)], ['Imports', num(g.qd - g.qs, 1), num(s.imp, 2)]],
-        why: 'Imports now cost ' + money(p.Pw) + ' + ' + money(p.t) + ', so the home price rises to <b>' + money(s.Pt) + '</b>. Home firms expand to ' + num(s.Qs, 2) + ', buyers cut back to ' + num(s.Qd, 2) + ', and imports shrink from ' + num(s.imp0, 2) + ' to ' + num(s.imp, 2) + '. ' +
-          'Consumers lose ' + money(-s.dCS) + ', producers gain ' + money(s.dPS) + ', the government collects ' + money(p.t) + ' &times; ' + num(s.imp, 2) + ' = ' + money(s.rev) + '. That leaves <b>' + money(s.dwl) + '</b> lost to no one: the two red triangles. Revenue is a transfer, it does not offset them.'
+        why: 'Imports now cost P<sub>W</sub> + t = ' + money(p.Pw) + ' + ' + money(p.t) + ', so the home price rises to <b>P<sub>R</sub> = ' + money(s.Pt) + '</b>. Home firms expand to ' + num(s.Qs, 2) + ', buyers cut back to ' + num(s.Qd, 2) + ', and imports shrink from ' + num(s.imp0, 2) + ' to ' + num(s.imp, 2) + '. ' +
+          'Consumers lose a + b + c + d = ' + money(-s.dCS) + ', producers gain a = ' + money(s.dPS) + ', the government collects c = ' + money(p.t) + ' &times; ' + num(s.imp, 2) + ' = ' + money(s.rev) + '. That leaves b + d = <b>' + money(s.dwl) + '</b> lost to no one: the two red triangles (b = ' + money(s.dwlP) + ', d = ' + money(s.dwlC) + '). Revenue is a transfer, it does not offset them.'
       };
     },
     explore: {
       hint: 'Step the world price and the tariff. At t = $0 the readout shows the gains from trade over no trade; any tariff gives some back and burns the two red triangles.',
       controls: function (f) {
-        var p = f.p, Ps = (p.a + p.b) / 2;
+        var p = f.p, Ps = M.tariff.aut(p).P;
         return [
           { kind: 'stepper', label: 'P_W', get: function (f) { return f.p.Pw; }, set: function (f, v, fin) { f.p.Pw = fin ? Math.round(v * 2) / 2 : v; }, step: 0.5, min: Math.max(p.b + 0.5, Math.ceil((p.a - 0.95 * f.dom.X) * 2) / 2), max: Ps - 0.5, fmt: money, dur: 300 },
           { kind: 'stepper', label: 'Tariff t', get: function (f) { return f.p.t; }, set: function (f, v, fin) { f.p.t = fin ? Math.round(v * 2) / 2 : v; }, step: 0.5, min: 0, max: 6, fmt: money, dur: 300 }
@@ -398,10 +401,19 @@
   /* =====================================================================
      8.4  Monopoly two-step rule (has a film)
      ===================================================================== */
+  // the Fig 8.5 step: going from Q to Q + 1 units, the new unit brings its price (gain) but every earlier
+  // unit loses the price cut (loss); MR is gain minus loss
+  function unitStep(p, Q) { var P0 = p.a - Q, P1 = p.a - Q - 1; return { Q: Q, P0: P0, P1: P1, gain: P1, loss: Q * (P0 - P1), mr: P1 - Q * (P0 - P1) }; }
+  function oneMore(p, Qm) {
+    var u = unitStep(p, Qm);
+    if (u.P1 <= 0) return '';
+    return 'One more unit: going from ' + num(Qm, 2) + ' to ' + num(Qm + 1, 2) + ' units the price falls to ' + money(u.P1) + ', so the new unit brings ' + money(u.gain) + ' but the ' + num(Qm, 2) + ' earlier units lose ' + money(u.loss) +
+      ': MR = ' + money(u.mr) + (u.mr < p.c ? ', below its ' + money(p.c) + ' cost' : '') + '.';
+  }
   var f84 = {
     key: 'f84', num: '8.4', topic: 'Monopoly two-step rule', short: 'Monopoly two-step', model: M.mono, axes: AX, aspect: 0.8,
     film: { name: 'fig84-monopoly', label: 'Animation: Monopoly in two steps', title: 'Watch first, 41 seconds',
-      caption: 'With demand P = 10 - Q and marginal cost $2, the monopolist sets MR = MC to choose Q = 4, then reads the price, $6, off the demand curve. Then do it yourself on new numbers.' },
+      caption: 'With demand P = 10 - Q and marginal cost $2, the monopolist sets MR = MC to choose Q = 4, then reads the price, $6, off the demand curve. The film predates the textbook; the figure below uses its benchmark, MC = $4.' },
     question: 'Find the monopoly outcome: draw MR, set MR = MC, then read the price.',
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -479,6 +491,15 @@
         inArea(D, S, 'profit ' + money(s.pi), s.Qm / 2, (s.Pm + p.c) / 2, { c: C.tGold, op: o, size: S.ss });
         D.label('DWL ' + money(s.DWL), D.around((2 * s.Qm + s.Qc) / 3, (s.Pm + 2 * p.c) / 3, 4).concat(D.around(lerp(s.Qm, s.Qc, 0.55), lerp(s.Pm, p.c, 0.55), 30)), { c: C.tRed, op: o, size: S.ss, prio: 0, ring: 80 });
       }
+      if (f.exploring && f.ex.unit === 'on' && s.Qm + 1 < p.a) {
+        // Fig 8.5: the gain (the new unit at its price) and the loss (the price cut on the earlier units)
+        var u = unitStep(p, s.Qm);
+        D.area(box(s.Qm, 0, s.Qm + 1, u.P1), { fill: C.green, fo: 0.3, stroke: C.green, sw: 2, layer: 'over' });
+        D.area(box(0, u.P1, s.Qm, u.P0), { fill: C.red, fo: 0.35, stroke: C.red, sw: 2, layer: 'over' });
+        D.label('gain +' + money(u.gain), [{ x: S.x(s.Qm + 1) + 10, y: S.y(u.P1 / 2), anchor: 'start' }, { x: S.x(s.Qm + 1) + 10, y: S.y(u.P1 * 0.3), anchor: 'start' }], { c: C.tGreen, size: S.ss, prio: 0 });
+        D.label('loss -' + money(u.loss), [{ x: S.x(s.Qm / 2), y: S.y(u.P0) - 12, anchor: 'middle' }, { x: S.x(s.Qm / 2), y: S.y(u.P0) - 40, anchor: 'middle' }], { c: C.tRed, size: S.ss, prio: 0 });
+        corner(D, S, 'MR = ' + money(u.gain) + ' - ' + money(u.loss) + ' = ' + money(u.mr), { size: S.ss });
+      }
       if (wrong) {
         D.dot(s.Qm, p.c, { c: C.red, r: 10 });
         D.label('wrong: P read off MR = ' + money(p.c), [{ x: S.x(s.Qm) + 16, y: S.y(p.c) + 30, anchor: 'start' }, { x: S.x(s.Qm) - 16, y: S.y(p.c) + 30, anchor: 'end' }], { c: C.tRed, prio: 0, size: S.ss });
@@ -490,25 +511,26 @@
       return {
         rows: [['MR hits zero at', num(g.mr, 2), num(s.mr0, 2)], ['Q<sub>M</sub> (MR = MC)', num(g.q, 2), num(s.Qm, 2)], ['P<sub>M</sub> (from demand)', money(g.p), money(s.Pm)], ['Profit', '', money(s.pi)]],
         why: 'For P = ' + p.a + ' - Q, MR = ' + p.a + ' - 2Q: same start, twice as steep, zero at ' + num(s.mr0, 2) + '. Step 1: ' + p.a + ' - 2Q = ' + num(p.c, 2) + ' gives <b>Q<sub>M</sub> = ' + num(s.Qm, 2) + '</b>. Step 2: go up to demand, not MR: <b>P<sub>M</sub> = ' + p.a + ' - ' + num(s.Qm, 2) + ' = ' + money(s.Pm) + '</b>. ' +
-          'Profit is the gold rectangle, ' + num(s.Qm, 2) + ' &times; (' + money(s.Pm) + ' - ' + money(p.c) + ') = ' + money(s.pi) + '. Reading the price off MR would give ' + money(p.c) + ', just MC.' +
+          'Profit is the gold rectangle, ' + num(s.Qm, 2) + ' &times; (' + money(s.Pm) + ' - ' + money(p.c) + ') = ' + money(s.pi) + '. Reading the price off MR would give ' + money(p.c) + ', just MC. ' + oneMore(p, s.Qm) +
           (!f.skipped && Math.abs(g.p - p.c) < 0.3 ? ' Your price sits on MC: that is the classic mistake.' : '')
       };
     },
     explore: {
-      init: function (f) { f.ex.mode = 'demand'; },
-      hint: 'Step the demand intercept a and the cost c. Flip to the common mistake to see how reading the price from MR understates it.',
+      init: function (f) { f.ex.mode = 'demand'; f.ex.unit = 'off'; },
+      hint: 'Step the demand intercept a and the cost c. Flip to the common mistake to see how reading the price from MR understates it, or show the gain and loss from selling one more unit (Fig 8.5).',
       controls: function (f) {
         var amax = Math.min(16, Math.floor(f.dom.Y * 0.95));
         return [
           { kind: 'stepper', label: 'a', get: function (f) { return f.p.a; }, set: function (f, v, fin) { f.p.a = fin ? Math.round(v * 2) / 2 : v; }, step: 0.5, min: Math.max(6, f.p.c + 2), max: amax, fmt: function (v) { return num(v, 2); }, dur: 300 },
           { kind: 'stepper', label: 'MC', get: function (f) { return f.p.c; }, set: function (f, v, fin) { f.p.c = fin ? Math.round(v * 2) / 2 : v; }, step: 0.5, min: 0, max: 6, fmt: money, dur: 300 },
-          { kind: 'seg', label: 'Price read from', options: [['demand', 'Demand'], ['mr', 'MR (the mistake)']], get: function (f) { return f.ex.mode; }, set: function (f, v) { f.ex.mode = v; } }
+          { kind: 'seg', label: 'Price read from', options: [['demand', 'Demand'], ['mr', 'MR (the mistake)']], get: function (f) { return f.ex.mode; }, set: function (f, v) { f.ex.mode = v; } },
+          { kind: 'seg', label: 'One more unit', options: [['off', 'Hide'], ['on', 'Gain and loss']], get: function (f) { return f.ex.unit; }, set: function (f, v) { f.ex.unit = v; } }
         ];
       },
       readout: function (f) {
         var p = f.p, s = f.sol;
         if (p.c >= p.a - 0.5) return 'MC is at or above the demand intercept: nothing is worth making.';
-        return 'Q<sub>M</sub> = (' + num(p.a, 2) + ' - ' + num(p.c, 2) + ')/2 = <b>' + num(s.Qm, 2) + '</b>, P<sub>M</sub> = <b>' + money(s.Pm) + '</b>, profit <b class="c-gold">' + money(s.pi) + '</b>, CS ' + money(s.CS) + ', DWL <b class="c-red">' + money(s.DWL) + '</b>.';
+        return 'Q<sub>M</sub> = (' + num(p.a, 2) + ' - ' + num(p.c, 2) + ')/2 = <b>' + num(s.Qm, 2) + '</b>, P<sub>M</sub> = <b>' + money(s.Pm) + '</b>, profit <b class="c-gold">' + money(s.pi) + '</b>, CS ' + money(s.CS) + ', DWL <b class="c-red">' + money(s.DWL) + '</b>.' + (f.ex.unit === 'on' ? ' ' + oneMore(p, s.Qm) : '');
       }
     }
   };
@@ -711,11 +733,11 @@
     qs.forEach(function (q) { var P = p.a - q; if (P > p.c && q > prev) D.area(box(prev, p.c, q, P), o); prev = q; });
   }
   var f88 = {
-    key: 'f88', num: '8.8', topic: 'Block pricing: approaching PPD from 2nd degree', short: 'Block pricing', model: M.blocks, axes: AX,
+    key: 'f88', num: '8.8', topic: 'Block pricing: a quantity-discount schedule (beyond the chapter)', short: 'Block pricing', model: M.blocks, axes: AX,
     question: function (f) { return 'The firm sells in ' + f.p.n + ' price blocks. Where should each block end?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Demand is <b>P = ' + num(p.a, 2) + ' - Q</b> and MC = <b>' + money(p.c) + '</b> (efficient output ' + num(s.Qs, 2) + '). Each block sells to the next group of buyers at the willingness to pay of its <b>last</b> unit, so everyone in the block buys. ' +
+      return 'Demand is <b>P = ' + num(p.a, 2) + ' - Q</b> and MC = <b>' + money(p.c) + '</b> (efficient output ' + num(s.Qs, 2) + '). Each block sells to the next group of buyers at the willingness to pay of its <b>last</b> unit, so everyone in the block buys: a quantity-discount schedule, one form of second-degree discrimination (&sect;8.6.2), though the chapter works it through a menu instead. ' +
         'With one block this is the plain monopoly (' + num(s.Qs / 2, 2) + ' units, profit ' + money(s.piM) + ').';
     },
     steps: [{ kind: 'drag', label: function (f) { return 'Where the ' + f.p.n + ' blocks end'; },
@@ -798,21 +820,21 @@
      8.9  Market separation (third degree)
      ===================================================================== */
   var LEI = C.green, LEIT = C.tGreen;
-  // rule 3: one equal-profit family (P - MC)Q = L serves both markets, each measured on its own quantity;
-  // it touches business demand at that market's best profit and leisure demand at its own
+  // rule 3: one equal-profit family (P - MC)Q = L serves both groups, each measured on its own quantity;
+  // it touches group 1's demand at that group's best profit and group 2's demand at its own
   var pull89 = isoPull('pi', M.separate, function () { return 0; }, { ray: function (f) { return [0.3 * f.dom.X, f.p.c + 0.18 * (f.p.a2 - f.p.c)]; } });
   var f89 = {
-    key: 'f89', num: '8.9', topic: 'Market separation: 3rd degree PD', short: 'Market separation', model: M.separate, axes: AX, narrowAspect: 1.3,
-    question: 'The airline can price business and leisure travellers separately. Set the profit-maximizing price in each market.',
+    key: 'f89', num: '8.9', topic: 'Third-degree price discrimination: two groups', short: 'Third degree', model: M.separate, axes: AX, narrowAspect: 1.3,
+    question: 'The firm can tell two groups apart and stop resale. Set the profit-maximizing price for each group.',
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Business: <b>P = ' + p.a1 + ' - Q</b> (blue). Leisure: <b>P = ' + p.a2 + ' - Q/2</b> (green). MC = <b>' + money(p.c) + '</b> per seat. ' +
+      return 'Group 1: <b>P = ' + p.a1 + ' - Q</b> (blue). Group 2: <b>P = ' + p.a2 + ' - Q/2</b> (green). MC = <b>' + money(p.c) + '</b> for both. The firm tells the groups apart by a trait it can see (student status, age, country). ' +
         'Right now everyone pays one price, ' + money(s.uP) + ' (dashed). Both points start there. ' +
         'Every point on the plum dashed curve earns the same profit in a market, (P - MC) &times; Q; pull it to read the level.';
     },
     steps: [
-      { kind: 'drag', label: 'Business price', prompt: 'Slide the plum point on the blue business demand to its best price. To check, pull the dashed equal-profit curve until it just touches that demand.', check: function (f) { return f.g.m1; } },
-      { kind: 'drag', label: 'Leisure price', prompt: 'Now slide the plum point on the green leisure demand. The same dashed curve, pulled until it just touches the green line, marks its best price.', check: function (f) { return f.g.m2; } }
+      { kind: 'drag', label: 'Group 1 price', prompt: 'Slide the plum point on the blue group 1 demand to its best price. To check, pull the dashed equal-profit curve until it just touches that demand.', check: function (f) { return f.g.m1; } },
+      { kind: 'drag', label: 'Group 2 price', prompt: 'Now slide the plum point on the green group 2 demand. The same dashed curve, pulled until it just touches the green line, marks its best price.', check: function (f) { return f.g.m2; } }
     ],
     kbdHint: KBD_LINE + ' Space switches points and the dashed curve\'s knob.',
     initGuess: function (f) { var P0 = f.sol.start; return { P1: P0, P2: P0, m1: false, m2: false }; },
@@ -833,8 +855,8 @@
       D.line(0, p.a2, 2 * p.a2, 0, { c: LEI, w: 5, pr: b });
       hline(D, S, p.c, { c: MC, w: 4, pr: b });
       if (b > 0.9) {
-        lineLabel(D, S, S.narrow ? 'business' : 'business: P = ' + p.a1 + ' - Q', d1, [0.12, 0.2, 0.06, 0.3]);
-        lineLabel(D, S, S.narrow ? 'leisure' : 'leisure: P = ' + p.a2 + ' - Q/2', d2, [0.86, 0.78, 0.92, 0.7], { c: LEIT, pref: 'below' });
+        lineLabel(D, S, S.narrow ? 'group 1' : 'group 1: P = ' + p.a1 + ' - Q', d1, [0.12, 0.2, 0.06, 0.3]);
+        lineLabel(D, S, S.narrow ? 'group 2' : 'group 2: P = ' + p.a2 + ' - Q/2', d2, [0.86, 0.78, 0.92, 0.7], { c: LEIT, pref: 'below' });
         D.label('MC = ' + money(p.c), [{ x: S.x1 - 6, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y(p.c) + 26, anchor: 'end' }], { c: MCT, size: S.fs, prio: 0 });
       }
       if (!f.exploring || uni) {
@@ -877,9 +899,10 @@
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g;
       return {
-        rows: [['Business price', money(g.P1), money(s.P1)], ['Leisure price', money(g.P2), money(s.P2)], ['Profit', '', money(s.pi)], ['vs one price', '', money(s.uPi)]],
-        why: 'Treat each market as its own monopoly: MR<sub>1</sub> = ' + p.a1 + ' - 2Q = ' + num(p.c, 2) + ' gives Q<sub>1</sub> = ' + num(s.Q1, 2) + ' and <b>P<sub>1</sub> = ' + money(s.P1) + '</b>; MR<sub>2</sub> = ' + p.a2 + ' - Q = ' + num(p.c, 2) + ' gives Q<sub>2</sub> = ' + num(s.Q2, 2) + ' and <b>P<sub>2</sub> = ' + money(s.P2) + '</b>. ' +
-          'At those prices business demand is less elastic (|e| = ' + num(-s.e1, 2) + ' vs ' + num(-s.e2, 2) + '), so it pays the bigger markup: Lerner ' + num(s.L1, 2) + ' vs ' + num(s.L2, 2) + '. Profit ' + money(s.pi) + ' beats the single price by ' + money(s.gain) + '.'
+        rows: [['Group 1 price', money(g.P1), money(s.P1)], ['Group 2 price', money(g.P2), money(s.P2)], ['Profit', '', money(s.pi)], ['vs one price', '', money(s.uPi)]],
+        why: 'Treat each group as its own monopoly: MR<sub>1</sub> = ' + p.a1 + ' - 2Q = ' + num(p.c, 2) + ' gives Q<sub>1</sub> = ' + num(s.Q1, 2) + ' and <b>P<sub>1</sub> = ' + money(s.P1) + '</b>; MR<sub>2</sub> = ' + p.a2 + ' - Q = ' + num(p.c, 2) + ' gives Q<sub>2</sub> = ' + num(s.Q2, 2) + ' and <b>P<sub>2</sub> = ' + money(s.P2) + '</b>. ' +
+          'At those prices group 1 is less elastic (e<sub>d</sub> = ' + num(s.e1, 2) + ' vs ' + num(s.e2, 2) + '), so it pays the bigger markup: Lerner ' + num(s.L1, 2) + ' vs ' + num(s.L2, 2) + '. Profit ' + money(s.pi) + ' beats the single price (' + money(s.uP) + ') by ' + money(s.gain) + '. ' +
+          'Total surplus ' + (s.dTS < -0.005 ? 'falls by ' + money(-s.dTS) : s.dTS > 0.005 ? 'rises by ' + money(s.dTS) : 'does not change') + ' against one price' + (Math.abs(s.Q1 + s.Q2 - s.uQ1 - s.uQ2) < 1e-6 ? ': output is ' + num(s.Q1 + s.Q2, 2) + ' either way, but units move to buyers who value them less' : '') + ', so third-degree discrimination can lower total surplus.'
       };
     },
     explore: {
@@ -893,200 +916,11 @@
       },
       readout: function (f) {
         var s = f.sol;
-        if (f.ex.mode === 'uni') return 'One price ' + money(s.uP) + ': business buys ' + num(s.uQ1, 2) + ', leisure ' + num(s.uQ2, 2) + ', profit <b class="c-gold">' + money(s.uPi) + '</b>.';
-        return 'Business ' + money(s.P1) + ' (' + num(s.Q1, 2) + ' seats), leisure ' + money(s.P2) + ' (' + num(s.Q2, 2) + ' seats). Profit <b class="c-gold">' + money(s.pi) + '</b>, ' + money(s.gain) + ' more than one price.';
+        if (f.ex.mode === 'uni') return 'One price ' + money(s.uP) + ': group 1 buys ' + num(s.uQ1, 2) + ', group 2 ' + num(s.uQ2, 2) + ', profit <b class="c-gold">' + money(s.uPi) + '</b>, total surplus ' + money(s.uTS) + '.';
+        return 'Group 1 ' + money(s.P1) + ' (' + num(s.Q1, 2) + ' units), group 2 ' + money(s.P2) + ' (' + num(s.Q2, 2) + ' units). Profit <b class="c-gold">' + money(s.pi) + '</b>, ' + money(s.gain) + ' more than one price; total surplus ' + money(s.TS) + '.';
       }
     }
   };
 
-  /* =====================================================================
-     8.10  Natural monopoly regulation
-     ===================================================================== */
-  var ACC = C.orange, ACT = C.tOrange, MCG = C.green;
-  function acFn(p) { return function (q) { return q > 0 ? p.F / q + p.c : Infinity; }; }
-  // rule 3: equal-profit curves (P - MC)Q - F = L; L = 0 is AC itself, the one that just touches demand is
-  // the unregulated monopoly
-  var pull810 = isoPull('pi', M.natmono, function (f) { return f.p.F; }, { ray: function (f) { return [0.5 * (f.p.a - f.p.c), f.p.c + 0.5 * (f.p.a - f.p.c)]; } });
-  var f810 = {
-    key: 'f810', num: '8.10', topic: 'Natural monopoly regulation dilemma', short: 'Natural monopoly', model: M.natmono, axes: AX,
-    question: 'A natural monopoly: what price would it charge on its own, and what is the lowest price a regulator can set without a subsidy?',
-    setup: function (f) {
-      var p = f.p;
-      return 'Demand is <b>P = ' + p.a + ' - Q</b>; costs are <b>TC = ' + p.F + ' + ' + bnum(p.c) + 'Q</b>, so MC = ' + money(p.c) + ' and AC = ' + p.F + '/Q + ' + p.c + ' falls forever: one firm serves the market most cheaply. ' +
-        'Pricing at MC would be efficient but lose the fixed cost.';
-    },
-    steps: [
-      { kind: 'drag', label: 'Unregulated price', prompt: 'Slide the plum point along demand to the price the monopolist picks on its own. To check, pull the dashed equal-profit curve until it just touches demand (at a profit of $0 it is the AC curve).', check: function (f) { return f.g.mm; } },
-      { kind: 'drag', label: 'Lowest break-even price', prompt: 'Now slide the second point, which starts at P = MC, to the lowest price at which the firm still covers its costs.', check: function (f) { return f.g.ma; } }
-    ],
-    kbdHint: KBD_LINE + ' Space switches points.',
-    initGuess: function (f) { var p = f.p; return { Pm: Math.round((p.a - 0.18 * (p.a - p.c)) * 2) / 2, Pa: p.c, mm: false, ma: false }; },
-    handles: function (f, S) {
-      var p = f.p, g = f.g, d = dm(p.a, 1);
-      if (!f.predicting) return [];
-      var h1 = onDem(f, d, g.Pm, function (f, P) { f.g.Pm = P; f.g.mm = true; }, { c: PLUM, step: 0, active: f.cur === 0, lo: p.c, hi: p.a - 0.5, id: 'm' });
-      var kn = pull810.handle(f, S);
-      if (f.cur < 1) return [h1, kn].filter(Boolean);
-      var h2 = onDem(f, d, g.Pa, function (f, P) { f.g.Pa = P; f.g.ma = f.g.ma || Math.abs(P - f.p.c) > 0.15; }, { c: PLUM, step: 1, active: f.cur === 1, lo: p.c, hi: p.a - 0.5, id: 'a' });
-      return [h2, h1, kn].filter(Boolean);
-    },
-    // rule 2: average cost at Q and the profit PQ - F - MC Q of the point under the pointer. Both answers sit
-    // where these hit a maximum or zero along demand: Explore only.
-    hover: { snap: 0.1, value: exOnly(function (f, x, y) { var p = f.p; return x > 0 ? 'AC ' + m2(p.F / x + p.c) + ', profit ' + m2((y - p.c) * x - p.F) : null; }) },
-    render: function (f, S, D) {
-      var p = f.p, s = f.sol, b = f.base(), g = f.g, d = dm(p.a, 1), ac = acFn(p);
-      var reg = f.exploring ? f.ex.reg : null, tm = f.t('mono'), ta = f.t('ac');
-      var showM = reg === 'mono' || (!f.exploring && tm > 0), showA = reg === 'ac' || (!f.exploring && ta > 0), showC = reg === 'mc';
-      var om = f.exploring ? 1 : tm * (1 - ta * 0.75), oa = f.exploring ? 1 : ta;
-      if (showM) {
-        D.area([[0, p.a], [s.Qm, s.Pm], [0, s.Pm]], { fill: C.blue, fo: 0.18, op: om });
-        D.area(box(0, s.ACm, s.Qm, s.Pm), { fill: C.gold, fo: 0.34, op: om });
-        D.area([[s.Qm, s.Pm], [s.Qc, p.c], [s.Qm, p.c]], { fill: C.red, fo: 0.3, op: om });
-      }
-      if (showA) {
-        D.area([[0, p.a], [s.Qa, s.Pa], [0, s.Pa]], { fill: C.blue, fo: 0.2, op: oa });
-        D.area([[s.Qa, s.Pa], [s.Qc, p.c], [s.Qa, p.c]], { fill: C.red, fo: 0.34, op: oa });
-      }
-      if (showC) {
-        D.area([[0, p.a], [s.Qc, p.c], [0, p.c]], { fill: C.blue, fo: 0.2 });
-        D.area(box(0, p.c, s.Qc, s.ACc), { fill: C.red, fo: 0.3, stroke: C.red, sw: 2 });
-      }
-      D.line(0, p.a, p.a, 0, { c: DEM, w: 5, pr: b });
-      D.line(0, p.a, p.a / 2, 0, { c: MR, w: 3, dash: '10 7', pr: b, op: 0.8 });
-      hline(D, S, p.c, { c: MCG, w: 3.5, dash: '10 6', pr: b });
-      D.fn(ac, p.F / (S.Y - p.c) * 1.02, S.X, { c: ACC, w: 4.5, pr: b });
-      if (b > 0.9) {
-        lineLabel(D, S, 'D', d, [0.9, 0.85, 0.95]);
-        D.label('MR', D.along(function (q) { return p.a - 2 * q; }, [0.44 * p.a, 0.4 * p.a, 0.36 * p.a], 10, 'below'), { c: MRT, size: S.ss });
-        D.label('MC', [{ x: S.x1 - 6, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y(p.c) + 26, anchor: 'end' }], { c: C.tGreen, size: S.fs, prio: 0 });
-        D.label('AC', D.along(ac, [0.18 * S.X, 0.24 * S.X, 0.3 * S.X, 0.12 * S.X].filter(function (q) { return ac(q) < S.Y * 0.95; }), 12), { c: ACT, size: S.fs });
-      }
-      if (f.predicting) {
-        if (!busy(f, 'm')) D.near(qOf(d, g.Pm), g.Pm, f.cur === 0 && !g.mm ? 'drag me' : money(g.Pm), { c: PLUM, d: 22, ring: 60, size: S.ss });
-        if (f.cur >= 1) { var qa = qOf(d, g.Pa); D.line(0, g.Pa, qa, g.Pa, { c: PLUM, w: 2, dash: '5 6', layer: 'over', reg: false }); if (!busy(f, 'a')) D.near(qa, g.Pa, money(g.Pa), { c: PLUM, d: 22, ring: 60, size: S.ss }); }
-        pull810.render(f, S, D);
-        return;
-      }
-      if (f.ghostOn()) { D.ghost(qOf(d, g.Pm), g.Pm, { op: f.gOp() }); D.ghost(qOf(d, g.Pa), g.Pa, { op: f.gOp() }); youTag(f, D, qOf(d, g.Pa), g.Pa); }
-      if (showM) {
-        D.dot(s.Qm, s.Pm, { c: C.ink, r: 9, pr: f.exploring ? 1 : tm });
-        D.near(s.Qm, s.Pm, 'monopoly ' + money(s.Pm), { c: C.ink, op: om, d: 20, prio: 0, ring: 90, size: S.ss });
-      }
-      if (showA) {
-        D.dot(s.Qa, s.Pa, { c: C.ink, r: 10, pr: oa });
-        D.drop(s.Qa, s.Pa, { pr: oa });
-        D.near(s.Qa, s.Pa, 'P = AC ' + money(s.Pa), { c: C.ink, op: oa, d: 20, prio: 0, ring: 90, size: S.ss });
-      }
-      if (showC) { D.dot(s.Qc, p.c, { c: C.ink, r: 9 }); D.label('loss ' + money(s.lossC), [{ x: S.x(s.Qc / 2), y: S.y((p.c + s.ACc) / 2) + 6, anchor: 'middle' }], { c: C.tRed, prio: 0, size: S.ss, ring: 40 }); }
-      if (f.exploring) corner(D, S, reg === 'mono' ? 'profit ' + money(s.piM) + ', DWL ' + money(s.dwlM) : reg === 'ac' ? 'profit $0, DWL ' + money(s.dwlA) : 'loss ' + money(s.lossC) + ', DWL $0', { size: S.ss });
-    },
-    reveal: function () { return [['ghost', 0, 400], ['mono', 300, 1000], ['ac', 1600, 1000]]; },
-    verdict: function (f) {
-      var p = f.p, s = f.sol, g = f.g;
-      return {
-        rows: [['Unregulated price', money(g.Pm), money(s.Pm)], ['Lowest break-even price', money(g.Pa), money(s.Pa)], ['P = MC', '', 'loss ' + money(s.lossC)], ['DWL: unregulated, P = AC', '', money(s.dwlM) + ', ' + money(s.dwlA)]],
-        why: 'On its own the firm sets MR = MC: Q = ' + num(s.Qm, 2) + ', <b>P = ' + money(s.Pm) + '</b>, profit ' + money(s.piM) + ' and DWL ' + money(s.dwlM) + '. At P = MC it would sell ' + num(s.Qc, 2) + ' but lose its whole fixed cost, ' + money(s.lossC) + '. ' +
-          'Average-cost pricing sets P where demand cuts AC on the right: (' + p.a + ' - Q - ' + p.c + ')Q = ' + p.F + ' gives Q = ' + num(s.Qa, 2) + ', <b>P = ' + money(s.Pa) + '</b>. Zero profit, no subsidy, and DWL falls to ' + money(s.dwlA) + ': the second best.'
-      };
-    },
-    explore: {
-      init: function (f) { f.ex.reg = 'ac'; },
-      hint: 'Click each regime to compare. There is no free lunch: efficiency needs a subsidy, viability leaves some DWL.',
-      controls: [{ kind: 'seg', label: 'Regime', options: [['mono', 'Unregulated'], ['mc', 'Regulate: P = MC'], ['ac', 'Regulate: P = AC']], get: function (f) { return f.ex.reg; }, set: function (f, v) { f.ex.reg = v; } }],
-      readout: function (f) {
-        var s = f.sol, r = f.ex.reg;
-        if (r === 'mono') return 'Unregulated: Q = ' + num(s.Qm, 2) + ', P = ' + money(s.Pm) + ', profit <b class="c-gold">' + money(s.piM) + '</b> (AC ' + money(s.ACm) + '), DWL <b class="c-red">' + money(s.dwlM) + '</b>. Efficient? No. Profitable? Yes.';
-        if (r === 'mc') return 'P = MC: Q = ' + num(s.Qc, 2) + ', P = ' + money(f.p.c) + ', loss <b class="c-red">' + money(s.lossC) + '</b> (needs a subsidy), DWL $0. Efficient? Yes. Viable? No.';
-        return 'P = AC: Q = ' + num(s.Qa, 2) + ', P = ' + money(s.Pa) + ', profit $0, DWL <b class="c-red">' + money(s.dwlA) + '</b>. Second best, and viable.';
-      }
-    }
-  };
-
-  /* =====================================================================
-     8.11  Two-tier pricing and cross-subsidy
-     ===================================================================== */
-  function tiers(D, S, p, PA, op, labels) {
-    var w = M.twotier.parts(p, PA), o = op == null ? 1 : op;
-    if (w.QA > 0) D.area(PA >= w.ACR ? box(0, w.ACR, w.QA, PA) : box(0, PA, w.QA, w.ACR), { fill: PA >= w.ACR ? C.green : C.red, fo: 0.34, op: o, stroke: PA >= w.ACR ? C.green : C.red, sw: 1.5 });
-    if (w.QR > w.QA) D.area(p.PR <= w.ACR ? box(w.QA, p.PR, w.QR, w.ACR) : box(w.QA, w.ACR, w.QR, p.PR), { fill: p.PR <= w.ACR ? C.red : C.green, fo: 0.32, op: o, stroke: p.PR <= w.ACR ? C.red : C.green, sw: 1.5 });
-    if (labels) {
-      if (w.QA > 0) inArea(D, S, (w.hi >= 0 ? '+' : '-') + money(Math.abs(w.hi)), w.QA / 2, (PA + w.ACR) / 2, { c: w.hi >= 0 ? C.tGreen : C.tRed, op: o, size: S.ss, more: [{ x: S.x(w.QA / 2), y: S.y(Math.max(PA, w.ACR)) - 10, anchor: 'middle' }] });
-      if (w.QR > w.QA) D.label((w.lo >= 0 ? '+' : '-') + money(Math.abs(w.lo)), [{ x: S.x((w.QA + w.QR) / 2), y: S.y(Math.min(p.PR, w.ACR)) + 24, anchor: 'middle' }, { x: S.x(w.QR) + 12, y: S.y((p.PR + w.ACR) / 2) + 6, anchor: 'start' }], { c: w.lo >= 0 ? C.tGreen : C.tRed, op: o, size: S.ss, prio: 0, ring: 50 });
-    }
-    return w;
-  }
-  var f811 = {
-    key: 'f811', num: '8.11', topic: 'Two-tier pricing and cross-subsidization', short: 'Two-tier pricing', model: M.twotier, axes: AX, narrowAspect: 1.15,
-    question: function (f) { return 'Low-tier customers pay ' + money(f.p.PR) + '. How low can the high-tier price P_A go before the firm stops breaking even?'; },
-    setup: function (f) {
-      var p = f.p, s = f.sol;
-      return 'Demand is <b>P = ' + p.a + ' - Q</b>, <b>TC = ' + p.F + ' + ' + bnum(p.c) + 'Q</b>. The ' + num(s.QR, 2) + ' customers with the highest values are split: the first Q<sub>A</sub> = ' + p.a + ' - P<sub>A</sub> pay the high price P<sub>A</sub>, the rest pay P<sub>R</sub> = ' + money(p.PR) + '. ' +
-        'Against average cost AC(' + num(s.QR, 2) + ') = ' + money(s.ACR) + ', the high tier earns the green area and the low tier loses the red one.';
-    },
-    steps: [{ kind: 'drag', label: 'The lowest break-even P_A', prompt: 'Slide P<sub>A</sub> down the demand curve until the green profit just covers the red loss.', check: function (f) { return Math.abs(f.g.PA - f.p.PA0) > 0.2 ? true : 'Slide it along the curve first.'; } }],
-    kbdHint: KBD_LINE,
-    initGuess: function (f) { return { PA: f.p.PA0 }; },
-    handles: function (f) {
-      var p = f.p, d = dm(p.a, 1);
-      if (f.predicting) return [onDem(f, d, f.g.PA, function (f, P) { f.g.PA = P; }, { c: PLUM, step: 0, active: !f.done[0], lo: p.PR + 0.1, hi: p.a - 0.5, id: 'pa', qn: 'Q_A', pn: 'P_A' })];
-      if (f.exploring) return [onDem(f, d, f.ex.PA, function (f, P) { f.ex.PA = P; }, { lo: p.PR + 0.1, hi: p.a - 0.5, active: !f.ex.touched, id: 'xpa', qn: 'Q_A', pn: 'P_A',
-        extra: function (f) { return 'net profit ' + m2(M.twotier.profit(f.p, f.ex.PA)); } })];
-      return [];
-    },
-    // rule 2: average cost at the quantity under the pointer (the dashed AC(Q_R) line is one reading of it).
-    // It does not locate the break-even price, so it shows in the question too.
-    hover: { snap: 0.1, value: function (f, x) { return x > 0 ? 'AC ' + m2(f.p.F / x + f.p.c) : null; } },
-    render: function (f, S, D) {
-      var p = f.p, s = f.sol, b = f.base(), g = f.g, d = dm(p.a, 1), ac = acFn(p), bal = f.t('bal');
-      var PA = f.predicting ? g.PA : f.exploring ? f.ex.PA : lerp(g.PA, s.PA, bal);
-      var w = tiers(D, S, p, PA, b * (f.predicting ? 0.85 : 1), !f.predicting && (f.exploring || bal > 0.95));
-      D.line(0, p.a, p.a, 0, { c: DEM, w: 5, pr: b });
-      D.line(0, p.a, p.a / 2, 0, { c: MR, w: 2.5, dash: '10 7', pr: b, op: 0.55 });
-      hline(D, S, p.c, { c: MCG, w: 3.5, dash: '10 6', pr: b });
-      D.fn(ac, p.F / (S.Y - p.c) * 1.02, S.X, { c: ACC, w: 4.5, pr: b });
-      D.line(0, w.ACR, w.QR, w.ACR, { c: ACC, w: 2.5, dash: '4 6', pr: b, layer: 'over' });
-      if (b > 0.9) {
-        lineLabel(D, S, 'D', d, [0.92, 0.86, 0.96]);
-        D.label('MC', [{ x: S.x1 - 6, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y(p.c) + 26, anchor: 'end' }], { c: C.tGreen, size: S.fs, prio: 0 });
-        D.label('AC', D.along(ac, [0.14 * S.X, 0.2 * S.X, 0.26 * S.X, 0.1 * S.X].filter(function (q) { return ac(q) < S.Y * 0.95; }), 12), { c: ACT, size: S.fs });
-        D.label('AC(Q_R) ' + money(w.ACR), [{ x: S.x(w.QR) + 10, y: S.y(w.ACR) + 6, anchor: 'start' }, { x: S.x(w.QR) + 10, y: S.y(w.ACR) - 10, anchor: 'start' }], { c: ACT, size: S.ss, prio: 0 });
-      }
-      // the low tier
-      D.line(0, p.PR, w.QR, p.PR, { c: C.ink, w: 2.5, dash: '8 6', pr: b, layer: 'over' });
-      D.dot(w.QR, p.PR, { c: C.ink, r: 7, pr: b });
-      if (b > 0.5) D.yval(p.PR, 'P_R ' + money(p.PR), { c: C.ink, dy: 22 });
-      var qa = qOf(d, PA);
-      D.line(0, PA, qa, PA, { c: f.predicting ? PLUM : C.ink, w: 2.5, dash: '8 6', layer: 'over', reg: false });
-      if (f.predicting) { if (!busy(f, 'pa')) D.yval(PA, 'P_A ' + money(PA), { c: PLUM, dy: -9 }); return; }
-      if (f.ghostOn()) { D.ghost(qOf(d, g.PA), g.PA, { op: f.gOp() }); youTag(f, D, qOf(d, g.PA), g.PA); }
-      D.dot(qa, PA, { c: C.ink, r: 9 });
-      if (!busy(f, 'xpa')) D.yval(PA, 'P_A ' + money(PA), { c: C.ink, dy: -9 });
-      if (bal > 0.95 && !f.exploring) corner(D, S, 'green = red: net profit $0', { size: S.ss });
-    },
-    reveal: function () { return [['ghost', 0, 400], ['bal', 300, 1600]]; },
-    verdict: function (f) {
-      var p = f.p, s = f.sol, g = f.g, mine = M.twotier.profit(p, g.PA);
-      return {
-        rows: [['Lowest break-even P<sub>A</sub>', money(g.PA), money(s.PA)], ['Net profit there', money(mine), '$0'], ['Green = red', '', money(s.green)]],
-        why: 'Net profit is P<sub>A</sub>Q<sub>A</sub> + P<sub>R</sub>(Q<sub>R</sub> - Q<sub>A</sub>) - TC(Q<sub>R</sub>), which equals green minus red. Setting it to zero: P<sub>A</sub>&sup2; - ' + num(p.a + p.PR, 2) + 'P<sub>A</sub> + ' + num(p.PR * p.PR + p.F + p.c * p.a - p.c * p.PR, 2) + ' = 0, and the smaller root is <b>P<sub>A</sub> = ' + money(s.PA) + '</b>. ' +
-          'Above it the high tier\'s markup over AC covers the low tier\'s shortfall (' + money(p.PR) + ' is below AC = ' + money(s.ACR) + '); below it the firm runs a loss.' +
-          (p.PR === p.c ? ' With P<sub>R</sub> = MC the low tier adds nothing, so the answer equals the single P = AC price of Fig 8.10.' : '')
-      };
-    },
-    explore: {
-      init: function (f) { f.ex.PA = f.sol.PA; },
-      hint: 'Drag P<sub>A</sub> along demand and step the low-tier price P<sub>R</sub>. Cross-subsidy works while green is at least red.',
-      controls: function (f) {
-        var p = f.p;
-        return [{ kind: 'stepper', label: 'P_R', get: function (f) { return f.p.PR; }, set: function (f, v, fin) { f.p.PR = fin ? Math.round(v * 2) / 2 : v; if (f.ex.PA < f.p.PR + 0.1) f.ex.PA = f.p.PR + 0.1; }, step: 0.5, min: p.c, max: p.c + 5, fmt: money, dur: 300 }];
-      },
-      readout: function (f) {
-        var p = f.p, w = M.twotier.parts(p, f.ex.PA), net = M.twotier.profit(p, f.ex.PA), r = M.twotier.root(p);
-        return 'P<sub>A</sub> ' + money(f.ex.PA) + ': green <b class="c-green">' + money(w.green) + '</b>, red <b class="c-red">' + money(w.red) + '</b>, net <b>' + money(net) + '</b>. ' +
-          (isFinite(r) && r > p.PR ? 'Break-even P<sub>A</sub> at this P<sub>R</sub>: ' + money(r) + '.' : 'No high-tier price breaks even at this P<sub>R</sub>.');
-      }
-    }
-  };
-
-  window.W8FIGS = [f81, f82, f83, f84, f85, f87, f88, f89, f810, f811];
+  window.W8FIGS = [f81, f82, f83, f84, f85, f87, f88, f89];
 })();

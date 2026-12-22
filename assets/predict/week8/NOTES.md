@@ -1,28 +1,30 @@
 # Week 8 on the kit: notes
 
-Preview page: `lab/predict/week8/index.html`; live page `week8-viz.html`. This folder (`assets/predict/week8/`) holds models.js, figs.js, verify.js. Topic: Welfare, Monopoly & Price Discrimination. Engine: `../kit/` (README there), unchanged.
+Preview page: `lab/predict/week8/index.html`; live page `week8-viz.html`. This folder (`assets/predict/week8/`) holds models.js, figs.js, verify.js. Topic: Welfare, Monopoly, and Price Discrimination (textbook Chapter 8). Engine: `../kit/` (README there), unchanged.
 Economics: `models.js`. Figures: `figs.js`. Checks: `node assets/predict/week8/verify.js` (20,000 draws per
 figure, 5,000 for 8.8 whose brute-force block search is slow; all pass, float tolerance 1e-6 unless a grid
 sets it). Interaction suite and screenshot scripts live in the scratchpad (`wk8/interact.js`, `snap.js`,
 `sheet.js`), not in the repo.
 
-The live page lists 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.9, 8.10, 8.11 (there is no 8.6 on the page; the
-textbook's Figure 8.6 is the PPD diagram that the page numbers 8.7). Same order and numbering here.
+The live page lists 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.9 (there is no 8.6 on the page). Same order and numbering
+here. The site numbers are the course's own, not the chapter's: site 8.1 is textbook Figures 8.1 and 8.2, 8.2 is
+Figure 8.7, 8.3 is Figures 8.3 and 8.4, 8.4 is Figures 8.5 and 8.6, 8.5 is Table 8.2, 8.7 is Figure 8.8, 8.9 is
+Figures 8.9 and 8.10. Textbook Figure 8.6 is the monopoly benchmark (MR = MC at 3, $7), not the PPD diagram.
+The old 8.10 (natural monopoly regulation) and 8.11 (two-tier pricing) left this week in Dec 2026: see the
+textbook alignment section at the end.
 
 ## Per figure: the question and how it is answered on the graph
 
 | Fig | Question | Input | Default answer |
 | --- | --- | --- | --- |
-| 8.1 | The price is held at $15. How many units actually change hands? | slide a vertical line along the price line | buyers want 5, sellers offer 11, 5 trade; CS $12.50, PS $42.50, DWL $9 |
-| 8.2 | Output held at Q = 4: split what consumers lose into transfer and DWL | drag the top of the plum rectangle (price), then the far corner of the plum triangle along MC | P $6, transfer $16, DWL ends at Q* = 8, DWL $8 |
-| 8.3 | World price $6, add a $2 tariff: where do price, production, consumption go? | drag the domestic price line, then both ends of the import gap | P $8, Q_s 4, Q_d 12, imports 8; revenue $16, DWL $2 + $2 |
-| 8.4 (film) | Draw MR, set MR = MC, read the price | drag MR's end on the quantity axis, then Q along MC, then the price on the price axis | MR = 0 at 5, Q_M 4, P_M $6, profit $16 |
-| 8.5 | A monopolist takes over; without MR, find the price with the biggest profit rectangle | slide a point along demand; the plum rectangle (P - MC) x Q follows (no numbers shown) | $6: CS $8 + profit $16 + DWL $8 = $32 |
-| 8.7 | With perfect price discrimination, how far down demand does it sell? | slide a point along demand from the one-price point | Q 8, last unit at $2, profit $32, CS 0, DWL 0 |
-| 8.8 | Three price blocks: where should each block end? | slide three points along demand; plum staircase follows | ends 2, 4, 6 (prices $8, $6, $4), profit $24, CS $6, DWL $2 |
-| 8.9 | Price business and leisure separately | slide a point on each demand (both start at the uniform price $43.33) | P_1 $60 (Q 40), P_2 $35 (Q 30), profit $2,050 vs $1,633.33 |
-| 8.10 | Unregulated price, and the lowest price without a subsidy | slide a point along demand, then a second one up from P = MC | $11 (profit $31, DWL $40.50); P = AC $5.43 at Q 14.57 (DWL $5.89) |
-| 8.11 | Low tier pays $2: how low can P_A go before the firm stops breaking even? | slide P_A down demand; green and red rectangles follow (no numbers) | P_A = 11 - sqrt(31) = $5.43, green = red = $9.53 |
+| 8.1 | The price is held at $9 (Example 8.2's floor). How many units actually change hands? | slide a vertical line along the price line | P = 12 - Q, P = 2 + Q: buyers want 3, sellers offer 7, 3 trade; CS $4.50, PS $16.50, DWL $4 |
+| 8.2 | Output held at Q = 3: split what consumers lose into transfer and DWL | drag the top of the plum rectangle (price), then the far corner of the plum triangle along MC | P $7, transfer $9, DWL ends at Q* = 6, DWL $4.50 (Fig 8.7) |
+| 8.3 | World price $10, add a $2 tariff: where do price, production, consumption go? | drag the domestic price line, then both ends of the import gap | P = 30 - Q, P = 6 + 0.5Q: P_R $12, Q_s 12, Q_d 18, imports 6; a $20, b $4, c $12, d $2 (Fig 8.4, Table 8.1) |
+| 8.4 (film) | Draw MR, set MR = MC, read the price | drag MR's end on the quantity axis, then Q along MC, then the price on the price axis | MC = $4: MR = 0 at 5, Q_M 3, P_M $7, profit $9 (Ex 8.5); Explore shows Fig 8.5's gain and loss |
+| 8.5 | A monopolist takes over; without MR, find the price with the biggest profit rectangle | slide a point along demand; the plum rectangle (P - MC) x Q follows (no numbers shown) | $7: CS $4.50 + profit $9 + DWL $4.50 = $18 (Table 8.2) |
+| 8.7 | With perfect price discrimination, how far down demand does it sell? | slide a point along demand from the one-price point | Q 6, last unit at $4, profit $18, CS 0, DWL 0 (Fig 8.8) |
+| 8.8 | Three price blocks: where should each block end? (beyond the chapter) | slide three points along demand; plum staircase follows | ends 1.5, 3, 4.5 (prices $8.50, $7, $5.50), profit $13.50, CS $3.38, DWL $1.13 |
+| 8.9 | Price group 1 and group 2 separately | slide a point on each demand (both start at the uniform price $43.33) | P_1 $60 (Q 40), P_2 $35 (Q 30), profit $2,050 vs $1,633.33; TS $3,075 vs $3,283.33 (Table 8.3) |
 
 Explore per figure: 8.1 drag the trade point up and down (or a price stepper), buyer and seller amounts
 stay marked; 8.2 drag the restriction along demand (the triangle overtakes the rectangle below Q*/3);
@@ -30,7 +32,8 @@ stay marked; 8.2 drag the restriction along demand (the triangle overtakes the r
 (prohibitive tariffs handled as on the live page); 8.4 a and MC steppers plus the "read price from MR"
 mistake toggle; 8.5 competition / monopoly toggle, MC and a steppers; 8.7 competitive / uniform /
 perfect PD toggle, MC and a steppers; 8.8 number of blocks 1 to 10 with DWL = TS/(n+1)^2; 8.9 separate /
-uniform toggle and MC stepper; 8.10 the three regimes; 8.11 drag P_A, P_R stepper with the break-even P_A.
+uniform toggle and MC stepper (readout includes total surplus). 8.4 also has a "One more unit" toggle
+(gain and loss of going from Q_M to Q_M + 1, textbook Fig 8.5).
 
 Scoring: 8.1 error over Q* (full within 3%, zero at 35%: answering Q* scores at most 31, the long side 0).
 8.2 half price, half corner. 8.3 price 40, production 30, consumption 30, each scaled by the tariff
@@ -178,3 +181,25 @@ the 8.1 "PS" label off the "buyers want" tag on phones.
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). live-edits.json lost the 8.4 heading edit. The rebuild also drops the dead `.toc` and `.step-box` rules.
+
+## Textbook alignment (Dec 2026, Chapter 8 student PDF)
+
+Rules: `C:\MicroSite\align-reports\DECISIONS.md`; audit `align-reports\week8.md`. What changed:
+
+- Defaults re-based on the chapter's markets. 8.1: Example 8.1 / 8.2 (P = 12 - Q, P = 2 + Q, floor $9;
+  Explore reaches CYU 8.2's $6 ceiling: 4 traded, DWL $1). 8.2, 8.4, 8.5, 8.7, 8.8: the monopoly benchmark
+  P = 10 - Q with MC = AC = $4 (was MC = $2). 8.3: Examples 8.3 / 8.4 (P = 30 - Q, P = 6 + 0.5Q, P_W $10,
+  t $2); the model gained a supply slope s (random rounds use s = 0.5 or 1). The decisions above that
+  mention the live a = 20, b = 4 or MC = $2 describe the pre-alignment rounds.
+- Notation: the tariff price is P_R (was P_t), the four tariff areas are labelled a, b, c, d as in Fig 8.4;
+  elasticity is e_d (was epsilon); Q_M and P_M without stars.
+- 8.9 is "group 1 / group 2" (Example 8.6), not business / leisure travellers: the chapter treats airline
+  fare menus as second degree (self-selection). The verdict adds Table 8.3's total-surplus fall ($208.33).
+- 8.8 block pricing is kept and labelled beyond the chapter (a quantity-discount menu on one demand curve);
+  the page prose explains the chapter's own second-degree example (restricted $250 vs flexible at most $650).
+- 8.10 removed (Week 9's Fig 9.2 is the chapter's regulation figure); 8.11 moved to Week 9 as Fig 9.5,
+  re-based on the water utility and with the low-tier price renamed P_L (P_R is the tariff price).
+- 8.4's film (`fig84-monopoly`) still uses MC = $2 (Q 4, P $6, profit $16, DWL $8); the page says so under
+  its caption. Re-rendering it is a follow-up.
+- Follow-ups: a self-selection (ticket menu) figure for section 8.6.2; Fig 8.10's one-price kink (MR jumps
+  from $0 to $33.33 at Q = 50) drawn in 8.9's uniform-price view.

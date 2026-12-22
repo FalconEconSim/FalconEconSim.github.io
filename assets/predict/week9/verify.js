@@ -4,8 +4,11 @@
  * (fee = consumer surplus by numerical integration), the single-price monopoly by grid search;
  * natural-monopoly regimes by grid search (profit max) and by scanning for P = AC; Nash equilibria
  * by brute force over every cell and every unilateral deviation; block-pricing profit by summing
- * rectangles unit slice by slice and against 20 (n - 1) / n; frame fit; perfect guesses score 100;
- * untouched starting guesses score low; defaults equal week9-viz.html. Float tolerance 1e-6. */
+ * rectangles unit slice by slice and against max (n - 1) / n; the two-tier break-even P_A by scanning for
+ * the first price with zero profit and green - red = net profit; frame fit; perfect guesses score 100;
+ * untouched starting guesses score low; defaults equal the Chapter 9 textbook's examples (Section 9.2,
+ * Table 9.1, Example 9.2 / Table 9.3, Examples 9.4 to 9.6, the OPEC box, Practice Q8 and Q9).
+ * Float tolerance 1e-6. */
 'use strict';
 const W = require('./models.js');
 const N = +process.argv[2] || 20000;
@@ -38,9 +41,11 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
 /* 9.1 two-part pricing */
 (function () {
   const M = W.twopart, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Qe === 20 && close(s0.F, 20) && s0.Qm === 10 && s0.Pm === 2 && close(s0.piM, 10) && close(s0.csM, 5) && close(s0.dwlM, 5), '9.1', 'defaults: F $20, monopoly Q 10 at $2, profit $10, CS $5, DWL $5', s0);
-  const a15 = M.at(d, 1.5);
-  ok(close(a15.Q, 15) && close(a15.F, 11.25) && close(a15.use, 7.5) && close(a15.total, 18.75) && close(a15.dwl, 1.25), '9.1', 'textbook check p = $1.50', a15);
+  ok(s0.Qe === 6 && close(s0.F, 18) && s0.Qm === 3 && s0.Pm === 7 && close(s0.piM, 9) && close(s0.csM, 4.5) && close(s0.dwlM, 4.5), '9.1', 'defaults (Section 9.2, Fig 9.1): F $18, monopoly Q 3 at $7, profit $9, CS $4.50, DWL $4.50', s0);
+  // Table 9.1: usage price, fee, margin, total
+  [[0, 50, -40, 10], [2, 32, -16, 16], [4, 18, 0, 18], [6, 8, 8, 16], [7, 4.5, 9, 13.5]].forEach(r => {
+    const a = M.at(d, r[0]); ok(close(a.F, r[1]) && close(a.use, r[2]) && close(a.total, r[3]), '9.1', 'Table 9.1 row p = $' + r[0], a); });
+  { const a5 = M.at(d, 5); ok(a5.Q === 5 && close(a5.F, 12.5) && close(a5.total, 17.5), '9.1', 'CYU 9.2 Q1: p = $5 earns $17.50', a5); }
   const runs = Math.min(N, 4000);
   for (let i = 0; i < runs; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
@@ -76,8 +81,9 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
 /* 9.2 natural monopoly */
 (function () {
   const M = W.natmon, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Qu === 27.5 && s0.Pu === 32.5 && close(s0.piU, 556.25) && s0.Qmc === 55 && s0.Pmc === 5 && s0.lossMC === -200 &&
-    close(s0.Qac, 51.08495283, 1e-6) && close(s0.Pac, 8.91504717, 1e-6), '9.2', 'defaults: Q 27.5 at $32.50; Q 55 at $5; AC Q 51.08 at $8.92', s0);
+  ok(s0.Qu === 3 && s0.Pu === 7 && close(s0.piU, 1) && s0.Qmc === 6 && s0.Pmc === 4 && s0.lossMC === -8 && close(s0.Qac, 4) && close(s0.Pac, 6) && close(s0.reg.mc.AC, 16 / 3), '9.2', 'defaults = Example 9.2: Q_A 3 at $7 (profit 1); Q_R 6 at $4 (loss 8); Q_AC 4 at $6; AC(6) = $5 1/3', s0);
+  ok(close(s0.dwl(3), 4.5) && close(s0.dwl(4), 2) && close(s0.dwl(6), 0) && d.F / d.N * 1000 === 8, '9.2', 'Table 9.3: DWL 4.5, 2, 0; fee FC/N = $8,000/1,000 = $8', s0);
+  { const c = M.solve({ a: 10, b: 1, c: 4, F: 5 }); ok(close(c.piU, 4) && close(c.Qac, 5) && close(c.Pac, 5), '9.2', 'CYU 9.3 Q1 (FC = 5): profit 4, Q_AC 5 at $5', c); }
   const kinds = {};
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
@@ -93,7 +99,7 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
     ok(last != null && close(last, s.Qac, s.choke / 3000), '9.2', 'AC price = largest crossing', [p, last, s.Qac]);
     ok(close(dem(s.Qac), AC(s.Qac)) && close(s.Pac, AC(s.Qac)) && close(s.reg.ac.pi, 0, 1e-6), '9.2', 'AC pricing breaks even', p);
     ok(close(s.reg.mc.pi, (p.c - AC(s.Qmc)) * s.Qmc) && close(dem(s.Qmc), p.c), '9.2', 'MC pricing loses the fixed cost', p);
-    ok(s.Qu < s.Qac && s.Qac < s.Qmc && s.Qac - s.Qu >= 0.12 * s.choke && s.Qmc - s.Qac >= 0.015 * s.choke, '9.2', 'points well apart', p);
+    ok(s.Qu < s.Qac && s.Qac < s.Qmc && (i === 0 || s.Qac - s.Qu >= 0.12 * s.choke) && s.Qmc - s.Qac >= 0.015 * s.choke, '9.2', 'points well apart (the textbook default sits 1 unit apart)', p);
     ok(close(s.dwl(s.Qu), integ(q => dem(q) - p.c, s.Qu, s.Qmc)) && s.dwl(s.Qac) < s.dwl(s.Qu), '9.2', 'DWL by integration, smaller under AC pricing', p);
     ok(Number.isInteger(p.F) && p.F > 0 && p.F < M.Fmax(p), '9.2', 'fixed cost valid', p);
     ok(axisOk(D, s.choke * 0.98, p.a) && s.Pu <= D.Y, '9.2', 'fits frame', D);
@@ -106,12 +112,14 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
   report('9.2 nat. mon.', N);
 })();
 
-/* 9.3 the circle method */
+/* 9.3 the underline method */
 (function () {
   const M = W.game, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.nash.length === 1 && s0.nash[0][0] === 0 && s0.nash[0][1] === 0 && s0.domA === 0 && s0.domB === 0 && d.labels.r[0] === 'Confess', '9.3', 'default PD: (Confess, Confess), both dominant', s0);
-  // textbook / live preset answers
-  const exp = { pd: [[0, 0]], opec: [[1, 1]], coord: [[0, 0], [1, 1]], adv: [[0, 0]] };
+  ok(s0.nash.length === 1 && s0.nash[0][0] === 1 && s0.nash[0][1] === 1 && s0.domA === 1 && s0.domB === 1 && d.labels.r[1] === 'Low' && d.pay[0][0][0] === 800, '9.3', 'default = Example 9.4 gas stations: (Low, Low), Low dominant for both', s0);
+  // textbook preset answers (Examples 9.4 to 9.6, the PD and OPEC tables, Practice Q8 and Q9)
+  const exp = { gas: [[1, 1]], pd: [[0, 0]], opec: [[1, 1]], sunday: [[0, 1]], coord: [[0, 0], [1, 1]], adv: [[0, 0]], entry: [[0, 1], [1, 0]] };
+  { const su = M.solve(M.presets.sunday); ok(su.domA === 0 && su.domB === null, '9.3', 'Example 9.5: Open dominant for MegaMart, the shop has none', su); }
+  { const co = M.presets.coord; ok(co.labels.r.join() === 'Standard X,Standard Y', '9.3', 'Example 9.6 names Standard X and Y', co.labels); }
   Object.keys(exp).forEach(k => { const s = M.solve(M.presets[k]); ok(JSON.stringify(s.nash) === JSON.stringify(exp[k]) && M.valid(M.presets[k]), '9.3', 'preset ' + k, s.nash); });
   // brute force: a cell is NE iff neither player gains by a unilateral deviation
   function brute(P) {
@@ -140,10 +148,10 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
     p.pay.forEach(r => r.forEach(c => c.forEach(v => ok(Number.isInteger(v), '9.3', 'integer payoffs', p))));
     // scoring: the true circles score 100 and imply exactly the true NE
     const g = { a: s.aBR.slice(), b: s.bBR.slice() };
-    ok(M.score(p, g).total === 100 && JSON.stringify(M.implied(g)) === JSON.stringify(s.nash), '9.3', 'perfect circles: 100 and the right NE', p);
+    ok(M.score(p, g).total === 100 && JSON.stringify(M.implied(g)) === JSON.stringify(s.nash), '9.3', 'perfect underlines: 100 and the right NE', p);
     const wrong = { a: s.aBR.map(x => 1 - x), b: s.bBR.map(x => 1 - x) };
-    ok(M.score(p, wrong).total === 0, '9.3', 'every circle wrong scores 0', p);
-    ok(M.score(p, { a: [null, null], b: [null, null] }).total === 0, '9.3', 'nothing circled scores 0', p);
+    ok(M.score(p, wrong).total === 0, '9.3', 'every underline wrong scores 0', p);
+    ok(M.score(p, { a: [null, null], b: [null, null] }).total === 0, '9.3', 'nothing underlined scores 0', p);
     prev = p;
   }
   ok(count[0] > 0 && count[1] > 0 && count[2] > 0 && !count[3] && !count[4], '9.3', 'draws cover 0, 1 and 2 equilibria', count);
@@ -162,8 +170,8 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
 /* 9.4 block pricing */
 (function () {
   const M = W.blocks, d = M.defaults(), s0 = M.solve(d);
-  ok(close(s0.pr[0], 7 / 3) && close(s0.pr[1], 5 / 3) && close(s0.pr[2], 1) && close(s0.profit, 40 / 3) && s0.max === 20 && close(s0.w, 20 / 3), '9.4', 'defaults: $2.33, $1.67, $1.00; profit $13.33 of $20', s0);
-  for (let n = 1; n <= 10; n++) ok(close(M.solve(Object.assign({}, d, { n })).profit, 20 * (n - 1) / n), '9.4', 'live formula 20(n-1)/n at n=' + n, n);
+  ok(close(s0.pr[0], 8) && close(s0.pr[1], 6) && close(s0.pr[2], 4) && close(s0.profit, 12) && s0.max === 18 && close(s0.w, 2), '9.4', 'defaults on the benchmark: $8, $6, $4; profit $12 of $18', s0);
+  for (let n = 1; n <= 10; n++) ok(close(M.solve(Object.assign({}, d, { n })).profit, 18 * (n - 1) / n), '9.4', 'formula 18(n-1)/n at n=' + n, n);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), dem = q => p.a - p.b * q;
     // profit slice by slice: each unit slice pays the price of the block it sits in
@@ -188,6 +196,28 @@ function isoCheck(fig, p, s, dem, F, c, max, Qbest, choke) {
     ok(M.blockAt(p, s, s.Qe, p.mc) === null && M.blockAt(p, s, s.Qe + 1, p.mc) === null, '9.4', 'blockAt: nothing past the last block', p);
   }
   report('9.4 blocks', N);
+})();
+
+/* 9.5 two-tier pricing (moved from week 8) */
+(function () {
+  const M = W.twotier, d = M.defaults(), s0 = M.solve(d);
+  ok(close(s0.PA, 6) && s0.QA === 4 && s0.QR === 6 && close(s0.ACR, 16 / 3) && close(s0.net, 0) && close(s0.green, 8 / 3) && close(s0.red, 8 / 3) && d.PA0 === 7.5 && close(M.profit(d, 7.5), 0.75) && close(s0.PA, s0.single), '9.5', 'defaults: water utility, P_L = MC = $4, break-even P_A $6 = the P = AC price of 9.2', s0);
+  ok(close(M.root(d, 4), 6) && close(M.profit(d, 8), 0), '9.5', 'P_A^2 - 14 P_A + 48 = 0: roots 6 and 8', {});
+  for (let i = 0; i < N; i++) {
+    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
+    // scan up from P_L: the first high-tier price at which net profit reaches zero
+    let first = NaN; for (let P = p.PL; P <= p.a; P += 0.0005) { if (M.profit(p, P) >= -1e-12) { first = P; break; } }
+    ok(close(first, s.PA, 1e-3), '9.5', 'scan finds the break-even P_A', p);
+    const QA = p.a - s.PA, QR = p.a - p.PL, net = s.PA * QA + p.PL * (QR - QA) - (p.F + p.c * QR);
+    ok(close(net, 0, 1e-6) && close(s.green - s.red, 0, 1e-6), '9.5', 'green = red at break-even', p);
+    const w = M.parts(p, p.PA0);
+    ok(close(w.green - w.red, M.profit(p, p.PA0), 1e-6) && w.green > w.red, '9.5', 'green - red = net profit; start is profitable', p);
+    ok(s.ACR > p.PL && s.PA > s.ACR, '9.5', 'P_L < AC(Q_R) < P_A: a real cross-subsidy', p);
+    ok(axisOk(D, p.a / 1.06 * 0.98 * 1.0, Math.max(p.PA0, s.ACR + 1) * 0.97) && p.PA0 <= 0.8 * D.Y, '9.5', 'both tiers fit the frame', D);
+    ok(M.score(p, { PA: s.PA }).total === 100 && M.score(p, { PA: Math.round(s.PA / 0.05) * 0.05 }).total === 100, '9.5', 'perfect (and $0.05 grid) scores 100', p);
+    ok(M.score(p, { PA: p.PA0 }).total === 0, '9.5', 'untouched start scores 0', p);
+  }
+  report('9.5 two-tier', N);
 })();
 
 Object.keys(kinds).forEach(k => console.log('  ' + kinds[k] + ' x ' + k));

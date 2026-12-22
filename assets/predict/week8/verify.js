@@ -2,12 +2,12 @@
  * Run: node assets/predict/week8/verify.js [N]   (prints a line per figure, exits 1 on any failure)
  * Independent checks: surplus areas by numerical integration under the curves, quantities traded
  * by scanning both sides of the market, monopoly and block-pricing optima by brute-force search
- * (never the closed forms), third-degree and uniform prices by grid search on profit, the
- * natural-monopoly break-even point and the two-tier break-even P_A by scanning for the first
- * price with zero profit, welfare identities (CS + PS + DWL = TS max, transfer + DWL = lost CS,
- * dCS + dPS + revenue + DWL = 0, green - red = net profit), frame fit, perfect guesses score 100,
- * untouched starting guesses and the classic mistakes score low, defaults equal week8-viz.html
- * (or the documented first-round deviations). Float tolerance 1e-6 unless a grid sets it. */
+ * (never the closed forms), third-degree and uniform prices by grid search on profit, welfare
+ * identities (CS + PS + DWL = TS max, transfer + DWL = lost CS, dCS + dPS + revenue + DWL = 0),
+ * frame fit, perfect guesses score 100, untouched starting guesses and the classic mistakes score
+ * low, defaults equal the textbook's Chapter 8 examples (Examples 8.1 to 8.7, Tables 8.1 to 8.3).
+ * Natural monopoly and two-tier pricing moved to week 9 (checked by its verify.js).
+ * Float tolerance 1e-6 unless a grid sets it. */
 'use strict';
 const W = require('./models.js');
 const N = +process.argv[2] || 20000;
@@ -33,8 +33,10 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.1 CS / PS anatomy */
 (function () {
   const M = W.welfare, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Qe === 8 && s0.Ps === 12 && s0.TSmax === 64 && s0.Qt === 5 && s0.Qd === 5 && s0.Qs === 11 && close(s0.CS, 12.5) && close(s0.PS, 42.5) && close(s0.DWL, 9), '8.1', 'defaults (P held at $15)', s0);
-  ok(d.a === 20 && d.b === 4, '8.1', 'live curves D: P = 20 - Q, S: P = 4 + Q', d);
+  ok(s0.Qe === 5 && s0.Ps === 7 && s0.TSmax === 25 && s0.Qt === 3 && s0.Qd === 3 && s0.Qs === 7 && close(s0.CS, 4.5) && close(s0.PS, 16.5) && close(s0.DWL, 4), '8.1', 'defaults: Example 8.2 floor of $9 (CS $4.50, PS $16.50, DWL $4)', s0);
+  ok(d.a === 12 && d.b === 2, '8.1', 'Example 8.1 curves D: P = 12 - Q, S: P = 2 + Q', d);
+  { const e = M.solve({ a: 12, b: 2, P: 7 }); ok(close(e.CS, 12.5) && close(e.PS, 12.5) && close(e.TS, 25) && close(e.DWL, 0), '8.1', 'Example 8.1 at P* = $7: CS = PS = $12.50, TS $25', e); }
+  { const e = M.solve({ a: 12, b: 2, P: 6 }); ok(e.Qt === 4 && close(e.DWL, 1), '8.1', 'CYU 8.2 Q2 ceiling $6: 4 traded, DWL $1', e); }
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     const dem = q => p.a - q, sup = q => p.b + q;
@@ -58,7 +60,7 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.2 transfer vs destruction */
 (function () {
   const M = W.transfer, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Qs === 8 && s0.PQ === 6 && s0.transfer === 16 && s0.dwl === 8 && s0.csRem === 8 && s0.CSc === 32, '8.2', 'defaults', s0);
+  ok(s0.Qs === 6 && s0.PQ === 7 && s0.transfer === 9 && s0.dwl === 4.5 && s0.csRem === 4.5 && s0.CSc === 18, '8.2', 'defaults = Fig 8.7 (transfer $9, DWL $4.50, CS $4.50 of $18)', s0);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), dem = q => p.a - p.b * q;
     ok(close(dem(s.Qs), p.c), '8.2', 'Q* where demand meets MC', p);
@@ -78,19 +80,21 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.3 trade and tariffs */
 (function () {
   const M = W.tariff, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Ps === 12 && s0.Pt === 8 && s0.Qs0 === 2 && s0.Qd0 === 14 && s0.Qs === 4 && s0.Qd === 12 && s0.rev === 16 && s0.dwl === 4 && s0.CSa === 32 && s0.PSa === 32 && s0.gain === 36, '8.3', 'defaults', s0);
-  ok(M.at(d, 6, 0).gain === 36 && M.at(d, 6, 0).CS0 === 98 && M.at(d, 6, 0).PS0 === 2, '8.3', 'live free-trade numbers (CS $98, PS $2, net +$36)', {});
-  ok(M.at(d, 6, 6).prohibitive && M.at(d, 6, 6).rev === 0 && M.at(d, 6, 6).Pt === 12, '8.3', 'prohibitive tariff caps at autarky', {});
+  ok(s0.Ps === 14 && s0.Qa === 16 && s0.Pt === 12 && s0.Qs0 === 8 && s0.Qd0 === 20 && s0.Qs === 12 && s0.Qd === 18 && s0.imp0 === 12 && s0.imp === 6 && s0.dCS === -38 && s0.dPS === 20 && s0.rev === 12 && s0.dwlP === 4 && s0.dwlC === 2 && s0.dwl === 6, '8.3', 'defaults = Example 8.4 / Table 8.1 (-38, +20, 12, b 4 + d 2)', s0);
+  ok(s0.CSa === 128 && s0.PSa === 64 && s0.CS0 === 200 && s0.PS0 === 16 && s0.gain === 24, '8.3', 'Example 8.3: no trade CS $128, PS $64; free trade CS $200, PS $16, gain $24', s0);
+  ok(M.at(d, 10, 6).prohibitive && M.at(d, 10, 6).rev === 0 && M.at(d, 10, 6).Pt === 14, '8.3', 'prohibitive tariff caps at autarky', {});
+  { const c = M.at({ a: 20, b: 2, s: 0.5 }, 6, 1); ok(c.Ps === 8 && c.Qs0 === 8 && c.Qd0 === 14 && c.Qs === 10 && c.Qd === 13 && c.imp === 3 && c.dCS === -13.5 && c.dPS === 9 && c.rev === 3 && c.dwl === 1.5, '8.3', 'CYU 8.3 Q1-Q2 (P = 20 - Q, P = 2 + 0.5Q, P_W $6, t $1)', c); }
   for (let i = 0; i < N; i++) {
-    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), dem = q => p.a - q, sup = q => p.b + q;
+    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), dem = q => p.a - q, sup = q => p.b + p.s * q;
     ok(!s.prohibitive && close(s.Pt, p.Pw + p.t), '8.3', 'tariff passes through to the domestic price', p);
     ok(close(sup(s.Qs), s.Pt) && close(dem(s.Qd), s.Pt) && close(sup(s.Qs0), p.Pw) && close(dem(s.Qd0), p.Pw), '8.3', 'quantities on the curves', p);
-    const CS = P => integ(q => dem(q) - P, 0, p.a - P), PS = P => integ(q => P - sup(q), 0, Math.max(0, P - p.b));
+    const CS = P => integ(q => dem(q) - P, 0, p.a - P), PS = P => integ(q => P - sup(q), 0, Math.max(0, (P - p.b) / p.s));
     ok(close(CS(s.Pt) - CS(p.Pw), s.dCS, 1e-6) && close(PS(s.Pt) - PS(p.Pw), s.dPS, 1e-6), '8.3', 'dCS and dPS by integration', p);
     ok(close(s.dCS + s.dPS + s.rev + s.dwl, 0, 1e-6), '8.3', 'dCS + dPS + revenue = -DWL', p);
     ok(close(CS(p.Pw) + PS(p.Pw) - CS(s.Ps) - PS(s.Ps), s.gain, 1e-6) && s.gain > 0, '8.3', 'gains from trade by integration, positive', p);
     ok(close(s.rev, p.t * (s.Qd - s.Qs)) && s.imp < s.imp0, '8.3', 'revenue = t x imports; imports shrink', p);
     ok(fits(D, s.Qd0, s.Ps + 2) && D.X >= 1.18 * s.Qd0 - 1e-9, '8.3', 'trade band fits the frame', D);
+    ok(W.util.isMult(s.Qs, 0.5) && W.util.isMult(s.Qd, 0.5) && W.util.isMult(s.Pt, 0.5), '8.3', 'answers on the 0.5 handle grids', p);
     const g = { P: s.Pt, qs: s.Qs, qd: s.Qd, mp: true, ms: true, md: true };
     ok(M.score(p, g).total === 100, '8.3', 'perfect scores 100', p);
     ok(M.score(p, { P: p.Pw, qs: s.Qs0, qd: s.Qd0, mp: true, ms: true, md: true }).total < 45, '8.3', 'ignoring the tariff scores low', p);
@@ -101,7 +105,9 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.4 monopoly two-step */
 (function () {
   const M = W.mono, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.mr0 === 5 && s0.Qm === 4 && s0.Pm === 6 && s0.pi === 16 && s0.CS === 8 && s0.DWL === 8 && s0.Qc === 8 && s0.CSc === 32, '8.4', 'defaults = film numbers', s0);
+  ok(s0.mr0 === 5 && s0.Qm === 3 && s0.Pm === 7 && s0.pi === 9 && s0.CS === 4.5 && s0.DWL === 4.5 && s0.Qc === 6 && s0.CSc === 18, '8.4', 'defaults = Example 8.5 (MC $4: Q_M 3, P_M $7, profit $9)', s0);
+  { const TR = Q => (d.a - Q) * Q; ok(TR(4) - TR(3) === 3 && (d.a - 4) === 6 && 3 * ((d.a - 3) - (d.a - 4)) === 3, '8.4', 'Fig 8.5: 3 to 4 units, gain $6, loss $3, MR $3', {}); }
+  { const L = (s0.Pm - d.c) / s0.Pm, e = -1 * s0.Pm / s0.Qm; ok(close(L, 3 / 7) && close(e, -7 / 3) && close(L, -1 / e), '8.4', 'Lerner 3/7, e_d = -2.33', {}); }
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     const prof = Q => (p.a - Q) * Q - p.c * Q, TR = Q => (p.a - Q) * Q, h = 1e-5;
@@ -121,7 +127,7 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.5 biggest profit rectangle */
 (function () {
   const M = W.compare, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Pm === 6 && s0.pi === 16 && s0.CS === 8 && s0.DWL === 8 && s0.CSc === 32 && M.start(d) === 3, '8.5', 'defaults', s0);
+  ok(s0.Pm === 7 && s0.pi === 9 && s0.CS === 4.5 && s0.DWL === 4.5 && s0.CSc === 18 && M.start(d) === 5, '8.5', 'defaults = Table 8.2', s0);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     ok(close(argmax(P => M.profit(p, P), p.c, p.a), s.Pm, 1e-5), '8.5', 'brute-force best rectangle price', p);
@@ -137,7 +143,7 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.7 perfect price discrimination */
 (function () {
   const M = W.ppd, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.ppdQ === 8 && s0.ppdP === 2 && s0.ppdPi === 32 && s0.Qm === 4, '8.7', 'defaults', s0);
+  ok(s0.ppdQ === 6 && s0.ppdP === 4 && s0.ppdPi === 18 && s0.Qm === 3, '8.7', 'defaults = Fig 8.8 (sells 6, profit $18)', s0);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     // a perfectly discriminating seller earns the area under demand above MC up to Q
@@ -155,10 +161,10 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.8 block pricing */
 (function () {
   const M = W.blocks, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.q.join() === '2,4,6' && s0.prices.join() === '8,6,4' && s0.pi === 24 && s0.cs === 6 && s0.dwl === 2, '8.8', 'defaults n = 3', s0);
-  const n1 = M.solve({ a: 10, c: 2, n: 1 });
-  ok(n1.q[0] === 4 && n1.prices[0] === 6 && n1.pi === 16 && n1.dwl === 8, '8.8', 'n = 1 is the plain monopoly (live default)', n1);
-  for (let n = 1; n <= 10; n++) { const s = M.solve({ a: 10, c: 2, n: n }); ok(close(s.dwl, 32 / ((n + 1) * (n + 1))) && close(s.pi, 32 * n / (n + 1)), '8.8', 'live formulas DWL = 32/(n+1)^2, profit = 32n/(n+1)', { n: n }); }
+  ok(s0.q.join() === '1.5,3,4.5' && s0.prices.join() === '8.5,7,5.5' && s0.pi === 13.5 && s0.cs === 3.375 && s0.dwl === 1.125, '8.8', 'defaults n = 3 on the benchmark (MC $4)', s0);
+  const n1 = M.solve({ a: 10, c: 4, n: 1 });
+  ok(n1.q[0] === 3 && n1.prices[0] === 7 && n1.pi === 9 && n1.dwl === 4.5, '8.8', 'n = 1 is the plain monopoly (Example 8.5)', n1);
+  for (let n = 1; n <= 10; n++) { const s = M.solve({ a: 10, c: 4, n: n }); ok(close(s.dwl, 18 / ((n + 1) * (n + 1))) && close(s.pi, 18 * n / (n + 1)), '8.8', 'formulas DWL = 18/(n+1)^2, profit = 18n/(n+1)', { n: n }); }
   for (let i = 0; i < Nh; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     // brute force: coordinate ascent on the block ends, from a deliberately bad start
@@ -183,13 +189,16 @@ const Nh = Math.max(1000, Math.round(N / 4));
 /* 8.9 market separation */
 (function () {
   const M = W.separate, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Q1 === 40 && s0.P1 === 60 && s0.Q2 === 30 && s0.P2 === 35 && s0.pi === 2050 && close(s0.uP, 130 / 3) && close(s0.uPi, 4900 / 3) && close(s0.gain, 2050 - 4900 / 3), '8.9', 'defaults = textbook example', s0);
+  ok(s0.Q1 === 40 && s0.P1 === 60 && s0.Q2 === 30 && s0.P2 === 35 && s0.pi === 2050 && close(s0.uP, 130 / 3) && close(s0.uPi, 4900 / 3) && close(s0.gain, 2050 - 4900 / 3) && s0.uQ1 + s0.uQ2 === 70 && close(s0.TS, 3075) && close(s0.uTS, 9850 / 3) && close(s0.dTS, -625 / 3), '8.9', 'defaults = Examples 8.6, 8.7 and Table 8.3 (TS falls by $208.33)', s0);
+  ok(close(s0.e1, -1.5) && close(s0.e2, -7 / 3), '8.9', 'e_d -1.5 and -2.33 at the prices', s0);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     const p1 = P => (P - p.c) * M.q1(p, P), p2 = P => (P - p.c) * M.q2(p, P), pu = P => (P - p.c) * (M.q1(p, P) + M.q2(p, P));
     ok(close(argmax(p1, p.c, p.a1), s.P1, 1e-5) && close(argmax(p2, p.c, p.a2), s.P2, 1e-5), '8.9', 'brute-force price in each market', p);
     ok(close(argmax(pu, p.c, p.a1, 20000), s.uP, 1e-4) && close(pu(s.uP), s.uPi, 1e-6), '8.9', 'brute-force uniform price', p);
-    ok(s.gain > 0 && s.P1 > s.P2, '8.9', 'discrimination pays; business pays more', p);
+    ok(s.gain > 0 && s.P1 > s.P2, '8.9', 'discrimination pays; group 1 pays more', p);
+    { const csu = integ(q => p.a1 - q - s.uP, 0, s.uQ1) + integ(q => p.a2 - q / 2 - s.uP, 0, s.uQ2), csd = integ(q => p.a1 - q - s.P1, 0, s.Q1) + integ(q => p.a2 - q / 2 - s.P2, 0, s.Q2);
+      ok(close(csu + s.uPi, s.uTS, 1e-6) && close(csd + s.pi, s.TS, 1e-6), '8.9', 'total surplus by integration', p); }
     // MR1 = MR2 = MC at the chosen quantities (numerical MR)
     const h = 1e-5, TR1 = Q => (p.a1 - Q) * Q, TR2 = Q => (p.a2 - Q / 2) * Q;
     ok(close((TR1(s.Q1 + h) - TR1(s.Q1 - h)) / (2 * h), p.c, 1e-5) && close((TR2(s.Q2 + h) - TR2(s.Q2 - h)) / (2 * h), p.c, 1e-5), '8.9', 'MR1 = MR2 = MC', p);
@@ -202,53 +211,7 @@ const Nh = Math.max(1000, Math.round(N / 4));
   report('8.9 separate', N);
 })();
 
-/* 8.10 natural monopoly */
-(function () {
-  const M = W.natmono, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Qm === 9 && s0.Pm === 11 && close(s0.piM, 31) && s0.dwlM === 40.5 && s0.lossC === 50 && close(s0.Qa, 9 + Math.sqrt(31)) && close(s0.Pa, 11 - Math.sqrt(31)) && close(s0.dwlA, 5.890, 1e-3), '8.10', 'defaults = live readout', s0);
-  for (let i = 0; i < N; i++) {
-    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
-    const dem = q => p.a - q, prof = Q => (dem(Q) - M.AC(p, Q)) * Q;
-    ok(close(argmax(prof, 0.01, p.a), s.Qm, 1e-5), '8.10', 'brute-force monopoly', p);
-    // scan: the largest Q (lowest price) at which price still covers average cost
-    let best = 0; for (let q = 0.01; q <= p.a; q += 0.0005) if (dem(q) >= M.AC(p, q) - 1e-12) best = q;
-    ok(close(best, s.Qa, 1e-3) && close(s.piA, 0, 1e-6), '8.10', 'P = AC: lowest break-even price', p);
-    ok(close((dem(s.Qc) - M.AC(p, s.Qc)) * s.Qc, -p.F, 1e-6), '8.10', 'P = MC loses exactly F', p);
-    ok(close(integ(q => dem(q) - p.c, s.Qm, s.Qc), s.dwlM) && close(integ(q => dem(q) - p.c, s.Qa, s.Qc), s.dwlA), '8.10', 'DWL by integration', p);
-    ok(s.piM > 0 && s.dwlA < s.dwlM && s.Pa < s.Pm && s.Pa > p.c, '8.10', 'regime ordering', p);
-    // average cost falls over the whole range: a natural monopoly
-    ok(M.AC(p, 1) > M.AC(p, 2) && M.AC(p, p.a - 1) > M.AC(p, p.a), '8.10', 'AC declining', p);
-    ok(fits(D, p.a, p.a), '8.10', 'demand fits the frame', D);
-    ok(M.score(p, { Pm: s.Pm, Pa: s.Pa, mm: true, ma: true }).total === 100, '8.10', 'perfect scores 100', p);
-    ok(M.score(p, { Pm: s.Pm, Pa: p.c, mm: true, ma: true }).parts[1] <= 0.35, '8.10', 'P = MC as the break-even answer scores low', p);
-    ok(Math.abs(s.Pa - s.Pm) > 0.15 * (p.a - p.c), '8.10', 'the two answers are apart', p);
-  }
-  report('8.10 natmono', N);
-})();
-
-/* 8.11 two-tier pricing */
-(function () {
-  const M = W.twotier, d = M.defaults(), s0 = M.solve(d);
-  ok(close(s0.PA, 11 - Math.sqrt(31)) && close(s0.net, 0) && d.PA0 === 9 && close(M.profit(d, 9), 27) && close(s0.PA, s0.single), '8.11', 'defaults (break-even = the P = AC price of 8.10)', s0);
-  for (let i = 0; i < N; i++) {
-    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
-    // scan up from P_R: the first high-tier price at which net profit reaches zero
-    let first = NaN; for (let P = p.PR; P <= p.a; P += 0.0005) { if (M.profit(p, P) >= -1e-12) { first = P; break; } }
-    ok(close(first, s.PA, 1e-3), '8.11', 'scan finds the break-even P_A', p);
-    // net profit directly from revenue and cost
-    const QA = p.a - s.PA, QR = p.a - p.PR, net = s.PA * QA + p.PR * (QR - QA) - (p.F + p.c * QR);
-    ok(close(net, 0, 1e-6) && close(s.green - s.red, 0, 1e-6), '8.11', 'green = red at break-even', p);
-    const w = M.parts(p, p.PA0);
-    ok(close(w.green - w.red, M.profit(p, p.PA0), 1e-6) && w.green > w.red, '8.11', 'green - red = net profit; start is profitable', p);
-    ok(s.ACR > p.PR && s.PA > s.ACR, '8.11', 'P_R < AC(Q_R) < P_A: a real cross-subsidy', p);
-    ok(fits(D, p.a, Math.max(p.PA0, s.ACR + 1)) && p.PA0 <= 0.8 * D.Y, '8.11', 'both tiers fit the frame', D);
-    ok(M.score(p, { PA: s.PA }).total === 100 && M.score(p, { PA: Math.round(s.PA * 10) / 10 }).total === 100, '8.11', 'perfect (and $0.10 grid) scores 100', p);
-    ok(M.score(p, { PA: p.PA0 }).total === 0, '8.11', 'untouched start scores 0', p);
-  }
-  report('8.11 twotier', N);
-})();
-
-/* Pullable iso-profit curves (rule 3) on 8.5, 8.9, 8.10: the tangent level is the brute-force best
+/* Pullable iso-profit curves (rule 3) on 8.5 and 8.9: the tangent level is the brute-force best
  * profit on demand, the start level cuts demand (two crossings, so it gives nothing away), and the
  * range reaches well past the tangent level on both sides. */
 (function () {
@@ -269,9 +232,6 @@ const Nh = Math.max(1000, Math.round(N / 4));
     const b1 = best(p.a1, 1, p.c, 0), b2 = best(p.a2, 0.5, p.c, 0);
     chk('8.9', o, Math.max(b1, b2), [cuts(p.a1, 1, p.c, 0, o.start), cuts(p.a2, 0.5, p.c, 0, o.start)], p);
     ok(o.start < Math.min(b1, b2) && o.lo < Math.min(b1, b2), '8.9', 'pull: both tangent levels inside the range, start below both', p);
-    p = i ? W.natmono.random(rng) : W.natmono.defaults(); o = W.natmono.pull(p);
-    chk('8.10', o, best(p.a, 1, p.c, p.F), [cuts(p.a, 1, p.c, p.F, o.start)], p);
-    ok(Math.abs(o.start) >= 2 * o.step, '8.10', 'pull: start is not the AC curve (level 0)', o);
   }
   report('pull curves', Nh);
 })();

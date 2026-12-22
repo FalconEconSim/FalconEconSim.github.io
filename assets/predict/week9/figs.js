@@ -9,7 +9,12 @@
  * the kit without changing it (see bindGame): the figure's target() is wrapped so a tap anywhere in
  * the grid maps to the right step (A's payoffs to step 1, B's to step 2, in any order, re-tappable
  * until the reveal), and a capture-phase keydown on the stage gives the grid its own keyboard
- * cursor (arrows move between the eight payoffs, Enter or Space circles one, + and - edit in Explore). */
+ * cursor (arrows move between the eight payoffs, Enter or Space underlines one, + and - edit in Explore).
+ * The marks are underlines, as in the textbook's How to Solve It (Section 9.4.2: "underline the largest").
+ *
+ * Fig 9.5 (two-tier pricing and cross-subsidy) moved here from week 8: Chapter 9 places natural monopoly
+ * and cross-subsidies in Section 9.3. Its low-tier price is P_L (Chapter 9 uses Q_R for output at P = MC,
+ * and Chapter 8 uses P_R for the tariff price). */
 (function () {
   'use strict';
   var C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp, lerp = Kit.lerp, G = Kit.G, seg = Kit.seg, K = Kit.K, esc = Kit.esc;
@@ -198,7 +203,7 @@
         rows: [['Usage charge p', cents(g.p), cents(p.mc)], ['Total profit at that p', cents(at.total), cents(s.F)],
           ['One price: Q and P', g.m ? num(g.m.x, 1) + ' at ' + cents(g.m.y) : '', num(s.Qm, 2) + ' at ' + cents(s.Pm)]],
         why: 'Pricing each unit at MC makes the surplus pie as big as it gets: Q = ' + num(s.Qe, 2) + ' and CS = &frac12;(' + num(p.a, 2) + ' - ' + num(p.mc, 2) + ')(' + num(s.Qe, 2) + ') = <b>' + money(s.F) +
-          '</b>, which the fee takes whole. Above MC the pie shrinks; below MC (even p = 0) every unit loses money. With one price, MR = MC gives Q = ' + num(s.Qm, 2) + ' at ' + money(s.Pm) + ' and profit ' + money(s.piM) + ': exactly half.'
+          '</b>, which the fee takes whole. Above MC the pie shrinks; below MC (even p = 0) every unit loses money' + (p.a === 10 && p.b === 1 && p.mc === 4 ? ' (Table 9.1: p = $0 earns $10, p = $2 earns $16, p = $6 earns $16)' : '') + '. With one price, MR = MC gives Q = ' + num(s.Qm, 2) + ' at ' + money(s.Pm) + ' and profit ' + money(s.piM) + ': exactly half. The fee collects the old CS (' + money(s.csM) + '), the old profit (' + money(s.piM) + ') and the old DWL (' + money(s.dwlM) + ').'
       };
     },
     explore: {
@@ -239,7 +244,7 @@
     var fill = r === 'tp' ? C.gold : R.pi >= -1e-6 ? C.green : C.red, tc = r === 'tp' ? ACT : R.pi >= -1e-6 ? C.tGreen : C.tRed;
     if (top - bot > 1e-6) {
       D.area(box(0, bot, R.Q, top), { fill: fill, fo: r === 'tp' ? 0.32 : 0.22, op: op, stroke: fill, sw: 2 });
-      var t = r === 'tp' ? (S.narrow ? 'fee ' : 'fee covers F: ') + money(p.F) : R.pi >= 0 ? 'profit ' + money(R.pi) : 'loss ' + money(-R.pi);
+      var t = r === 'tp' ? (S.narrow ? 'fees ' : 'fees cover FC: ') + money(p.F) : R.pi >= 0 ? 'profit ' + money(R.pi) : 'loss ' + money(-R.pi);
       if (!inRect(D, S, t, 0, bot, R.Q, top, { c: tc, op: op })) D.label(t, [{ x: S.x(R.Q * 0.5), y: S.y(top) - 10, anchor: 'middle' }], { c: tc, op: op, prio: 0, ring: 80 });
     }
     D.drop(R.Q, R.P, { op: op });
@@ -296,7 +301,7 @@
         D.dot(s.Qu, p.c, { c: MRC, r: 7, pr: seg(u, 0, 0.3) });
         D.line(s.Qu, p.c, s.Qu, lerp(p.c, s.Pu, seg(u, 0.25, 0.8)), { c: C.soft, w: 2.5, dash: '6 6', layer: 'over' });
         D.dot(s.Qu, s.Pu, { c: C.ink, r: 10, pr: seg(u, 0.7, 1) });
-        D.near(s.Qu, s.Pu, (S.narrow ? '' : 'MR = MC: ') + 'Q ' + num(s.Qu, 2) + ', ' + money(s.Pu), { c: C.ink, op: seg(u, 0.75, 1), d: 22, ring: 90, prio: 0 });
+        D.near(s.Qu, s.Pu, (S.narrow ? '' : 'MR = MC: ') + 'Q_A ' + num(s.Qu, 2) + ', ' + money(s.Pu), { c: C.ink, op: seg(u, 0.75, 1), d: 22, ring: 90, prio: 0 });
       }
       if (pr > 0) {
         D.area(box(0, s.ACu, s.Qu, s.Pu), { fill: C.green, fo: 0.22, op: pr, stroke: C.green, sw: 2 });
@@ -306,12 +311,12 @@
         D.drop(s.Qac, s.Pac, { pr: ac });
         D.dot(s.Qac, s.Pac, { c: C.ink, r: 10, pr: ac });
         var ca = D.around(s.Qac, s.Pac, 22);
-        D.label((S.narrow ? '' : 'P = AC: ') + 'Q ' + num(s.Qac, 1) + ', ' + money(s.Pac), [ca[5], ca[2], ca[1], ca[4], ca[0]], { c: C.ink, op: ac, ring: 110, prio: 0 });
+        D.label((S.narrow ? '' : 'P = AC: ') + 'Q_{AC} ' + num(s.Qac, 1) + ', ' + money(s.Pac), [ca[5], ca[2], ca[1], ca[4], ca[0]], { c: C.ink, op: ac, ring: 110, prio: 0 });
       }
       if (mc > 0) {
         D.add('over', K.ring(S.x(s.Qmc), S.y(p.c), { r: 8, c: C.soft, op: mc }));
         var cm = D.around(s.Qmc, p.c, 16);
-        D.label('P = MC', [cm[3], cm[6], cm[7], cm[0]], { c: C.soft, op: mc, size: S.ss, ring: 60 });
+        D.label('P = MC: Q_R ' + num(s.Qmc, 2), [cm[3], cm[6], cm[7], cm[0]], { c: C.soft, op: mc, size: S.ss, ring: 60 });
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['u', 300, 1300], ['profit', 1500, 500], ['ac', 2000, 700], ['mc', 2600, 400]]; },
@@ -319,18 +324,18 @@
       var p = f.p, s = f.sol, g = f.g;
       var pt = function (q) { return q ? 'Q ' + num(q.x, 1) + ', ' + money(q.y) : ''; };
       return {
-        rows: [['Left alone', pt(g.u), 'Q ' + num(s.Qu, 2) + ', ' + money(s.Pu)], ['AC pricing', pt(g.ac), 'Q ' + num(s.Qac, 2) + ', ' + money(s.Pac)],
+        rows: [['Left alone (Q<sub>A</sub>)', pt(g.u), 'Q ' + num(s.Qu, 2) + ', ' + money(s.Pu)], ['AC pricing (Q<sub>AC</sub>)', pt(g.ac), 'Q ' + num(s.Qac, 2) + ', ' + money(s.Pac)],
           ['Profit, left alone', g.u ? money((g.u.y - NM.AC(p, g.u.x)) * g.u.x) : '', money(s.piU)]],
-        why: 'Left alone, the firm sets MR = MC: ' + num(p.a) + ' - ' + bq(2 * p.b) + ' = ' + num(p.c) + ' gives Q = ' + num(s.Qu, 2) + ', then charges what demand allows, ' + money(s.Pu) +
-          '. Under P = AC, price just covers cost: ' + num(p.a) + ' - ' + bq(p.b) + ' = ' + num(p.F) + '/Q + ' + num(p.c) + ' at the larger root, Q = ' + num(s.Qac, 2) + ', P = ' + money(s.Pac) +
-          ': zero profit, no subsidy, a little short of the efficient Q = ' + num(s.Qmc, 2) + ', where P = MC would lose the ' + money(p.F) + ' fixed cost.'
+        why: 'Left alone, the firm sets MR = MC: ' + num(p.a) + ' - ' + bq(2 * p.b) + ' = ' + num(p.c) + ' gives Q<sub>A</sub> = ' + num(s.Qu, 2) + ', then charges what demand allows, ' + money(s.Pu) + ' (profit ' + money(s.piU) + ')' +
+          '. Under P = AC, price just covers cost: ' + num(p.a) + ' - ' + bq(p.b) + ' = ' + num(p.F) + '/Q + ' + num(p.c) + ' at the larger root, Q<sub>AC</sub> = ' + num(s.Qac, 2) + ', P = ' + money(s.Pac) +
+          ': zero profit, no subsidy, a little short of the efficient Q<sub>R</sub> = ' + num(s.Qmc, 2) + '. At P = MC each unit covers its own marginal cost but nothing is left for the network, so the firm loses exactly the fixed cost, ' + money(p.F) + '.'
       };
     },
     explore: {
       init: function (f) { f.ex.reg = null; },
-      hint: 'Switch regimes, or change the fixed cost. MC pricing always loses exactly the fixed cost; AC pricing always breaks even.',
+      hint: 'Switch regimes, or change the fixed cost. MC pricing always loses exactly the fixed cost; AC pricing always breaks even; the regulated two-part tariff charges p = MC plus a fee F = FC/N per household that just covers the fixed cost.',
       controls: function (f) {
-        var cap = NM.Fmax(f.p), st = cap > 1500 ? 100 : 50;
+        var cap = NM.Fmax(f.p), st = cap > 1500 ? 100 : cap > 150 ? 50 : 1;
         return [
           { kind: 'seg', label: 'Regime', options: [['unreg', 'Left alone'], ['mc', 'P = MC'], ['ac', 'P = AC'], ['tp', 'Two-part']], get: function (f) { return f.ex.reg; }, set: function (f, v) { f.ex.reg = v; } },
           { kind: 'stepper', label: 'Fixed cost', get: function (f) { return f.p.F; }, set: function (f, v, fin) { f.p.F = fin ? Math.round(v) : v; }, step: st, min: st, max: Math.floor(cap * 0.92 / st) * st, fmt: money, dur: 400 }
@@ -339,7 +344,7 @@
       readout: function (f) {
         var p = f.p, s = f.sol, r = f.ex.reg, R = s.reg[r];
         if (!r) return 'Pick a regime to see its quantity, price and profit on the graph.';
-        var pi = r === 'tp' ? 'profit ' + money(0) + ' after the ' + money(p.F) + ' fee' : R.pi >= -0.005 ? 'profit ' + money(Math.max(0, R.pi)) : '<span class="bad">loss ' + money(-R.pi) + '</span>';
+        var pi = r === 'tp' ? 'profit ' + money(0) + ': fees F = FC/N bring in the ' + money(p.F) + ' fixed cost' : R.pi >= -0.005 ? 'profit ' + money(Math.max(0, R.pi)) : '<span class="bad">loss ' + money(-R.pi) + '</span>';
         var dwl = r === 'mc' || r === 'tp' ? 'no deadweight loss' : 'deadweight loss ' + money(s.dwl(R.Q));
         return '<b>' + REG[r] + '</b>: Q ' + num(R.Q, 1) + ', P ' + money(R.P) + ', AC ' + money(R.AC) + '; ' + pi + ', ' + dwl + '.';
       }
@@ -347,7 +352,7 @@
   };
 
   /* =====================================================================
-     9.3  Game theory: the circle (best-response) method
+     9.3  Game theory: the underline (best-response) method
      ===================================================================== */
   var GM = M.game;
   // grid geometry in pixels for the current frame
@@ -357,7 +362,7 @@
     var nameW = n ? 24 : 34, gx0 = Math.max(S.x0 + 2, nameW + rowW + 4), gx1 = S.W - (n ? 4 : 10);
     var gy0 = n ? 66 : 92, gy1 = S.H - (n ? 58 : 70);
     var cw = (gx1 - gx0) / 2, ch = (gy1 - gy0) / 2;
-    // payoff size: big, but long payoffs (OPEC's 1200) shrink so two circled numbers never touch
+    // payoff size: big, but long payoffs (OPEC's 1200) shrink so two underlined numbers never touch
     var len = 1; f.p.pay.forEach(function (r) { r.forEach(function (c) { c.forEach(function (v) { len = Math.max(len, pv(v).length); }); }); });
     // (payoff centres sit at 0.3 and 0.7 of the cell; a ring adds about 16px a side on a laptop, 10px on a phone)
     var pfs = n ? Math.min(cw < 130 ? 22 : 24, (cw * 0.6 - 22) / (len * 0.58)) : Math.min(36, (cw * 0.4 - 40) / (len * 0.58));
@@ -381,10 +386,13 @@
   function pv(v) { return v < 0 ? MINUS + Math.abs(v) : String(v); }
   function cellName(p, ij) { return '(' + p.labels.r[ij[0]] + ', ' + p.labels.c[ij[1]] + ')'; }
   function cellList(p, cells) { return cells.length ? cells.map(function (c) { return cellName(p, c); }).join(' and ') : 'none'; }
+  // an underline under the payoff centred at (x, y): half-width rx, drawn ry below the centre (the textbook's
+  // "underline the largest"); pr draws it in like a pen stroke, left to right
   function ring(x, y, rx, ry, o) {
     var pr = o.pr == null ? 1 : o.pr; if (pr <= 0.01 || (o.op != null && o.op <= 0.01)) return '';
-    return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + rx.toFixed(1) + '" ry="' + ry.toFixed(1) + '" fill="none" stroke="' + o.c + '" stroke-width="' + (o.w || 4) +
-      '" pathLength="100" stroke-dasharray="' + (o.dash || (pr < 1 ? (pr * 100).toFixed(2) + ' 100' : 'none')) + '"' + (o.op != null ? ' opacity="' + o.op.toFixed(3) + '"' : '') + ' transform="rotate(-8 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+    var yy = (y + ry).toFixed(1);
+    return '<path d="M' + (x - rx).toFixed(1) + ' ' + yy + ' L' + (x + rx).toFixed(1) + ' ' + yy + '" fill="none" stroke="' + o.c + '" stroke-width="' + (o.w || 4) + '" stroke-linecap="round"' +
+      ' pathLength="100" stroke-dasharray="' + (o.dash || (pr < 1 ? (pr * 100).toFixed(2) + ' 100' : 'none')) + '"' + (o.op != null ? ' opacity="' + o.op.toFixed(3) + '"' : '') + '/>';
   }
   function placeA(f, X, Y) { var sl = slotAt(f, f.S.x(X), f.S.y(Y)); if (sl) f.g.a[sl.j] = sl.i; }
   function placeB(f, X, Y) { var sl = slotAt(f, f.S.x(X), f.S.y(Y)); if (sl) f.g.b[sl.i] = sl.j; }
@@ -404,7 +412,7 @@
     if (!arrows[k] && k !== 'Enter' && k !== ' ' && !edit) return;
     e.preventDefault(); e.stopPropagation();
     var c = f.kc || (f.kc = { i: 0, j: 0, who: 'a' });
-    if (!f.kbd) { f.kbd = true; if (arrows[k]) { gameSay(f, slotWords(f, c) + '. Enter circles it.'); f.render(); return; } }
+    if (!f.kbd) { f.kbd = true; if (arrows[k]) { gameSay(f, slotWords(f, c) + '. Enter underlines it.'); f.render(); return; } }
     if (arrows[k]) {
       var idx = c.j * 2 + (c.who === 'b' ? 1 : 0);
       if (k === 'ArrowRight') idx = Math.min(3, idx + 1);
@@ -420,7 +428,7 @@
       gameSay(f, slotWords(f, sel) + '.');
     } else if (f.predicting) {
       if (c.who === 'a') { f.g.a[c.j] = c.i; f.completeStep(0); } else { f.g.b[c.i] = c.j; f.completeStep(1); }
-      gameSay(f, 'Circled ' + slotWords(f, c) + '. ' + (f.done.every(Boolean) ? 'All four circled. Press Reveal the answer.' : ''));
+      gameSay(f, 'Underlined ' + slotWords(f, c) + '. ' + (f.done.every(Boolean) ? 'All four underlined. Press Reveal the answer.' : ''));
     } else if (f.exploring) {
       f.ex.sel = { i: c.i, j: c.j, who: c.who }; f.ex.touched = true; f.syncControls();
       gameSay(f, 'Selected ' + slotWords(f, c) + '. Plus and minus change it.');
@@ -453,25 +461,25 @@
   }
 
   var f93 = {
-    key: 'f93', num: '9.3', topic: 'Game theory: the circle (best-response) method', short: 'Circle method', model: GM,
+    key: 'f93', num: '9.3', topic: 'Game theory: the underline (best-response) method', short: 'Underline method', model: GM,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.0, maxH: 520,
     // a payoff matrix, not an x-y plot: no coordinate tags and no kit hover readout (bindGame highlights the payoff under the mouse)
     coords: false,
-    question: 'Circle each player\'s best replies. Where is the Nash equilibrium?',
+    question: 'Underline each player\'s best responses. Where is the Nash equilibrium?',
     setup: function (f) {
       var L = f.p.labels;
       return 'Each cell shows the payoffs (<b class="c-blue">' + esc(L.a) + '</b>, <b class="c-orange">' + esc(L.b) + '</b>). ' + esc(L.a) + ' picks the row, ' + esc(L.b) + ' the column, at the same time. ' +
-        'A cell where both payoffs are circled is a Nash equilibrium; your circles shade it as you go.';
+        'A cell where both payoffs are underlined is a Nash equilibrium; your underlines shade it as you go.';
     },
     steps: [
       { kind: 'place', label: function (f) { return esc(f.p.labels.a) + '\'s best replies'; }, place: placeA,
-        prompt: function (f) { var L = f.p.labels; return 'In each column (each thing ' + esc(L.b) + ' might do), tap ' + esc(L.a) + '\'s better payoff, the blue number. ' + picks(f.g.a) + ' of 2 circled.'; },
+        prompt: function (f) { var L = f.p.labels; return 'In each column (each thing ' + esc(L.b) + ' might do), tap ' + esc(L.a) + '\'s better payoff, the blue number. ' + picks(f.g.a) + ' of 2 underlined.'; },
         check: function (f) { return picks(f.g.a) === 2; } },
       { kind: 'place', label: function (f) { return esc(f.p.labels.b) + '\'s best replies'; }, place: placeB,
-        prompt: function (f) { var L = f.p.labels; return 'In each row, tap ' + esc(L.b) + '\'s better payoff, the orange number. ' + picks(f.g.b) + ' of 2 circled.'; },
+        prompt: function (f) { var L = f.p.labels; return 'In each row, tap ' + esc(L.b) + '\'s better payoff, the orange number. ' + picks(f.g.b) + ' of 2 underlined.'; },
         check: function (f) { return picks(f.g.b) === 2; } }
     ],
-    kbdHint: 'Keyboard: arrow keys move between the eight payoffs, Enter or Space circles one. In Explore, Enter selects a payoff and plus or minus changes it.',
+    kbdHint: 'Keyboard: arrow keys move between the eight payoffs, Enter or Space underlines one. In Explore, Enter selects a payoff and plus or minus changes it.',
     initGuess: function () { return { a: [null, null], b: [null, null] }; },
     handles: function () { return []; },
     render: function (f, S, D) {
@@ -505,16 +513,18 @@
       out += '<g opacity="' + b.toFixed(3) + '">' + K.pline(Gm.gx0, Gm.gy0 + Gm.ch, Gm.gx1, Gm.gy0 + Gm.ch, { c: C.ink, w: 2 }) + K.pline(Gm.gx0 + Gm.cw, Gm.gy0, Gm.gx0 + Gm.cw, Gm.gy1, { c: C.ink, w: 2 }) +
         '<rect x="' + Gm.gx0 + '" y="' + Gm.gy0 + '" width="' + gw.toFixed(1) + '" height="' + gh.toFixed(1) + '" fill="none" stroke="' + C.ink + '" stroke-width="2.5"/></g>';
       var rxA = function (i, j, who) { return Kit.tw(pv(p.pay[i][j][who === 'a' ? 0 : 1]), Gm.pfs) / 2 + (Gm.n ? 6 : 16); }, ry = Gm.pfs * (Gm.n ? 0.78 : 0.72);
-      // student's circles: solid plum while predicting, dashed ghosts after
+      // underline offsets below a payoff's centre: yours just under the digits, the answer a little lower
+      var uy = Gm.pfs * 0.62, uyT = uy + (f.predicting ? 0 : Gm.n ? 6 : 8);
+      // student's underlines: solid plum while predicting, dashed ghosts after
       var gop = f.predicting ? 1 : f.ghostOn() ? f.gOp() : 0;
       if (gop > 0.01) {
-        for (j = 0; j < 2; j++) if (g.a[j] != null) { var pa = slotXY(Gm, g.a[j], j, 'a'); out += ring(pa.x, pa.y, rxA(g.a[j], j, 'a'), ry, { c: PLUM, w: 3.5, op: gop, dash: f.predicting ? null : '5 4' }); }
-        for (i = 0; i < 2; i++) if (g.b[i] != null) { var pb = slotXY(Gm, i, g.b[i], 'b'); out += ring(pb.x, pb.y, rxA(i, g.b[i], 'b'), ry, { c: PLUM, w: 3.5, op: gop, dash: f.predicting ? null : '5 4' }); }
+        for (j = 0; j < 2; j++) if (g.a[j] != null) { var pa = slotXY(Gm, g.a[j], j, 'a'); out += ring(pa.x, pa.y, rxA(g.a[j], j, 'a') - (Gm.n ? 2 : 8), uy, { c: PLUM, w: 3.5, op: gop, dash: f.predicting ? null : '5 4' }); }
+        for (i = 0; i < 2; i++) if (g.b[i] != null) { var pb = slotXY(Gm, i, g.b[i], 'b'); out += ring(pb.x, pb.y, rxA(i, g.b[i], 'b') - (Gm.n ? 2 : 8), uy, { c: PLUM, w: 3.5, op: gop, dash: f.predicting ? null : '5 4' }); }
       }
       // the truth: A's best replies (blue), then B's (orange), drawn in like a pen stroke
       var ta = f.t('a'), tb = f.t('b'), grow = f.predicting ? 0 : Gm.n ? 4 : 7;
-      if (ta > 0) for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) if (s.aIs(i, j)) { var qa = slotXY(Gm, i, j, 'a'); out += ring(qa.x, qa.y, rxA(i, j, 'a') + grow, ry + grow, { c: C.blue, w: 4.5, pr: seg(ta, j * 0.4, j * 0.4 + 0.6) }); }
-      if (tb > 0) for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) if (s.bIs(i, j)) { var qb = slotXY(Gm, i, j, 'b'); out += ring(qb.x, qb.y, rxA(i, j, 'b') + grow, ry + grow, { c: C.orange, w: 4.5, pr: seg(tb, i * 0.4, i * 0.4 + 0.6) }); }
+      if (ta > 0) for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) if (s.aIs(i, j)) { var qa = slotXY(Gm, i, j, 'a'); out += ring(qa.x, qa.y, rxA(i, j, 'a') - (Gm.n ? 2 : 8), uyT, { c: C.blue, w: 4.5, pr: seg(ta, j * 0.4, j * 0.4 + 0.6) }); }
+      if (tb > 0) for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) if (s.bIs(i, j)) { var qb = slotXY(Gm, i, j, 'b'); out += ring(qb.x, qb.y, rxA(i, j, 'b') - (Gm.n ? 2 : 8), uyT, { c: C.orange, w: 4.5, pr: seg(tb, i * 0.4, i * 0.4 + 0.6) }); }
       // keyboard cursor and the Explore selection
       var box2 = function (c, col, dash) {
         var q = slotXY(Gm, c.i, c.j, c.who), w = rxA(c.i, c.j, c.who) * 2 + (Gm.n ? 8 : 18), h = ry * 2 + (Gm.n ? 10 : 16);
@@ -539,8 +549,8 @@
       T = function (x, y, str, o) { out += K.text(sx, y, str, Object.assign({ halo: false }, o, { size: fit(str) })); };
       if (f.predicting) {
         var n4 = picks(g.a) + picks(g.b);
-        if (n4 < 4) T(Gm.gx0, sy, n4 + ' of 4 circled', { size: sz, weight: 700, c: C.soft, op: b });
-        else T(Gm.gx0, sy, mine.length ? (Gm.n ? 'Yours: ' : 'Your equilibrium: ') + cellList(p, mine) : 'Your circles: no cell has both', { size: sz, weight: 800, c: PLUM });
+        if (n4 < 4) T(Gm.gx0, sy, n4 + ' of 4 underlined', { size: sz, weight: 700, c: C.soft, op: b });
+        else T(Gm.gx0, sy, mine.length ? (Gm.n ? 'Yours: ' : 'Your equilibrium: ') + cellList(p, mine) : 'Your underlines: no cell has both', { size: sz, weight: 800, c: PLUM });
       } else if (nashT > 0) {
         var st = s.nash.length ? (s.nash.length > 1 ? 'Nash equilibria: ' : 'Nash equilibrium: ') + cellList(p, s.nash) : 'No pure-strategy Nash equilibrium';
         T(Gm.gx0, sy, st, { weight: 800, c: s.nash.length ? C.tGreen : C.tRed, op: nashT });
@@ -560,9 +570,9 @@
         return d != null ? esc(nm) + ' has a dominant strategy, <b>' + esc(who === 'a' ? L.r[d] : L.c[d]) + '</b>: best whatever the other does. ' : esc(nm) + '\'s best reply changes with the other\'s choice. ';
       };
       var why = dom('a') + dom('b');
-      if (!s.nash.length) why += 'No cell has both payoffs circled, so there is <b>no pure-strategy Nash equilibrium</b>: in every cell someone wants to switch.';
-      else if (s.nash.length === 1) why += 'Only <b>' + esc(cellName(p, s.nash[0])) + '</b> has both payoffs circled: neither player gains by switching alone.';
-      else why += 'Two cells have both payoffs circled, <b>' + esc(cellList(p, s.nash)) + '</b>: two equilibria, and the players must somehow coordinate on one.';
+      if (!s.nash.length) why += 'No cell has both payoffs underlined, so there is <b>no pure-strategy Nash equilibrium</b>: in every cell someone wants to switch.';
+      else if (s.nash.length === 1) why += 'Only <b>' + esc(cellName(p, s.nash[0])) + '</b> has both payoffs underlined: neither player gains by switching alone.';
+      else why += 'Two cells have both payoffs underlined, <b>' + esc(cellList(p, s.nash)) + '</b>: two equilibria, and the players must somehow coordinate on one.';
       // a prisoner's dilemma: some other cell is better for both than the equilibrium
       if (s.nash.length === 1) {
         var e = p.pay[s.nash[0][0]][s.nash[0][1]];
@@ -572,13 +582,13 @@
     },
     explore: {
       init: function (f) { f.ex.game = 'round'; f.ex.sel = { i: 0, j: 0, who: 'a' }; },
-      hint: 'Load a classic game, or tap any payoff and change it with the stepper. The circles and the green equilibrium cells follow.',
+      hint: 'Load one of the textbook\'s games, or tap any payoff and change it with the stepper. The underlines and the green equilibrium cells follow.',
       controls: function (f) {
         return [
-          { kind: 'seg', label: 'Game', options: [['round', 'This round'], ['pd', 'Prisoner\'s Dilemma'], ['opec', 'OPEC'], ['coord', 'Coordination'], ['adv', 'Advertising']],
+          { kind: 'seg', label: 'Game', options: [['round', 'This round'], ['gas', 'Gas stations'], ['pd', 'Prisoner\'s dilemma'], ['opec', 'OPEC'], ['sunday', 'Sunday opening'], ['coord', 'Standards'], ['adv', 'Advertising'], ['entry', 'Entry']],
             get: function (f) { return f.ex.game; }, set: function (f, v) { f.ex.game = v; f.p = U.clone(v === 'round' ? f.p0 : GM.presets[v]); } },
           { kind: 'stepper', label: 'Selected payoff', get: function (f) { return getPay(f, f.ex.sel); }, set: function (f, v) { setPay(f, f.ex.sel, Math.round(v)); },
-            get step() { return f.p.unit || 1; }, get min() { return f.p.unit === 100 ? -1000 : -20; }, get max() { return f.p.unit === 100 ? 2000 : 20; }, fmt: pv, dur: 1 }
+            get step() { return f.p.unit || 1; }, get min() { return (f.p.unit || 1) > 1 ? -1000 : -20; }, get max() { return (f.p.unit || 1) > 1 ? 2000 : 20; }, fmt: pv, dur: 1 }
         ];
       },
       readout: function (f) {
@@ -625,7 +635,7 @@
     setup: function (f) {
       var p = f.p, s = f.sol;
       return 'Demand is <b>' + demEq(p) + '</b>, MC = <b>' + money(p.mc) + '</b>. The firm splits the efficient output, Q = ' + num(s.Qe, 2) + ', into ' + p.n + ' equal blocks of ' + num(s.w, 2) +
-        ' units and charges a lower rate for each later block, like an electricity tariff. Each rate is set as high as it can go while that whole block still sells.';
+        ' units and charges a lower rate for each later block, like an electricity tariff: charging more for early units, as Section 9.1.1 explains. Each rate is set as high as it can go while that whole block still sells.';
     },
     steps: [{ kind: 'drag', label: 'Each block\'s price', prompt: function (f) { return 'Drag each plum bar up or down to that block\'s price per unit. ' + f.g.moved.filter(Boolean).length + ' of ' + f.p.n + ' set.'; },
       check: function (f) { return f.g.moved.every(Boolean) ? true : false; } }],
@@ -705,5 +715,97 @@
   };
 
 
-  window.W9FIGS = [f91, f92, f93, f94];
+  /* =====================================================================
+     9.5  Two-tier pricing and cross-subsidy (moved from week 8)
+     ===================================================================== */
+  var TT = M.twotier;
+  function ttCorner(D, S, s, o) {
+    return D.label(s, [{ x: S.x1 - 6, y: S.y1 + 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y1 + 40, anchor: 'end' }, { x: S.x1 - 6, y: S.y1 + 70, anchor: 'end' }], Object.assign({ c: C.ink, prio: 0 }, o || {}));
+  }
+  // the high tier's margin over AC(Q_R) (green when positive) and the low tier's (red when below AC)
+  function tiers(D, S, p, PA, op, labels) {
+    var w = TT.parts(p, PA), o = op == null ? 1 : op;
+    if (w.QA > 0) D.area(PA >= w.ACR ? box(0, w.ACR, w.QA, PA) : box(0, PA, w.QA, w.ACR), { fill: PA >= w.ACR ? C.green : C.red, fo: 0.34, op: o, stroke: PA >= w.ACR ? C.green : C.red, sw: 1.5 });
+    if (w.QR > w.QA) D.area(p.PL <= w.ACR ? box(w.QA, p.PL, w.QR, w.ACR) : box(w.QA, w.ACR, w.QR, p.PL), { fill: p.PL <= w.ACR ? C.red : C.green, fo: 0.32, op: o, stroke: p.PL <= w.ACR ? C.red : C.green, sw: 1.5 });
+    if (labels) {
+      var t1 = (w.hi >= 0 ? '+' : '-') + money(Math.abs(w.hi)), t2 = (w.lo >= 0 ? '+' : '-') + money(Math.abs(w.lo));
+      if (w.QA > 0 && !inRect(D, S, t1, 0, Math.min(PA, w.ACR), w.QA, Math.max(PA, w.ACR), { c: w.hi >= 0 ? C.tGreen : C.tRed, op: o, size: S.ss }))
+        D.label(t1, [{ x: S.x(w.QA / 2), y: S.y(Math.min(PA, w.ACR)) + 24, anchor: 'middle' }, { x: S.x(w.QA / 2), y: S.y(Math.max(PA, w.ACR)) - 10, anchor: 'middle' }], { c: w.hi >= 0 ? C.tGreen : C.tRed, op: o, size: S.ss, prio: 0, ring: 50 });
+      if (w.QR > w.QA) D.label(t2, [{ x: S.x((w.QA + w.QR) / 2), y: S.y(Math.min(p.PL, w.ACR)) + 24, anchor: 'middle' }, { x: S.x(w.QR) + 12, y: S.y((p.PL + w.ACR) / 2) + 6, anchor: 'start' }], { c: w.lo >= 0 ? C.tGreen : C.tRed, op: o, size: S.ss, prio: 0, ring: 50 });
+    }
+    return w;
+  }
+  function ttTag(f, h) { return 'Q_A = ' + num(h.x, 2) + ', P_A = ' + cents(h.y) + (f.exploring ? '\nnet profit ' + cents(TT.profit(f.p, h.y)) : ''); }
+  var f95 = {
+    key: 'f95', num: '9.5', topic: 'Two-tier pricing and cross-subsidy', short: 'Two-tier pricing', model: TT, axes: axesFor, narrowAspect: 1.15,
+    question: function (f) { return 'Low-tier customers pay P_L = ' + money(f.p.PL) + '. How low can the high-tier price P_A go before the utility stops breaking even?'; },
+    setup: function (f) {
+      var p = f.p, s = f.sol;
+      return 'Demand is <b>P = ' + num(p.a) + ' - Q</b>, <b>TC = ' + num(p.F) + ' + ' + num(p.c) + 'Q</b>. The first Q<sub>A</sub> = ' + num(p.a) + ' - P<sub>A</sub> customers (those who value it most) pay the high price P<sub>A</sub>; the rest, up to Q<sub>R</sub> = ' + num(s.QR, 2) + ', pay the low price P<sub>L</sub> = ' + money(p.PL) + '. ' +
+        'Against average cost AC(Q<sub>R</sub>) = ' + money(s.ACR) + ', the high tier earns the green area and the low tier loses the red one.';
+    },
+    steps: [{ kind: 'drag', label: 'The lowest break-even P_A', prompt: 'Slide P<sub>A</sub> down the demand curve until the green margin just covers the red shortfall.', check: function (f) { return Math.abs(f.g.PA - f.p.PA0) > 0.2 ? true : 'Slide it along the curve first.'; } }],
+    kbdHint: KBD_LINE,
+    initGuess: function (f) { return { PA: f.p.PA0 }; },
+    handles: function (f) {
+      var p = f.p, h;
+      if (f.predicting) { h = onDem(f, f.g.PA, function (f, P) { f.g.PA = P; }, { c: PLUM, step: 0, active: !f.done[0], lo: p.PL + 0.1, hi: p.a - 0.5, snap: 0.05, tag: ttTag }); h.ttA = true; return [h]; }
+      if (f.exploring) { h = onDem(f, f.ex.PA, function (f, P) { f.ex.PA = P; }, { lo: p.PL + 0.1, hi: p.a - 0.5, snap: 0.05, active: !f.ex.touched, tag: ttTag }); h.ttA = true; return [h]; }
+      return [];
+    },
+    // hover: average cost at the quantity under the pointer (the dashed AC(Q_R) line is one reading of it);
+    // it does not locate the break-even price (an area balance), so it shows in the question too
+    hover: { snap: { x: 0.1, y: 0.05 }, value: function (f, x) { return x > 0 ? 'AC ' + cents(f.p.F / x + f.p.c) : null; } },
+    render: function (f, S, D) {
+      var p = f.p, s = f.sol, b = f.base(), g = f.g, bal = f.t('bal'), q0 = p.F / (S.Y * 0.97 - p.c);
+      var PA = f.predicting ? g.PA : f.exploring ? f.ex.PA : lerp(g.PA, s.PA, bal);
+      var w = tiers(D, S, p, PA, b * (f.predicting ? 0.85 : 1), !f.predicting && (f.exploring || bal > 0.95));
+      D.line(0, p.a, p.a, 0, { c: DEM, w: 5, pr: b });
+      D.line(0, p.c, S.X, p.c, { c: MCC, w: 3.5, dash: '10 6', pr: b });
+      D.fn(function (q) { return TT.AC(p, q); }, Math.max(q0, 0.01), S.X, { c: ACC, w: 4.5, pr: b });
+      D.line(0, w.ACR, w.QR, w.ACR, { c: ACC, w: 2.5, dash: '4 6', pr: b, layer: 'over' });
+      if (b > 0.9) {
+        demLabel(D, S, p, [0.92, 0.86, 0.96]);
+        D.label('MC = ' + money(p.c), [{ x: S.x1 - 6, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y(p.c) + 26, anchor: 'end' }], { c: MCC, size: S.ls, prio: 0 });
+        D.label('AC', D.along(function (q) { return TT.AC(p, q); }, [0.14 * S.X, 0.2 * S.X, 0.26 * S.X, 0.1 * S.X].filter(function (q) { return TT.AC(p, q) < S.Y * 0.95; }), 12), { c: ACT, size: S.fs });
+        D.label('AC(Q_R) ' + money(w.ACR), [{ x: S.x(w.QR) + 10, y: S.y(w.ACR) + 6, anchor: 'start' }, { x: S.x(w.QR) + 10, y: S.y(w.ACR) - 10, anchor: 'start' }], { c: ACT, size: S.ss, prio: 0 });
+      }
+      // the low tier
+      D.line(0, p.PL, w.QR, p.PL, { c: C.ink, w: 2.5, dash: '8 6', pr: b, layer: 'over' });
+      D.dot(w.QR, p.PL, { c: C.ink, r: 7, pr: b });
+      if (b > 0.5) D.yval(p.PL, 'P_L ' + money(p.PL), { c: C.ink, dy: 22 });
+      var qa = Qd(p, PA), mine = busy(f, function (h) { return h.ttA; });
+      D.line(0, PA, qa, PA, { c: f.predicting ? PLUM : C.ink, w: 2.5, dash: '8 6', layer: 'over', reg: false });
+      if (f.predicting) { if (!mine) D.yval(PA, 'P_A ' + money(PA), { c: PLUM, dy: -9 }); return; }
+      if (f.ghostOn()) { D.ghost(Qd(p, g.PA), g.PA, { op: f.gOp() }); youTag(f, D, Qd(p, g.PA), g.PA); }
+      D.dot(qa, PA, { c: C.ink, r: 9 });
+      if (!mine) D.yval(PA, 'P_A ' + money(PA), { c: C.ink, dy: -9 });
+      if (bal > 0.95 && !f.exploring) ttCorner(D, S, 'green = red: net profit $0', { size: S.ss });
+    },
+    reveal: function () { return [['ghost', 0, 400], ['bal', 300, 1600]]; },
+    verdict: function (f) {
+      var p = f.p, s = f.sol, g = f.g, mine = TT.profit(p, g.PA);
+      return {
+        rows: [['Lowest break-even P<sub>A</sub>', money(g.PA), money(s.PA)], ['Net profit there', money(mine), '$0'], ['Green = red', '', money(s.green)]],
+        why: 'Net profit is P<sub>A</sub>Q<sub>A</sub> + P<sub>L</sub>(Q<sub>R</sub> - Q<sub>A</sub>) - TC(Q<sub>R</sub>), which equals green minus red. Setting it to zero: P<sub>A</sub>&sup2; - ' + num(p.a + p.PL, 2) + 'P<sub>A</sub> + ' + num(p.PL * p.PL + p.F + p.c * p.a - p.c * p.PL, 2) + ' = 0, and the smaller root is <b>P<sub>A</sub> = ' + money(s.PA) + '</b>. ' +
+          'Above it the high tier\'s margin over AC covers the low tier\'s shortfall (' + money(p.PL) + ' is below AC = ' + money(s.ACR) + '); below it the utility runs a loss.' +
+          (p.PL === p.c ? ' With P<sub>L</sub> = MC the low tier only covers its own marginal cost, so the high tier carries the whole fixed cost and the answer equals the single P = AC price of Fig 9.2, as when Example 9.3\'s railroad charges leisure riders MC and lowers the business fare to break even.' : '')
+      };
+    },
+    explore: {
+      init: function (f) { f.ex.PA = f.sol.PA; },
+      hint: 'Drag P<sub>A</sub> along demand and step the low-tier price P<sub>L</sub>. The cross-subsidy works while green is at least red.',
+      controls: function (f) {
+        var p = f.p;
+        return [{ kind: 'stepper', label: 'P_L', get: function (f) { return f.p.PL; }, set: function (f, v, fin) { f.p.PL = fin ? Math.round(v * 2) / 2 : v; if (f.ex.PA < f.p.PL + 0.1) f.ex.PA = f.p.PL + 0.1; }, step: 0.5, min: p.c, max: p.c + Math.min(5, Math.floor((p.a - p.c) * 0.6 * 2) / 2), fmt: money, dur: 300 }];
+      },
+      readout: function (f) {
+        var p = f.p, w = TT.parts(p, f.ex.PA), net = TT.profit(p, f.ex.PA), r = TT.root(p);
+        return 'P<sub>A</sub> ' + money(f.ex.PA) + ': green <b class="c-green">' + money(w.green) + '</b>, red <b class="c-red">' + money(w.red) + '</b>, net <b>' + money(net) + '</b>. ' +
+          (isFinite(r) && r > p.PL ? 'Break-even P<sub>A</sub> at this P<sub>L</sub>: ' + money(r) + '.' : 'No high-tier price breaks even at this P<sub>L</sub>.');
+      }
+    }
+  };
+
+  window.W9FIGS = [f91, f92, f93, f94, f95];
 })();

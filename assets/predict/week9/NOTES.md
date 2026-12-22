@@ -1,6 +1,6 @@
 # Week 9 on the kit: notes
 
-Preview page: `lab/predict/week9/index.html`; live page `week9-viz.html`. This folder (`assets/predict/week9/`) holds models.js, figs.js, verify.js. Topic: Non-Linear Pricing, Natural Monopoly & Game Theory. Engine: `../kit/`
+Preview page: `lab/predict/week9/index.html`; live page `week9-viz.html`. This folder (`assets/predict/week9/`) holds models.js, figs.js, verify.js. Topic: Non-Linear Pricing, Natural Monopoly, and Game Theory (textbook Chapter 9). Engine: `../kit/`
 (README there), unchanged. Economics: `models.js`. Figures: `figs.js`. Checks:
 `node assets/predict/week9/verify.js` (20,000 draws for 9.2, 9.3 and 9.4; 9.1 runs at most 4,000
 because each draw does a 600-step grid search with numerical integration; all pass, float
@@ -11,10 +11,11 @@ tolerance 1e-6). Interaction suite and screenshot scripts live in the scratchpad
 
 | Fig | Question | Input | Default answer |
 | --- | --- | --- | --- |
-| 9.1 | Which usage charge p earns the most when a fixed fee comes on top? Then: where would a single-price monopolist sell? | slide p along demand (snaps to $0.05, down to $0); tap the one-price point | p = MC = $1, F = CS = $20 = total profit; one price Q 10 at $2, profit $10 (half) |
-| 9.2 | Where does the firm end up if left alone, and under average-cost pricing? | two taps that snap onto demand (to $0.50), drag to adjust | left alone Q 27.5, $32.50, profit $556.25; P = AC at Q 51.08, $8.92 |
-| 9.3 | Circle each player's best replies. Where is the Nash equilibrium? | tap payoffs in the matrix: A's (blue) in each column, B's (orange) in each row; any order, re-tap to change; the cell(s) with both circled shade plum as "your equilibrium" | textbook Prisoner's Dilemma: Confess dominant for both, NE (Confess, Confess) |
-| 9.4 | Three price blocks. What should each block charge per unit? | drag one plum bar per block up or down | $2.33, $1.67, $1.00 (demand price of each block's last unit); profit $13.33 of $20 |
+| 9.1 | Which usage charge p earns the most when a fixed fee comes on top? Then: where would a single-price monopolist sell? | slide p along demand (snaps to $0.05, down to $0); tap the one-price point | P = 10 - Q, MC = $4 (section 9.2, Fig 9.1): p = MC = $4, F = CS = $18 = total profit; one price Q 3 at $7, profit $9 (half) |
+| 9.2 | Where does the firm end up if left alone, and under average-cost pricing? | two taps that snap onto demand (to $0.50), drag to adjust | water utility (Example 9.2): left alone Q_A 3, $7, profit 1; P = AC at Q_AC 4, $6; P = MC at Q_R 6, loss 8 |
+| 9.3 | Underline each player's best responses. Where is the Nash equilibrium? | tap payoffs in the matrix: A's (blue) in each column, B's (orange) in each row; any order, re-tap to change; the cell(s) with both underlined shade plum as "your equilibrium" | Example 9.4 gas stations: Low dominant for both, NE (Low, Low) |
+| 9.4 | Three price blocks. What should each block charge per unit? | drag one plum bar per block up or down | $8, $6, $4 (demand price of each block's last unit); profit $12 of $18 |
+| 9.5 | Low-tier customers pay P_L = $4. How low can the high-tier price P_A go before the utility stops breaking even? | slide P_A down demand; green and red rectangles follow (no numbers) | P_A = $6 (the P = AC price of 9.2), green = red = $2.67 |
 
 Explore per figure: 9.1 drag p anywhere on demand (also below MC: red loss on units and the
 over-production DWL), live fee / usage / total / DWL, the one-price rectangle stays as a dashed
@@ -148,3 +149,25 @@ pull, guessed, revealed, Explore drag and hover, on the preview and the live pag
 ## Kit-fix round (Nov 2026, after the switchover)
 
 `bindNewone` is gone (the kit scrolls the question back below `--kit-top` itself). `isoPull` uses `Kit.pull`'s `park` instead of its own `drop` (same behavior). live-edits.json lost the MathJax restore (the builder keeps an async mathjax script since the lead's fix; the page had it twice). The preview style lost the 9.3 verdict-cell rule (kit.css wraps cells now).
+
+## Textbook alignment (Dec 2026, Chapter 9 student PDF)
+
+Rules: `C:\MicroSite\align-reports\DECISIONS.md`; audit `align-reports\week9.md`. What changed:
+
+- 9.1 first round is the chapter's benchmark (P = 10 - Q, MC = $4, prepended to SETS); verify.js checks
+  Table 9.1 row by row. 9.2 first round is Example 9.2's water utility (P = 10 - Q, TC = 8 + 4Q, N = 1,000),
+  labels Q_A, Q_AC, Q_R; the regulated two-part regime is described as F = FC/N (an unregulated firm would
+  take the whole surplus); the fixed-cost stepper steps by $1 on small markets. 9.4 runs on the benchmark.
+  The decisions above that quote $1, $20, 60 - Q or 200 + 5Q describe the pre-alignment rounds.
+- 9.3 marks are underlines (How to Solve It, section 9.4.2), drawn in like a pen stroke; all text says
+  underline. First round is Example 9.4 (gas stations). Explore games: gas stations, prisoner's dilemma,
+  OPEC, Sunday opening (Example 9.5, one dominant strategy), Standards X / Y (Example 9.6), advertising
+  (Practice Q8, Advertise / Hold back) and entry (Practice Q9, anti-coordination). Payoff stepper ranges
+  widen for any preset with unit > 1.
+- 9.5 two-tier pricing moved here from week 8 (old Fig 8.11), re-based on the water utility with the low
+  tier at MC (break-even P_A $6 equals the P = AC price). Low-tier price is P_L. Labelled as a one-demand
+  version of the section 9.3.3 cross-subsidy, beyond the chapter's figures. twotier carries b = 1 so the
+  shared demand helpers work.
+- Prose: Example 9.1 (gym, information rent $64), Table 9.2, Table 9.3, Example 9.3 (railroad, break-even
+  $100, DWL $1,600) and Ramsey pricing (not AC pricing) are on the page and in flashcards 5, 9, 10, 23, 24.
+- Follow-up: a figure for Example 9.1's fee options A / B / C.
