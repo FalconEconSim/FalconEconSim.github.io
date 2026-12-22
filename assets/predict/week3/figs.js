@@ -1,5 +1,6 @@
 /* Week 3 figures as predict-then-see specs on the shared kit (../kit/kit.js, README there).
  * Economics lives in models.js; verify.js checks every randomized draw.
+ * Defaults are the textbook's Chapter 3 examples (Maria, Jordan, the rice family): see models.js.
  * Colors follow the fig31 / fig32 films: budget lines orange (the original line in 3.2 blue),
  * indifference curves purple, demand curves blue, answers in ink. Plum always means "you".
  * 3.1 and 3.3 stack two panels in one SVG (choice on top, demand below, same X axis): see stack(). */
@@ -38,12 +39,14 @@
    * bundle drops straight down onto its demand point. The domain carries Yt / yts (top) and P / ps
    * (bottom); dom.ys is huge so the kit draws no y ticks of its own. */
   function stack(f, S) {
-    var d = f.dom, ph = S.y0 - S.y1, gap = (S.narrow ? 70 : 78) / ph * 100, bh = (100 - gap) * 0.44, tl = bh + gap;
-    return { gap: gap, bh: bh, tl: tl,
+    // in 3.3's Explore the bottom panel can be the Engel curve: income (0..EI) on its vertical axis
+    var d = f.dom, eg = !!(f.exploring && f.ex && f.ex.engel), P = eg ? M.income.EI : d.P, ps = eg ? M.income.eis : d.ps;
+    var ph = S.y0 - S.y1, gap = (S.narrow ? 70 : 78) / ph * 100, bh = (100 - gap) * 0.44, tl = bh + gap;
+    return { gap: gap, bh: bh, tl: tl, P: P, ps: ps,
       ty: function (y) { return tl + y / d.Yt * (100 - tl); },
-      by: function (p) { return p / d.P * bh; },
+      by: function (p) { return p / P * bh; },
       iy: function (Y) { return (Y - tl) / (100 - tl) * d.Yt; },
-      ip: function (Y) { return Y / bh * d.P; } };
+      ip: function (Y) { return Y / bh * P; } };
   }
   function stackAxes(f, S, D, T, o) {
     var d = f.dom, fs = S.narrow ? 15 : 16, ts = S.narrow ? 16 : 17, s = '', v, yb = S.y(T.tl), yt = S.y(T.bh);
@@ -54,7 +57,7 @@
     for (v = d.xs; v <= d.X + 1e-9; v += d.xs) { var x = S.x(v); s += tick(x, yb, x, yb + 6) + lab(x, yb + 25, num(v, 2), 'middle'); }
     s += lab(S.x0 - 8, yb + 22, '0', 'end');
     for (v = d.yts; v <= d.Yt + 1e-9; v += d.yts) { var y = S.y(T.ty(v)); s += tick(S.x0 - 6, y, S.x0, y) + lab(S.x0 - 10, y + 5.5, num(v, 2), 'end'); }
-    for (v = d.ps; v <= d.P + 1e-9; v += d.ps) { var y2 = S.y(T.by(v)); s += tick(S.x0 - 6, y2, S.x0, y2) + lab(S.x0 - 10, y2 + 5.5, num(v, 2), 'end'); }
+    for (v = T.ps; v <= T.P + 1e-9; v += T.ps) { var y2 = S.y(T.by(v)); s += tick(S.x0 - 6, y2, S.x0, y2) + lab(S.x0 - 10, y2 + 5.5, num(v, 2), 'end'); }
     s += K.text(S.x1, yb + 50, o.ttitle || 'Good X', { size: ts, weight: 600, c: C.soft, anchor: 'end', halo: false });
     s += K.text(4, yt - 18, o.btitle || 'Price of X ($)', { size: ts, weight: 600, c: C.soft, anchor: 'start', halo: false });
     D.L.rect(S.x0 - 4, yb, S.x1 - S.x0 + 8, 30); D.L.rect(S.x1 - 120, yb + 30, 124, 26); D.L.rect(0, yt - 40, 190, 30);
@@ -113,14 +116,14 @@
   function f31Top(f, x, y) { var p = f.p; return topText(x, y) + '\nU = ' + fixed(M.util.cdU(p.a, x, y), 2) + ', costs ' + money(p.P1 * x + p.Py * y); }
   var f31 = stackSpec({
     key: 'f31', num: '3.1', topic: 'Two-panel demand derivation', short: 'Deriving demand', model: M.derive,
-    axes: { xtitle: 'Quantity of X', ytitle: 'Good Y' },
+    axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' },
     film: { name: 'fig31-demand', label: 'Animation: building a demand curve', title: 'Watch first, 40 seconds',
       caption: 'The price of X falls from $6 to $1. Each time the budget line pivots outward, her best bundle moves, and that bundle drops straight down onto the demand curve below.' },
     question: function (f) { return PX + ' ' + f31Words(f.p) + ' from ' + money(f.p.P0) + ' to ' + money(f.p.P1) + '. Where does she end up, on both graphs?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Income <b>' + money(p.I) + '</b>, ' + PY + ' = <b>' + money(p.Py) + '</b>, U = ' + uCD(p.a) + '. At ' + PX + ' = ' + money(p.P0) + ' her best bundle is <b>A ' + pt(s.X0, s.Ys) +
-        '</b> (top). Below, that choice is one point on her demand curve: at ' + money(p.P0) + ' she buys ' + num(s.X0, 2) + '. The orange line is her budget line at the new price, ' + money(p.P1) + '. Pull the dashed curve by its knob to find the highest curve she can reach; point at any bundle to see its utility and its cost at ' + money(p.P1) + '.';
+      return 'Maria budgets <b>' + money(p.I) + '</b> a month for bike-share rides (X) and coffees (Y, ' + PY + ' = <b>' + money(p.Py) + '</b>), with U = ' + uCD(p.a) + '. At ' + PX + ' = ' + money(p.P0) + ' her best bundle is <b>A ' + pt(s.X0, s.Ys) +
+        '</b> (top). Below, that choice is one point on her demand curve: at ' + money(p.P0) + ' she takes ' + num(s.X0, 2) + ' rides. The orange line is her budget line at the new price, ' + money(p.P1) + '. Pull the dashed curve by its knob to find the highest curve she can reach; point at any bundle to see its utility and its cost at ' + money(p.P1) + '.';
     },
     steps: [
       { kind: 'place', place: placeIn('opt', true), label: 'Her new best bundle',
@@ -170,7 +173,7 @@
     pmin: function (f) { return Math.max(0.5, Math.ceil(f.sol.k / (0.96 * f.dom.X) * 4) / 4); },
     render: function (f, S, D) {
       var p = f.p, s = f.sol, g = f.g, b = f.base(), d = f.dom, T = stack(f, S), ty = T.ty, by = T.by;
-      stackAxes(f, S, D, T, {});
+      stackAxes(f, S, D, T, { ttitle: 'Rides, X', btitle: 'Price of a ride ($)' });
       var icAt = function (U) { return function (x) { return ty(M.derive.ic(p, U, x)); }; };
       var demFn = function (x) { return s.k / x <= d.P ? by(s.k / x) : NaN; }, xlo = s.k / d.P;
       var s0 = M.derive.solve(f.p0);
@@ -270,7 +273,7 @@
     }
   }
   var f32 = {
-    key: 'f32', num: '3.2', topic: 'Hicks decomposition explorer', short: 'Hicks decomposition', model: M.slutsky, axes: AX, aspect: 0.86,
+    key: 'f32', num: '3.2', topic: 'Hicks decomposition explorer', short: 'Hicks decomposition', model: M.slutsky, axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' }, aspect: 0.86,
     // rule 2: U at the point always (which curve it is on); its cost at the new prices only in Explore,
     // since the cheapest point of U1 at the new prices IS the compensated income the question asks for
     hover: { snap: 0.1, value: function (f, x, y) {
@@ -281,7 +284,7 @@
     question: 'Split her move from A to B into a substitution effect and an income effect.',
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Income <b>' + money(p.I) + '</b>, ' + PY + ' = <b>' + money(p.Py) + '</b>, U = ' + uCD(p.a) + '. ' + PX + ' ' + (s.fall ? 'falls' : 'rises') + ' from <b>' + money(p.P0) + '</b> to <b>' + money(p.P1) +
+      return 'Maria: income <b>' + money(p.I) + '</b>, coffee ' + PY + ' = <b>' + money(p.Py) + '</b>, U = ' + uCD(p.a) + '. The price of a ride, ' + PX + ', ' + (s.fall ? 'falls' : 'rises') + ' from <b>' + money(p.P0) + '</b> to <b>' + money(p.P1) +
         '</b>, so her best bundle moves from <b>A ' + pt(s.XA, s.YA) + '</b> on U1 (blue budget line) to <b>B ' + pt(s.XB, s.YB) + '</b> on U2 (orange line). Point at any bundle to see its utility.';
     },
     steps: [
@@ -376,8 +379,8 @@
         rows: [['Compensated income', money(g.M), money(s.Mc)], ['C', gc == null ? '-' : pt(gc, M.slutsky.ic(p, s.UA, gc)), pt(s.XC, s.YC)],
           ['SE, A to C', gc == null ? '-' : signed(gc - s.XA), signed(s.SE)], ['IE, C to B', gc == null ? '-' : signed(s.XB - gc), signed(s.IE)]],
         why: (take > 0 ? 'Take ' + money(take) + ' away' : 'Give her ' + money(-take) + ' more') + ' so that at the new prices she can just reach U1 again: the compensated line has the new slope, -' + num(p.P1, 2) + '/' + num(p.Py, 2) +
-          ', and income ' + money(s.Mc) + '. It touches U1 at <b>C ' + pt(s.XC, s.YC) + '</b>. A to C is the substitution effect, <b>' + signed(s.SE) + '</b>: same happiness, ' +
-          (s.fall ? 'and X is now relatively cheaper' : 'and X is now relatively dearer') + '. C to B is the income effect, <b>' + signed(s.IE) + '</b>. X is a normal good, so both push the same way: ' +
+          ', and income ' + money(s.Mc) + (take > 0 ? ' (the price cut is worth ' + money(take) + ' to her)' : '') + '. It touches U1 at <b>C ' + pt(s.XC, s.YC) + '</b>. A to C is the substitution effect, <b>' + signed(s.SE) + '</b>: same happiness, ' +
+          (s.fall ? 'and X is now relatively cheaper' : 'and X is now relatively dearer') + '. C to B is the income effect, <b>' + signed(s.IE) + '</b>. With Cobb-Douglas tastes X is a normal good, so both push the same way: ' +
           signed(s.SE) + ' ' + (s.IE >= 0 ? '+ ' + num(s.IE, 2) : '- ' + num(-s.IE, 2)) + ' = ' + signed(s.TE) + '.'
       };
     },
@@ -394,55 +397,65 @@
   };
 
   /* =====================================================================
-     3.3  Income effects and demand shifts (stacked panels)
+     3.3  Income effects and demand shifts (stacked panels): Maria's rides (normal), Jordan's bus rides
+     (inferior). Explore can swap the demand panel for the Engel curve (quantity against income).
      ===================================================================== */
+  function nm(p) { return p.type === 'normal' ? 'X' : 'Z'; }
+  function who(p) { return p.type === 'normal' ? 'Maria' : 'Jordan'; }
+  function pron(p) { return p.type === 'normal' ? 'she' : 'he'; }
+  function goodW(p) { return p.type === 'normal' ? 'rides' : 'bus rides'; }
   function f33Type(p) {
-    return p.type === 'normal' ? 'X is a <b>normal good</b> for her, like restaurant meals: she spends half her income on it, <span class="nw">X* = 0.5 I / ' + PX + '</span>.'
-      : 'X is an <b>inferior good</b> for her, like instant noodles: <span class="nw">X* = 20 - 0.05 I</span>.';
+    return p.type === 'normal' ? 'Rides are a <b>normal good</b> for Maria: with Cobb-Douglas tastes she spends half her income on them, <span class="nw">X* = I / (2' + PX + ') = I / 4</span>.'
+      : 'Bus rides are an <b>inferior good</b> for Jordan: with more money he swaps the bus for rideshare. His choices, read off his indifference map, follow <span class="nw">Z* = 45 - 0.25 I</span>.';
   }
-  // rule 3: one of her indifference curves, pulled by its knob until it just touches the new budget line.
-  // There is no utility number for the page's inferior-good curve, so the level is what both types share:
+  function f33Ax(p) { return p.type === 'normal' ? { xtitle: 'Rides, X', ytitle: 'Coffees, Y' } : { xtitle: 'Bus rides, Z', ytitle: 'Rideshare trips, Y' }; }
+  function engelOn(f) { return !!(f.exploring && f.ex && f.ex.engel); }
+  function engelEq(p) { return p.type === 'normal' ? 'I = 4X' : 'I = 180 - 4Z'; }
+  // rule 3: one of the consumer's indifference curves, pulled by its knob until it just touches the new budget line.
+  // There is no utility number for Jordan's illustrative curves, so the level is what both types share:
   // the least income that reaches the curve at these prices (models.js income.icL / need).
   var pull33 = topPull({ key: 'ic', active: true,
     curve: function (f, L) { return M.income.icL(f.p.type, L); },
     levelAt: function (f, x, y) { return M.income.need(f.p.type, x, y); },
-    range: function (f) { return [Math.round(0.4 * f.p.I1), Math.round(1.8 * f.p.I1)]; },
+    range: function (f) { return M.income.pullRange(f.p.type, f.p.I1); },
     start: function (f) { return Math.round(0.75 * f.p.I1); },
     step: 1, label: function (f, L) { return 'costs at least ' + money(L); },
     ray: function (f) { return [0.9 * f.dom.X, 0.3 * f.dom.Yt]; } });   // knob low on the right, away from the plum point above A
   var f33 = stackSpec({
     key: 'f33', num: '3.3', topic: 'Income effects and demand shifts', short: 'Normal or inferior', model: M.income,
-    axes: { xtitle: 'Quantity of X', ytitle: 'Good Y' },
-    question: function (f) { return 'Her income ' + (f.sol.rise ? 'rises' : 'falls') + ' to ' + money(f.p.I1) + '. Where do her bundle and her demand curve go?'; },
+    axes: function (f) { return f33Ax(f.p); },
+    question: function (f) { return who(f.p) + '\'s budget ' + (f.sol.rise ? 'rises' : 'falls') + ' to ' + money(f.p.I1) + '. Where do ' + (f.p.type === 'normal' ? 'her' : 'his') + ' bundle and demand curve go?'; },
     setup: function (f) {
-      var p = f.p, s = f.sol;
-      return f33Type(p) + ' ' + PX + ' = $2, ' + PY + ' = $3. With income ' + money(p.I0) + ' she buys <b>A ' + pt(s.X0, s.Y0) + '</b> (top), so her demand curve passes through ' + num(s.X0, 2) + ' units at $2 (bottom). The dashed curve is one of her indifference curves: pull it by its knob, and its tag shows the least it costs to reach it. Point at any bundle to see what it costs.';
+      var p = f.p, s = f.sol, q = M.income.pr(p.type), L = nm(p);
+      return f33Type(p) + ' P<sub>' + L + '</sub> = ' + money(q.Px) + ', ' + PY + ' = ' + money(q.Py) + '. With a budget of ' + money(p.I0) + ' ' + pron(p) + ' buys <b>A ' + pt(s.X0, s.Y0) + '</b> (top), so the demand curve passes through ' + num(s.X0, 2) + ' ' + goodW(p) + ' at $2 (bottom). The dashed curve is one of ' + (p.type === 'normal' ? 'her' : 'his') + ' indifference curves: pull it by its knob, and its tag shows the least it costs to reach it. Point at any bundle to see what it costs.';
     },
     steps: [
-      { kind: 'drag', label: 'Her new bundle', prompt: 'Pull the dashed curve until it just touches her new budget line (orange), then slide the plum point along the line to that bundle.',
+      { kind: 'drag', label: 'The new bundle', prompt: 'Pull the dashed curve until it just touches the new budget line (orange), then slide the plum point along the line to that bundle.',
         check: function (f) { return Math.abs(f.g.x - f.sol.X0) >= 0.25 ? true : 'Slide it: straight above A is only where it starts.'; } },
-      { kind: 'drag', label: 'Her new demand curve', prompt: 'Drag the plum demand curve left or right so it shows what she buys at $2 now.',
-        check: function (f) { return Math.abs(f.g.q - f.sol.X0) >= 0.25 ? true : 'Drag it: that is still her old demand curve.'; } }
+      { kind: 'drag', label: 'The new demand curve', prompt: function (f) { return 'Drag the plum demand curve left or right so it shows how many ' + goodW(f.p) + ' ' + pron(f.p) + ' buys at $2 now.'; },
+        check: function (f) { return Math.abs(f.g.q - f.sol.X0) >= 0.25 ? true : 'Drag it: that is still the old demand curve.'; } }
     ],
     kbdHint: 'Keyboard: left and right arrows slide the point along the line, Enter confirms. Then left and right shift the demand curve, Enter confirms. Space picks the dashed curve; arrows then pull it.',
     // rule 2: the bundle and its cost in the top panel (cost is what she checks by hand: every bundle on the
-    // orange line costs the new income), the point in the demand panel
+    // orange line costs the new income), the point in the bottom panel (demand, or the Engel curve in Explore)
     hover: { snap: { x: 0.1, y: 0.02 }, guides: stackGuides, text: function (f, x, Yf) {
       var q = panelAt(f, Yf); if (!q) return null; x = r1(x);
-      if (!q.top) return botText(x, Math.round(q.p * 20) / 20);
-      var y = r1(q.y); return topText(x, y) + '\ncosts ' + money(M.income.Px * x + M.income.Py * y);
+      var L = nm(f.p), pr = M.income.pr(f.p.type);
+      if (!q.top) return engelOn(f) ? L + ' = ' + fixed(x, 1) + ', I = ' + money(Math.round(q.p)) : L + ' = ' + fixed(x, 1) + ', P_' + L + ' = ' + dol(Math.round(q.p * 20) / 20);
+      var y = r1(q.y); return L + ' = ' + fixed(x, 1) + ', Y = ' + fixed(y, 1) + '\ncosts ' + money(pr.Px * x + pr.Py * y);
     } },
-    initGuess: function (f) { return { x: clamp(f.sol.X0, 0.5, f.p.I1 / 2 - 0.5), q: f.sol.X0 }; },
+    coords: function (f, x, y) { var q = panelAt(f, y), L = nm(f.p); return !q ? null : q.top ? L + ' = ' + fixed(x, 1) + ', Y = ' + fixed(q.y, 1) : engelOn(f) ? L + ' = ' + fixed(x, 1) + ', I = ' + money(Math.round(q.p)) : L + ' = ' + fixed(x, 1) + ', P_' + L + ' = ' + dol(q.p); },
+    initGuess: function (f) { var pr = M.income.pr(f.p.type); return { x: clamp(f.sol.X0, 0.5, f.p.I1 / pr.Px - 0.5), q: f.sol.X0 }; },
     handles: function (f, S) {
-      var p = f.p, s = f.sol, g = f.g, d = f.dom, T = stack(f, S), Px = M.income.Px, Py = M.income.Py;
+      var p = f.p, g = f.g, d = f.dom, T = stack(f, S), pr = M.income.pr(p.type), Px = pr.Px, Py = pr.Py, L = nm(p);
       var bl = function (x) { return T.ty((p.I1 - Px * x) / Py); }, xmax = Math.min(d.X, p.I1 / Px);
       if (f.predicting) {
         var hs = [{ x: g.x, y: bl(g.x), step: 0, active: f.cur === 0,
-          tag: function (f) { var x = f.g.x; return 'X = ' + fixed(x, 1) + ', Y = ' + fixed((f.p.I1 - Px * x) / Py, 2); },
+          tag: function (f) { var x = f.g.x; return L + ' = ' + fixed(x, 1) + ', Y = ' + fixed((f.p.I1 - Px * x) / Py, 2); },
           set: function (f, X, Y) { var nx = nearX(S, bl, 0, xmax, X, Y); if (nx != null) f.g.x = clamp(snapTo(nx, 0.5), 0.5, xmax - 0.5); },
           key: function (f, dx, dy) { f.g.x = clamp(f.g.x + 0.5 * (dx || dy), 0.5, xmax - 0.5); } }];
         if (f.cur >= 1 || f.done[1]) hs.push({ x: g.q, y: T.by(Px), grip: 'h', step: 1, active: f.cur === 1,
-          tag: function (f) { return 'X = ' + fixed(f.g.q, 1) + ' at P_X = $2'; },
+          tag: function (f) { return L + ' = ' + fixed(f.g.q, 1) + ' at P_' + L + ' = $2'; },
           set: function (f, X) { f.g.q = clamp(snapTo(X, 0.5), 1, d.X - 1); },
           key: function (f, dx, dy) { f.g.q = clamp(f.g.q + 0.5 * (dx || dy), 1, d.X - 1); } });
         return (f.cur >= 1 ? hs.reverse() : hs).concat([pull33.handle(f, S)].filter(Boolean));   // the new step's handle first, so keyboard focus moves to it
@@ -450,8 +463,9 @@
       return [];
     },
     render: function (f, S, D) {
-      var p = f.p, s = f.sol, g = f.g, b = f.base(), d = f.dom, T = stack(f, S), ty = T.ty, by = T.by, Px = M.income.Px, Py = M.income.Py, I0 = f.p0.I0;
-      stackAxes(f, S, D, T, {});
+      var p = f.p, s = f.sol, g = f.g, b = f.base(), d = f.dom, T = stack(f, S), ty = T.ty, by = T.by, pr = M.income.pr(p.type), Px = pr.Px, Py = pr.Py, L = nm(p), eg = engelOn(f);
+      var ax = f33Ax(p);
+      stackAxes(f, S, D, T, { ttitle: ax.xtitle, btitle: eg ? 'Income, I ($)' : 'Price of a ' + (p.type === 'normal' ? 'ride' : 'bus ride') + ' ($)' });
       var icA = M.income.ic(p.type, p.I0), icB = M.income.ic(p.type, p.I1);
       var icFn = function (ic) { return function (x) { var y = ic.fn(x); return x > ic.b ? NaN : ty(y); }; };
       var dem = function (k) { return function (x) { return k / x <= d.P ? by(k / x) : NaN; }; };
@@ -466,13 +480,15 @@
       }
       D.dot(s.X0, ty(s.Y0), { c: C.ink, r: 9, pr: b });
       if (b > 0.5) D.near(s.X0, ty(s.Y0), 'A', { c: C.ink, size: S.fs, d: 16 });
-      // bottom: the old demand curve through A's quantity at $2
-      D.line(0, by(Px), d.X, by(Px), { c: C.soft, w: 2, dash: '4 7', pr: b, op: 0.8, layer: 'under' });
-      D.fn(dem(s.k0), s.k0 / d.P, d.X, { c: DEM, w: 4.5, pr: b, op: f.truth ? 0.55 : 1 });
-      D.dot(s.X0, by(Px), { c: DEM, r: 8, pr: b });
-      if (b > 0.9) {
-        D.curveLabel('D at ' + money(p.I0), dem(s.k0), [0.12, 0.2, 0.3], { c: DEMT, size: S.ls, op: f.truth ? 0.7 : 1 });
-        D.label('P_X = $2', [{ x: S.x1 - 4, y: S.y(by(Px)) - 8, anchor: 'end' }, { x: S.x1 - 4, y: S.y(by(Px)) + 24, anchor: 'end' }], { c: C.soft, size: S.ss });
+      if (!eg) {
+        // bottom: the old demand curve through A's quantity at $2
+        D.line(0, by(Px), d.X, by(Px), { c: C.soft, w: 2, dash: '4 7', pr: b, op: 0.8, layer: 'under' });
+        D.fn(dem(s.k0), s.k0 / d.P, d.X, { c: DEM, w: 4.5, pr: b, op: f.truth ? 0.55 : 1 });
+        D.dot(s.X0, by(Px), { c: DEM, r: 8, pr: b });
+        if (b > 0.9) {
+          D.curveLabel('D at ' + money(p.I0), dem(s.k0), [0.12, 0.2, 0.3], { c: DEMT, size: S.ls, op: f.truth ? 0.7 : 1 });
+          D.label('P_' + L + ' = $2', [{ x: S.x1 - 4, y: S.y(by(Px)) - 8, anchor: 'end' }, { x: S.x1 - 4, y: S.y(by(Px)) + 24, anchor: 'end' }], { c: C.soft, size: S.ss });
+        }
       }
       if (f.predicting) {
         if (f.cur >= 1 || f.done[1]) {
@@ -482,7 +498,7 @@
         pull33.render(f, S, D);
         return;
       }
-      var mv = f.t('B'), ph = f.t('path'), dr = f.t('drop'), sh = f.t('shift');
+      var mv = f.t('B'), ph = f.t('path'), dr = f.t('drop'), sh = f.t('shift'), R = M.income.IRANGE[p.type];
       if (f.ghostOn()) {
         var gy = (p.I1 - Px * g.x) / Py;
         D.ghost(g.x, ty(gy), { op: f.gOp() }); youTag(f, D, g.x, ty(gy));
@@ -490,14 +506,28 @@
         D.ghost(g.q, by(Px), { op: f.gOp() });
       }
       if (ph > 0) {
-        var path = []; for (var I = 40; I <= 160.001; I += 2) path.push([M.income.x(p.type, I), ty(M.income.y(p.type, I))]);
+        var path = [], i0 = p.type === 'normal' ? 20 : 62, i1 = p.type === 'normal' ? 180 : 178;
+        for (var I = i0; I <= i1 + 1e-9; I += 2) path.push([M.income.x(p.type, I), ty(M.income.y(p.type, I))]);
         D.path(path, { c: IC, w: 3, dash: '7 7', pr: ph, layer: 'under' });
-        if (ph > 0.9) D.pathLabel('income expansion path', path, [0.9, 0.75, 0.6], { c: ICT, size: S.ss });
+        if (ph > 0.9) D.pathLabel(S.narrow ? 'ICC' : 'income-consumption curve (ICC)', path, [0.9, 0.75, 0.6], { c: ICT, size: S.ss });
       }
       if (mv > 0) {
         D.fn(icFn(icB), Math.max(icB.a, 0.05), Math.min(d.X, icB.b), { c: IC, w: 4.5, pr: mv });
         D.dot(s.X1, ty(s.Y1), { c: C.ink, r: 10, pr: mv });
         if (mv > 0.6) D.near(s.X1, ty(s.Y1), 'B', { c: C.ink, size: S.fs, d: 16, op: mv });
+      }
+      if (eg) {
+        // the Engel curve: quantity against income, prices fixed (chapter Figs 3.2b and 3.3b)
+        var ep = [], e0 = p.type === 'normal' ? 0 : 60, e1 = p.type === 'normal' ? M.income.EI : 178;
+        for (var J = e0; J <= e1 + 1e-9; J += 2) ep.push([M.income.x(p.type, J), by(J)]);
+        D.path(ep, { c: DEM, w: 5 });
+        D.pathLabel('Engel curve: ' + engelEq(p), ep, p.type === 'normal' ? [0.62, 0.5, 0.75] : [0.25, 0.35, 0.15], { c: DEMT, size: S.ls });
+        D.line(s.X1, ty(s.Y1), s.X1, by(p.I1), { c: C.ink, w: 2.5, dash: '6 6', reg: false });
+        D.line(0, by(p.I0), s.X0, by(p.I0), { c: C.soft, w: 2, dash: '4 7', layer: 'under' });
+        D.line(0, by(p.I1), s.X1, by(p.I1), { c: C.soft, w: 2, dash: '4 7', layer: 'under' });
+        D.dot(s.X0, by(p.I0), { c: DEM, r: 8 }); D.near(s.X0, by(p.I0), 'A', { c: DEMT, size: S.fs, d: 16 });
+        D.dot(s.X1, by(p.I1), { c: DEM, r: 10 }); D.near(s.X1, by(p.I1), 'B', { c: DEMT, size: S.fs, d: 16 });
+        return;
       }
       if (dr > 0) D.line(s.X1, ty(s.Y1), s.X1, lerp(ty(s.Y1), by(Px), dr), { c: C.ink, w: 2.5, dash: '6 6', reg: false });
       if (sh > 0) {
@@ -507,34 +537,39 @@
         if (Math.abs(s.X1 - s.X0) > 0.3) D.arrowP(S.x(s.X0), S.y(by(Px)) - 18, S.x(lerp(s.X0, s.X1, sh)), S.y(by(Px)) - 18, { c: C.gold, w: 4 });
         if (sh > 0.9) {
           D.curveLabel('D at ' + money(p.I1), dem(s.k1), [0.55, 0.45, 0.7, 0.35], { c: DEMT, size: S.ls });
-          D.xval(s.X1, 'X* = ' + num(s.X1, 2), { c: VAL, anchor: s.dir > 0 ? 'start' : 'end', dx: s.dir > 0 ? 8 : -8 });
+          D.xval(s.X1, L + '* = ' + num(s.X1, 2), { c: VAL, anchor: s.dir > 0 ? 'start' : 'end', dx: s.dir > 0 ? 8 : -8 });
         }
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['B', 300, 800], ['path', 1050, 700], ['drop', 1700, 600], ['shift', 2250, 1100]]; },
     verdict: function (f) {
-      var p = f.p, s = f.sol, g = f.g, Px = M.income.Px, Py = M.income.Py, dI = p.I1 - p.I0;
+      var p = f.p, s = f.sol, g = f.g, pr = M.income.pr(p.type), L = nm(p);
       var dirW = function (v) { return Math.abs(v) < 1e-9 ? 'no shift' : v > 0 ? 'right' : 'left'; };
       var why = p.type === 'normal'
-        ? 'She spends half of every dollar on X, so X* = 0.5 x ' + num(p.I1) + ' / 2 = <b>' + num(s.X1, 2) + '</b>: ' + (s.rise ? 'more' : 'less') + ' X when income ' + (s.rise ? 'rises' : 'falls') +
-          ' (dX*/dI = +0.25). That is a normal good. At the same $2 she buys ' + (s.rise ? 'more' : 'less') + ', and the same happens at every price, so the whole demand curve shifts <b>' + s.shift + '</b>.'
-        : 'X* = 20 - 0.05 x ' + num(p.I1) + ' = <b>' + num(s.X1, 2) + '</b>: ' + (s.rise ? 'richer, she buys less' : 'poorer, she buys more') + ' X (dX*/dI = -0.05), and the extra ' + (s.rise ? 'money goes' : 'cut comes out of') +
-          ' Y. That is an inferior good. Her demand curve shifts <b>' + s.shift + '</b>, the opposite of a normal good.';
+        ? 'Maria spends half of every dollar on rides, so X* = ' + num(p.I1) + ' / 4 = <b>' + num(s.X1, 2) + '</b>: ' + (s.rise ? 'more' : 'fewer') + ' rides when income ' + (s.rise ? 'rises' : 'falls') +
+          ' (each extra $4 buys one more ride). That is a normal good: the ICC is a ray from the origin and the Engel curve, I = 4X, slopes up. At the same $2 she buys ' + (s.rise ? 'more' : 'fewer') + ', and the same happens at every price, so the whole demand curve shifts <b>' + s.shift + '</b>.'
+        : 'Z* = 45 - 0.25 &times; ' + num(p.I1) + ' = <b>' + num(s.X1, 2) + '</b>: ' + (s.rise ? 'richer, Jordan takes fewer' : 'poorer, he takes more') + ' bus rides, and the ' + (s.rise ? 'extra money goes to' : 'cut comes out of') +
+          ' rideshare trips. That is an inferior good: the ICC bends back toward the Y axis and the Engel curve, I = 180 - 4Z, slopes down. His demand curve shifts <b>' + s.shift + '</b>, the opposite of a normal good.';
       return {
-        rows: [['New X*', num(g.x, 1), num(s.X1, 2)], ['New Y*', num((p.I1 - Px * g.x) / Py, 2), num(s.Y1, 2)], ['Demand shifts', dirW(g.q - s.X0), dirW(s.dX)]],
-        why: why + ' A change in income moves the curve; only ' + PX + ' moves her along it.'
+        rows: [['New ' + L + '*', num(g.x, 1), num(s.X1, 2)], ['New Y*', num((p.I1 - pr.Px * g.x) / pr.Py, 2), num(s.Y1, 2)], ['Demand shifts', dirW(g.q - s.X0), dirW(s.dX)]],
+        why: why + ' A change in income moves the curve; only the good\'s own price moves the consumer along it.'
       };
     },
     explore: {
-      hint: 'Step her income and switch the type of good. Watch B ride the expansion path and the demand curve shift with it.',
-      controls: [
-        { kind: 'stepper', label: 'Income', get: function (f) { return f.p.I1; }, set: function (f, v) { f.p.I1 = v; }, step: 10, min: 40, max: 160, fmt: money, dur: 400 },
-        { kind: 'seg', label: 'X is', options: [['normal', 'Normal'], ['inferior', 'Inferior']], get: function (f) { return f.p.type; }, set: function (f, v) { f.p.type = v; f.resolve(true); } }
-      ],
+      hint: 'Step the income and switch the good. Watch B ride the income-consumption curve and the demand curve shift with it; switch the bottom graph to the Engel curve to plot quantity against income instead.',
+      controls: function (f) {
+        var R = M.income.IRANGE[f.p.type];
+        return [
+          { kind: 'stepper', label: 'Income', get: function (f) { return f.p.I1; }, set: function (f, v) { f.p.I1 = v; }, step: 10, min: R[0], max: R[1], fmt: money, dur: 400 },
+          { kind: 'seg', label: 'Good', options: [['normal', 'Maria\'s rides'], ['inferior', 'Jordan\'s bus rides']], get: function (f) { return f.p.type; },
+            set: function (f, v) { if (v !== f.p.type) { var d = M.income.defaults(); f.p.type = v; f.p.I0 = v === 'normal' ? d.I0 : 100; f.p.I1 = v === 'normal' ? d.I1 : 140; } f.resolve(true); } },
+          { kind: 'seg', label: 'Bottom graph', options: [['demand', 'Demand curve'], ['engel', 'Engel curve']], get: function (f) { return f.ex.engel ? 'engel' : 'demand'; }, set: function (f, v) { f.ex.engel = v === 'engel'; } }
+        ];
+      },
       readout: function (f) {
-        var p = f.p, s = f.sol;
-        return 'At ' + money(p.I1) + ' she buys X* = <b>' + num(s.X1, 2) + '</b>, Y* = <b>' + num(s.Y1, 2) + '</b>. dX*/dI = <b>' + (p.type === 'normal' ? '+0.25' : '-0.05') + '</b>: ' +
-          (p.type === 'normal' ? 'more income, more X, demand shifts right.' : 'more income, less X, demand shifts left.');
+        var p = f.p, s = f.sol, L = nm(p);
+        return 'At ' + money(p.I1) + ' ' + who(p) + ' buys ' + L + '* = <b>' + num(s.X1, 2) + '</b>, Y* = <b>' + num(s.Y1, 2) + '</b>. Engel curve <b>' + engelEq(p) + '</b>: ' +
+          (p.type === 'normal' ? 'more income, more rides, demand shifts right.' : 'more income, fewer bus rides, demand shifts left.');
       }
     }
   });
@@ -755,5 +790,102 @@
     }
   };
 
-  window.W3FIGS = [f31, f32, f33, f34, f35];
+  /* =====================================================================
+     3.6  The full story: normal, ordinary inferior and Giffen (explore-first, SWITCHOVER rule 4).
+     The chapter's three decompositions of a price fall (Figs 3.5, 3.6, 3.7) on one figure: nothing to
+     guess, the point is to compare how SE and IE add up. Arrows sit on separate rows so a backward IE
+     (inferior, Giffen) never hides the SE.
+     ===================================================================== */
+  var FU = M.full;
+  function dpOf(v) { return Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? (Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1) : 2; }
+  function sg(v) { return signed(v, dpOf(+v.toFixed(2))); }
+  function f36Arrows(D, S, xa, xc, xb, s, op) {
+    var base = S.y0 - (S.narrow ? 16 : 20), gap = S.narrow ? 30 : 34, size = S.ls;
+    var put = function (x1, x2, row, col, tcol, txt) {
+      var y = base - row * gap;
+      D.arrowP(S.x(x1), y, S.x(x2), y, { c: col, w: 5, head: 12, op: op });
+      var w = Kit.tw(txt, size), right = x2 > x1, tx = right ? Math.max(S.x(x1), S.x(x2)) + 10 : Math.min(S.x(x1), S.x(x2)) - 10;
+      var a = right ? 'start' : 'end';
+      if (right && tx + w > S.x1) { tx = Math.min(S.x(x1), S.x(x2)) - 10; a = 'end'; }
+      if (!right && tx - w < S.x0) { tx = Math.max(S.x(x1), S.x(x2)) + 10; a = 'start'; }
+      D.label(txt, [{ x: tx, y: y + 6, anchor: a }], { c: tcol, size: size, op: op, prio: 0, fixed: true });
+    };
+    put(xa, xc, 0, IC, ICT, 'SE ' + sg(s.SE));
+    put(xc, xb, 1, NB, NBT, 'IE ' + sg(s.IE));
+    put(xa, xb, 2, C.ink, C.ink, 'total ' + sg(s.TE));
+  }
+  function f36Why(s) {
+    var k = s.k;
+    if (s.type === 'normal') return 'Both effects are positive, so they reinforce: SE ' + sg(s.SE) + ' + IE ' + sg(s.IE) + ' = ' + sg(s.TE) + ' rides. Rides are a normal good for Maria, and her demand curve slopes down.';
+    if (s.type === 'inferior') return 'The income effect works against the substitution effect, but it is smaller (|SE| &gt; |IE|): ' + sg(s.SE) + ' ' + sg(s.IE) + ' = ' + sg(s.TE) + ' bus rides. Bus rides are an ordinary inferior good for Jordan; he still rides more when the fare falls, so his demand curve slopes down.';
+    return 'The income effect works against the substitution effect and is larger (|IE| &gt; |SE|): ' + sg(s.SE) + ' ' + sg(s.IE) + ' = ' + sg(s.TE) + ' lb. Rice is a Giffen good for this family: it buys less rice at the lower price, so its demand curve slopes up. That needs a strongly inferior good that takes a large share of a poor household\'s budget (rice was ' + money(k.P0 * k.A[0]) + ' of ' + money(k.I) + ').';
+  }
+  var f36 = {
+    key: 'f36', num: '3.6', topic: 'Normal, inferior and Giffen goods', short: 'Normal, inferior, Giffen', model: FU,
+    axes: function (f) { var k = FU.FULL[f.p.c]; return { xtitle: k.xtitle, ytitle: k.ytitle }; }, aspect: 0.86,
+    exploreFirst: true,
+    question: 'A price falls. How do the substitution and income effects add up for a normal, an ordinary inferior and a Giffen good?',
+    // the switch below changes the good without a new round, so the setup stays general and the readout carries the case
+    setup: function () {
+      return 'In each case a price falls. A is the old choice on U1, B the new one on U2, and C, on U1 at the new prices, splits the move: ' +
+        '<b>SE = X<sub>C</sub> - X<sub>A</sub></b> (along U1) and <b>IE = X<sub>B</sub> - X<sub>C</sub></b> (to U2). Normal is Maria\'s rides (Example 3.2, her Cobb-Douglas curves); ' +
+        'ordinary inferior is Jordan\'s bus rides and Giffen is rice for a poor household (Figures 3.6 and 3.7). As in the textbook, those two sets of indifference curves are illustrative, drawn to reproduce its bundles.';
+    },
+    steps: [],
+    hover: { snap: 0.1, value: function (f, x, y) { var k = FU.FULL[f.p.c]; return 'costs ' + money(k.P1 * x + k.Py * y) + ' at the new prices'; } },
+    initGuess: function () { return {}; },
+    handles: function () { return []; },
+    render: function (f, S, D) {
+      var s = f.sol, k = s.k, b = f.base(), X = f.dom.X, A = k.A, Cc = k.C, B = k.B;
+      D.line(0, s.yI, s.xI0, 0, { c: CB, w: 4.5, pr: b });
+      D.line(0, s.yI, s.xI1, 0, { c: NB, w: 4.5, pr: b });
+      D.line(0, k.Mc / k.Py, k.Mc / k.P1, 0, { c: IC, w: 4, dash: '12 8', pr: b });
+      D.fn(s.u1, 0.05, X, { c: IC, w: 4.5, pr: b });
+      D.fn(s.u2, 0.05, X, { c: IC, w: 4.5, pr: b });
+      if (b > 0.9) {
+        if (f.p.c === 'normal') {
+          D.curveLabel('U1', s.u1, [0.9, 0.82, 0.96, 0.7, 0.1, 0.05], { c: ICT, pref: 'belowOnly' });
+          D.curveLabel('U2', s.u2, [0.9, 0.82, 0.96, 0.7, 0.15], { c: ICT, pref: 'aboveOnly' });
+        } else {
+          // the two curves run close together low down: name them near the top, U1 left of the left one, U2 right of the right one
+          [[s.u1, 'U1', -1, 0.86], [s.u2, 'U2', 1, 0.8]].forEach(function (q) {
+            var yT = q[3] * f.dom.Y, lo = 0.05, hi = X;
+            for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (q[0](m) > yT) lo = m; else hi = m; }
+            var px = S.x(lo) + q[2] * 10;
+            if (q[2] < 0 && px - S.x0 < 34) {   // no room left of U1 at the top (Jordan): name it where it meets the X axis instead
+              var a = 0.05, z = X; for (var j = 0; j < 60; j++) { var mm = (a + z) / 2; if (q[0](mm) > 0.02 * f.dom.Y) a = mm; else z = mm; }
+              D.label(q[1], [{ x: S.x(a) + 8, y: S.y(0) - 12, anchor: 'start' }], { c: ICT, fixed: true, prio: 0 });
+            } else D.label(q[1], [{ x: px, y: S.y(yT) + 6, anchor: q[2] < 0 ? 'end' : 'start' }], { c: ICT, fixed: true, prio: 0 });
+          });
+        }
+        // Jordan's and the rice budget lines are steep and close together: no room to name them on the plot without
+        // sitting a name beside the wrong line, so those two cases name the lines in the readout (a key) instead
+        if (f.p.c === 'normal' && !S.narrow) {
+          segLabel(D, 'old, ' + money(k.P0), 0, s.yI, s.xI0, 0, [0.62, 0.5, 0.75, 0.3], { c: CBT, size: S.ls, pref: 'below' });
+          segLabel(D, 'new, ' + money(k.P1), 0, s.yI, s.xI1, 0, [0.35, 0.22, 0.5], { c: NBT, size: S.ls });
+          segLabel(D, 'compensated', 0, k.Mc / k.Py, k.Mc / k.P1, 0, [0.12, 0.22, 0.06, 0.3], { c: ICT, size: S.ss, pref: 'below', ring: 50 });
+        }
+      }
+      [[A, CB, CBT, 'A'], [Cc, IC, ICT, 'C'], [B, NB, NBT, 'B']].forEach(function (q) {
+        D.drop(q[0][0], q[0][1], { y: false, pr: b, op: 0.7 });
+        D.dot(q[0][0], q[0][1], { c: q[1], r: 9, pr: b });
+        if (b > 0.5) D.near(q[0][0], q[0][1], q[3], { c: q[2], size: S.fs, d: 16 });
+      });
+      if (b > 0.9) f36Arrows(D, S, A[0], Cc[0], B[0], s, Kit.seg(b, 0.9, 1));
+    },
+    reveal: function () { return []; },
+    verdict: function () { return { why: 'A price fall: the substitution effect is always positive; the income effect is positive for a normal good and negative for an inferior one, and only for a Giffen good is it bigger than the substitution effect.' }; },
+    explore: {
+      hint: 'Switch between the three goods. The substitution effect (A to C, along U1) always raises the quantity when the price falls; the income effect (C to B) is what differs.',
+      controls: [{ kind: 'seg', label: 'Good', options: [['normal', 'Normal: Maria\'s rides'], ['inferior', 'Inferior: Jordan\'s bus rides'], ['giffen', 'Giffen: rice']],
+        get: function (f) { return f.p.c; }, set: function (f, v) { f.p.c = v; f.resolve(true); } }],
+      readout: function (f) {
+        var s = f.sol, k = s.k;
+        var key = f.p.c === 'normal' && !f.S.narrow ? '' : '<br><span class="c-blue">Blue line</span>: old price, ' + money(k.P0) + '. <span class="c-orange">Orange line</span>: new price, ' + money(k.P1) + '. <span class="c-purple">Dashed</span>: compensated line, new price on U1.<br>';
+        return '<b>' + k.name + '</b>, ' + k.good + ' ' + money(k.P0) + ' to ' + money(k.P1) + ': SE <b class="c-purple">' + sg(s.SE) + '</b> (A to C), IE <b class="c-orange">' + sg(s.IE) + '</b> (C to B), total <b>' + sg(s.TE) + '</b>. ' + f36Why(s) + key;
+      }
+    }
+  };
+
+  window.W3FIGS = [f31, f32, f33, f34, f35, f36];
 })();

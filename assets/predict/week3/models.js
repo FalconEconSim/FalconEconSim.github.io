@@ -1,13 +1,18 @@
 /* Week 3 economics for "Predict, then see". Pure functions, no DOM. Loaded by the page and by
  * verify.js in node (module.exports), so every number the page shows is a number the script checked.
  *
- * Defaults match week3-viz.html (and the fig31 / fig32 films):
- *   3.1  I = 60, PY = 3, Cobb-Douglas a = 0.5: X* = 30 / PX, Y* = 10. The question: PX falls $6 -> $2,
- *        X* goes 5 -> 15 (two of the page's four steps, 6, 4, 2, 1).
- *   3.2  I = 60, PY = 3, PX $3 -> $1.50, a = 0.5. A = (10, 10), C = (14.14, 7.07), B = (20, 10),
- *        SE = +4.14, IE = +5.86, TE = +10. C is the textbook's (Hicks) construction: the compensated
- *        line has the new slope and just touches the ORIGINAL indifference curve. Kept on purpose.
- *   3.3  PX = 2, PY = 3. Normal: X* = 0.5 I / PX. Inferior: X* = 20 - 0.05 I. Income $80 -> $120.
+ * Defaults are the textbook's Chapter 3 examples (Dec 2026 chapter; week3-viz.html):
+ *   3.1  Maria (Example 3.1): I = 60, PY = 3 (coffee), Cobb-Douglas a = 0.5: X* = 30 / PX, Y* = 10.
+ *        The question: rides fall $2 -> $1, X* goes 15 -> 30 (Section 3.2; Fig 3.1 has $3, $2, $1).
+ *   3.2  Maria, Example 3.2: PX $2 -> $1. A = (15, 10), C = (21.21, 7.07), B = (30, 10),
+ *        SE = +6.21, IE = +8.79, TE = +15, compensated income $42.43 (the cut is worth $17.57).
+ *        C is the textbook's Hicks construction: the compensated line has the new slope and just
+ *        touches the ORIGINAL indifference curve U1.
+ *   3.3  Normal: Maria, PX = 2, PY = 3, X* = I / 4, income $60 -> $80 (15 -> 20 rides, Section 3.4).
+ *        Inferior: Jordan (Section 3.3.3), bus rides Z at $2, rideshare Y at $10, Z* = 45 - 0.25 I:
+ *        A = (20, 6) at $100, B = (10, 12) at $140 (his illustrative preferences, a stand-in map).
+ *   3.6  The chapter's three decompositions of a price fall (Sections 3.5 to 3.7, Figs 3.5 to 3.7):
+ *        Maria (normal), Jordan's bus fare $2 -> $1 (ordinary inferior), the rice family (Giffen).
  *   3.4  The page's 25 shift-vs-movement scenarios, on a demand curve Q = 24 - 2 P.
  *   3.5  I = 100, PX = 4, base PY = 4. Share of income on X: s = 0.5 +/- 0.06 (PY - 4)
  *        (+ substitutes, - complements); X* = s I / PX. The question: PY $4 -> $6, substitutes.
@@ -38,7 +43,7 @@
   /* ---------- 3.1 Deriving the demand curve ---------- */
   var derive = {
     LEVELS: [0.82, 1.22],   // background ICs, as multiples of the new optimum's utility
-    defaults: function () { return { I: 60, Py: 3, a: 0.5, P0: 6, P1: 2 }; },
+    defaults: function () { return { I: 60, Py: 3, a: 0.5, P0: 2, P1: 1 }; },
     gen: function (rng) {
       return { I: pick(rng, range(40, 120, 10)), Py: pick(rng, range(2, 6, 1)), a: pick(rng, [0.3, 0.4, 0.5, 0.6, 0.7]),
         P0: pick(rng, range(1, 8, 0.5)), P1: pick(rng, range(1, 8, 0.5)) };
@@ -72,9 +77,9 @@
     }
   };
 
-  /* ---------- 3.2 Slutsky decomposition (textbook's Hicks construction) ---------- */
+  /* ---------- 3.2 Hicks decomposition (the id "slutsky" is historical; the construction is Hicks) ---------- */
   var slutsky = {
-    defaults: function () { return { I: 60, Py: 3, P0: 3, P1: 1.5, a: 0.5 }; },
+    defaults: function () { return { I: 60, Py: 3, P0: 2, P1: 1, a: 0.5 }; },
     gen: function (rng) {
       return { I: pick(rng, range(40, 120, 10)), Py: pick(rng, range(2, 6, 1)), P0: pick(rng, range(1.5, 6, 0.5)), P1: pick(rng, range(1, 6, 0.5)), a: pick(rng, [0.4, 0.5, 0.6]) };
     },
@@ -112,34 +117,42 @@
   };
 
   /* ---------- 3.3 Income effects: normal and inferior goods ---------- */
+  // Normal: Maria's rides X (PX = 2, coffee PY = 3), Cobb-Douglas, so X* = I / 4 and her Engel curve is I = 4X.
+  // Inferior: Jordan's bus rides Z (PZ = 2, rideshare PY = 10). The chapter reads his bundles off an illustrative
+  // map, A = (20, 6) at $100 and B = (10, 12) at $140; the site uses the straight Engel curve through them,
+  // Z* = 45 - 0.25 I (I = 180 - 4Z), and a stand-in indifference map tangent to his budget line at each bundle.
+  var PR = { normal: { Px: 2, Py: 3 }, inferior: { Px: 2, Py: 10 } };
+  var IRANGE = { normal: [40, 160], inferior: [70, 150] };
+  var CINF = 0.004;   // curvature of Jordan's stand-in curves: small enough that the family is nested (verify.js)
   var income = {
-    Px: 2, Py: 3,
-    defaults: function () { return { type: 'normal', I0: 80, I1: 120 }; },
+    PR: PR, IRANGE: IRANGE, EI: 180, eis: 40,   // EI, eis: top and tick step of the Engel panel (income axis)
+    pr: function (type) { return PR[type]; },
+    defaults: function () { return { type: 'normal', I0: 60, I1: 80 }; },
     gen: function (rng) {
-      var I0 = pick(rng, range(40, 120, 10));
-      return { type: rng() < 0.5 ? 'normal' : 'inferior', I0: I0, I1: I0 + pick(rng, [20, 30, 40, 40, -20, -30]) };
+      var type = rng() < 0.5 ? 'normal' : 'inferior', R = IRANGE[type], I0 = pick(rng, range(R[0], R[1], 10));
+      return { type: type, I0: I0, I1: I0 + pick(rng, [20, 30, 40, 40, -20, -30]) };
     },
-    valid: function (p) { return p.I1 >= 40 && p.I1 <= 160 && p.I1 !== p.I0; },
+    valid: function (p) { var R = IRANGE[p.type]; return p.I0 >= R[0] && p.I0 <= R[1] && p.I1 >= R[0] && p.I1 <= R[1] && p.I1 !== p.I0; },
     random: function (rng, prev) { return draw(income.gen, income.valid, prev, rng); },
-    x: function (type, I) { return type === 'normal' ? 0.5 * I / income.Px : 20 - 0.05 * I; },
-    y: function (type, I) { return (I - income.Px * income.x(type, I)) / income.Py; },
-    dxdi: function (type) { return type === 'normal' ? 0.5 / income.Px : -0.05; },
-    // her IC through the bundle at income I: Cobb-Douglas XY = const for the normal good; for the
-    // inferior good the page's convex curve, tangent to the budget line there (slope -PX/PY)
+    x: function (type, I) { return type === 'normal' ? I / 4 : 45 - 0.25 * I; },
+    y: function (type, I) { var q = PR[type]; return (I - q.Px * income.x(type, I)) / q.Py; },
+    dxdi: function (type) { return type === 'normal' ? 0.25 : -0.25; },
+    // her IC through the bundle at income I: Cobb-Douglas XY = const for Maria; for Jordan a convex stand-in curve,
+    // tangent to the budget line there (slope -PZ/PY), cut at its low point
     ic: function (type, I) {
-      var xs = income.x(type, I), ys = income.y(type, I), m = -income.Px / income.Py;
+      var q = PR[type], xs = income.x(type, I), ys = income.y(type, I), m = -q.Px / q.Py;
       if (type === 'normal') return { fn: function (x) { return x > 0 ? xs * ys / x : Infinity; }, a: 0.05, b: Infinity };
-      return { fn: function (x) { return ys + m * (x - xs) + 0.025 * (x - xs) * (x - xs); }, a: 0, b: xs - m / 0.05 };
+      return { fn: function (x) { return ys + m * (x - xs) + CINF * (x - xs) * (x - xs); }, a: 0, b: xs - m / (2 * CINF) };
     },
-    // the pullable curve of 3.3 (rule 3): her indifference curves indexed by L, the least income that
-    // reaches the curve at PX = 2, PY = 3 (the curve is tangent to the budget line of income L, so its
-    // cheapest bundle costs exactly L). Normal: XY = L^2 / 24, since min 2X + 3Y on XY = c is 2 sqrt(6c).
-    // Inferior: the page's curve for income L, cut at its low point (where it stops falling).
+    // the pullable curve of 3.3 (rule 3): indifference curves indexed by L, the least income that reaches the
+    // curve at these prices (the curve is tangent to the budget line of income L, so its cheapest bundle costs
+    // exactly L). Maria: XY = L^2 / 24, since min 2X + 3Y on XY = c is 2 sqrt(6c). Jordan: his curve for income L.
     icL: function (type, L) {
       if (type === 'normal') return function (x) { return x > 0 ? L * L / 24 / x : Infinity; };
       var ic = income.ic(type, L);
       return function (x) { return x > ic.b ? NaN : ic.fn(x); };
     },
+    pullRange: function (type, I1) { return type === 'normal' ? [Math.round(0.4 * I1), Math.round(1.8 * I1)] : [Math.round(0.4 * I1), Math.min(Math.round(1.8 * I1), 175)]; },
     // L of the curve through (x, y): normal in closed form; inferior by bisection (Y rises with L at every x >= 0)
     need: function (type, x, y) {
       if (type === 'normal') return 2 * Math.sqrt(6 * Math.max(x, 0) * Math.max(y, 0));
@@ -148,14 +161,14 @@
       return (lo + hi) / 2;
     },
     solve: function (p) {
-      var Px = income.Px, X0 = income.x(p.type, p.I0), X1 = income.x(p.type, p.I1);
+      var Px = PR[p.type].Px, X0 = income.x(p.type, p.I0), X1 = income.x(p.type, p.I1);
       return { X0: X0, Y0: income.y(p.type, p.I0), X1: X1, Y1: income.y(p.type, p.I1), dX: X1 - X0, dir: sgn(X1 - X0),
         k0: Px * X0, k1: Px * X1, dxdi: income.dxdi(p.type), shift: sgn(X1 - X0) > 0 ? 'right' : 'left', rise: p.I1 > p.I0 };
     },
-    // the frame depends only on the type, so every income from $40 to $160 fits it
+    // the frame depends only on the type, so every income in the type's range fits it
     domain: function (p) {
       return p.type === 'normal' ? { X: 50, Y: 100, xs: 10, ys: 1e9, Yt: 30, yts: 10, P: 6, ps: 2 }
-        : { X: 25, Y: 100, xs: 5, ys: 1e9, Yt: 50, yts: 10, P: 6, ps: 2 };
+        : { X: 80, Y: 100, xs: 10, ys: 1e9, Yt: 20, yts: 5, P: 6, ps: 2 };
     },
     // g: { x: X of her new bundle on the new budget line, q: quantity on her shifted demand curve at PX }
     score: function (p, g) {
@@ -253,7 +266,58 @@
     }
   };
 
-  var W3 = { derive: derive, slutsky: slutsky, income: income, drill: drill, cross: cross,
+  /* ---------- 3.6 The full story: normal, ordinary inferior and Giffen (Sections 3.5 to 3.7) ---------- */
+  // Each case is the chapter's own price fall with its bundles A (original), C (compensated, on U1) and B (new):
+  // Maria (Example 3.2, Fig 3.5), Jordan's bus fare $2 -> $1 (Section 3.6.2, Fig 3.6), the rice family (Section 3.7,
+  // Fig 3.7). Maria's curves are her Cobb-Douglas ones. Jordan and the rice family have illustrative preferences
+  // in the chapter (every number is read off its figure), so here their curves are drawn through the chapter's
+  // bundles with the right slopes: U1 tangent to the old line at A and to the compensated line at C (a convex cubic
+  // between them, smooth exponential tails outside), U2 tangent to the new line at B. The chapter gives only the
+  // rice quantity at C (SE +5), so the rice family's C = (37, 0.96) uses a site choice for Y, inside the range
+  // that keeps U1 convex; Jordan's B and C are put on their lines (6.12, 2.48) from the chapter's 6.1 and 2.5.
+  function expTail(x0, y0, s, curv) { var k = -s / curv; return function (x) { return y0 + s * k * (1 - Math.exp(-(x - x0) / k)); }; }
+  function throughAC(A, m0, Cc, m1) {
+    var h = Cc[0] - A[0], d = (Cc[1] - A[1]) / h, cA = (6 * d - 4 * m0 - 2 * m1) / h, cC = (4 * m1 + 2 * m0 - 6 * d) / h;
+    var L = expTail(A[0], A[1], m0, cA), R = expTail(Cc[0], Cc[1], m1, cC);
+    return function (x) {
+      if (x <= A[0]) return L(x);
+      if (x >= Cc[0]) return R(x);
+      var t = (x - A[0]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * A[1] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * Cc[1] + (t3 - t2) * h * m1;
+    };
+  }
+  function throughB(B, m, cL, cR) { var L = expTail(B[0], B[1], m, cL), R = expTail(B[0], B[1], m, cR); return function (x) { return x <= B[0] ? L(x) : R(x); }; }
+  var SQ450 = Math.sqrt(450);
+  var FULL = {
+    normal: { name: 'Normal', who: 'Maria', good: 'rides', g: 'X', other: 'coffees', I: 60, P0: 2, P1: 1, Py: 3,
+      A: [15, 10], C: [SQ450, SQ450 / 3], B: [30, 10], Mc: 2 * SQ450, dom: { X: 60, Y: 24, xs: 10, ys: 4 },
+      xtitle: 'Rides, X', ytitle: 'Coffees, Y' },
+    inferior: { name: 'Ordinary inferior', who: 'Jordan', good: 'bus rides', g: 'Z', other: 'rideshare trips', I: 100, P0: 2, P1: 1, Py: 10,
+      A: [20, 6], C: [44.9, 2.48], B: [38.8, 6.12], Mc: 69.7, u2: [0.004, 0.002], dom: { X: 100, Y: 14, xs: 20, ys: 2 },
+      xtitle: 'Bus rides, Z', ytitle: 'Rideshare trips, Y' },
+    giffen: { name: 'Giffen', who: 'the rice family', good: 'rice', g: 'Z', other: 'other food', I: 60, P0: 1.5, P1: 1, Py: 6,
+      A: [32, 2], C: [37, 0.96], B: [30, 5], Mc: 42.76, u2: [0.02, 0.008], dom: { X: 60, Y: 12, xs: 10, ys: 2 },
+      xtitle: 'Rice, Z (lb)', ytitle: 'Other food, Y' }
+  };
+  var full = {
+    CASES: ['normal', 'inferior', 'giffen'], FULL: FULL,
+    defaults: function () { return { c: 'normal' }; },
+    random: function (rng, prev) { var i = full.CASES.indexOf(prev ? prev.c : 'giffen'); return { c: full.CASES[(i + 1) % 3] }; },
+    solve: function (p) {
+      var k = FULL[p.c], m0 = -k.P0 / k.Py, m1 = -k.P1 / k.Py, u1, u2;
+      if (p.c === 'normal') {
+        var U1 = cdU(0.5, k.A[0], k.A[1]), U2 = cdU(0.5, k.B[0], k.B[1]);
+        u1 = function (x) { return cd(0.5, U1, x); }; u2 = function (x) { return cd(0.5, U2, x); };
+      } else { u1 = throughAC(k.A, m0, k.C, m1); u2 = throughB(k.B, m1, k.u2[0], k.u2[1]); }
+      var SE = k.C[0] - k.A[0], IE = k.B[0] - k.C[0];
+      return { k: k, u1: u1, u2: u2, m0: m0, m1: m1, SE: SE, IE: IE, TE: k.B[0] - k.A[0], yI: k.I / k.Py, xI0: k.I / k.P0, xI1: k.I / k.P1,
+        type: p.c === 'normal' ? 'normal' : Math.abs(IE) > Math.abs(SE) ? 'giffen' : 'inferior' };
+    },
+    domain: function (p) { var d = FULL[p.c].dom; return { X: d.X, Y: d.Y, xs: d.xs, ys: d.ys }; },
+    score: function () { return { total: 0 }; }
+  };
+
+  var W3 = { derive: derive, slutsky: slutsky, income: income, drill: drill, cross: cross, full: full,
     util: { niceStep: niceStep, pick: pick, range: range, niceCeil: niceCeil, isMult: isMult, lin: lin, cd: cd, cdU: cdU, sgn: sgn } };
   if (typeof module !== 'undefined' && module.exports) module.exports = W3;
   else root.W3 = W3;

@@ -25,8 +25,10 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
 /* 3.1 */
 (function () {
   const M = W.derive, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.X0 === 5 && s0.X1 === 15 && s0.Ys === 10, '3.1', 'defaults: $6 -> 5, $2 -> 15, Y* = 10', s0);
-  ok([6, 4, 2, 1].map(P => M.xAt(d, P)).join() === '5,7.5,15,30', '3.1', 'page steps 6,4,2,1 -> 5,7.5,15,30', {});
+  ok(s0.X0 === 15 && s0.X1 === 30 && s0.Ys === 10, '3.1', 'defaults (textbook 3.2): $2 -> 15, $1 -> 30, Y* = 10', s0);
+  ok([3, 2, 1].map(P => M.xAt(d, P)).join() === '10,15,30', '3.1', 'textbook Fig 3.1 table: $3, $2, $1 -> 10, 15, 30', {});
+  ok(M.xAt(d, 4) === 7.5, '3.1', 'textbook CYU 3.2 Q4: $4 -> 7.5', {});
+  ok([6, 4, 2, 1].map(P => M.xAt(d, P)).join() === '5,7.5,15,30', '3.1', 'film steps 6,4,2,1 -> 5,7.5,15,30 (same curve X = 30 / P)', {});
   for (let i = 0; i < N / 4; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     ok(close(bruteCD(p.a, p.I, p.P1, p.Py), s.X1, 0.004 * s.xI1), '3.1', 'brute-force optimum at new price', p);
@@ -51,10 +53,15 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
 /* 3.2 */
 (function () {
   const M = W.slutsky, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.XA === 10 && s0.YA === 10 && s0.XB === 20 && close(s0.XC, 14.1421356, 1e-6) && close(s0.YC, 7.0710678, 1e-6), '3.2', 'defaults A (10,10), C (14.14, 7.07), B (20,10)', s0);
-  ok(s0.SE.toFixed(2) === '4.14' && s0.IE.toFixed(2) === '5.86' && close(s0.TE, 10), '3.2', 'film: SE +4.14, IE +5.86, TE +10', s0);
-  // the page's own formula (a = 0.5 only): XC = XA sqrt(PxOld / PxNew), YC = XC PxNew / Py
-  for (let P = 1.25; P <= 6; P += 0.25) { const p = Object.assign({}, d, { P1: P }), s = M.solve(p); ok(close(s.XC, s.XA * Math.sqrt(3 / P)) && close(s.YC, s.XC * P / 3), '3.2', 'matches week3-viz computeV2 over its slider', p); }
+  ok(s0.XA === 15 && s0.YA === 10 && s0.XB === 30 && s0.YB === 10 && close(s0.XC, Math.sqrt(450), 1e-9) && close(s0.YC, Math.sqrt(450) / 3, 1e-9), '3.2', 'Example 3.2: A (15,10), C = (sqrt 450, sqrt 450 / 3), B (30,10)', s0);
+  ok(s0.XC.toFixed(2) === '21.21' && s0.YC.toFixed(2) === '7.07', '3.2', 'Example 3.2: C = (21.21, 7.07)', s0);
+  ok(s0.SE.toFixed(2) === '6.21' && s0.IE.toFixed(2) === '8.79' && close(s0.TE, 15), '3.2', 'Example 3.2: SE +6.21, IE +8.79, TE +15', s0);
+  ok(s0.Mc.toFixed(2) === '42.43' && (60 - s0.Mc).toFixed(2) === '17.57', '3.2', 'Section 3.5.1: compensated line X + 3Y = $42.43, worth $17.57', s0);
+  ok(close(s0.XA * s0.YA, 150) && close(s0.XC * s0.YC, 150, 1e-9), '3.2', 'Example 3.2: staying on U1 means XY = 150', s0);
+  ok(M.valid(d), '3.2', 'defaults pass the random-round rules (frame, sizes)', d);
+  ok(W.derive.valid(W.derive.defaults()), '3.1', 'defaults pass the random-round rules (frame, sizes)', {});
+  // the practice page's formula (a = 0.5 only): XC = XA sqrt(PxOld / PxNew), YC = XC PxNew / Py
+  for (let P = 1.25; P <= 6; P += 0.25) { const p = Object.assign({}, d, { P1: P }), s = M.solve(p); ok(close(s.XC, s.XA * Math.sqrt(2 / P)) && close(s.YC, s.XC * P / 3), '3.2', 'matches X_C = X_A sqrt(P_old / P_new) over the explore range', p); }
   for (let i = 0; i < N / 4; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p).X;
     // C by brute force: the cheapest bundle on U1 at the new prices
@@ -78,26 +85,32 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
 /* 3.3 */
 (function () {
   const M = W.income, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.X0 === 20 && close(s0.Y0, 40 / 3) && s0.X1 === 30 && close(s0.Y1, 20), '3.3', 'defaults normal: $80 -> (20, 13.33), $120 -> (30, 20)', s0);
-  const inf = M.solve({ type: 'inferior', I0: 80, I1: 120 });
-  ok(inf.X0 === 16 && close(inf.Y0, 16) && inf.X1 === 14, '3.3', 'inferior: $80 -> (16, 16), $120 -> X 14', inf);
+  ok(s0.X0 === 15 && s0.Y0 === 10 && s0.X1 === 20 && close(s0.Y1, 40 / 3), '3.3', 'defaults (Maria, Sections 3.3 to 3.4): $60 -> (15, 10), $80 -> (20, 13.33)', s0);
+  ok(M.x('normal', 40) === 10 && close(M.y('normal', 40), 20 / 3), '3.3', 'Section 3.3.1: $40 -> (10, 6.67)', {});
+  const inf = M.solve({ type: 'inferior', I0: 100, I1: 140 });
+  ok(inf.X0 === 20 && close(inf.Y0, 6) && inf.X1 === 10 && close(inf.Y1, 12), '3.3', 'Jordan (Section 3.3.3): $100 -> A (20, 6), $140 -> B (10, 12)', inf);
+  ok(close(2 * 20 + 10 * 6, 100) && close(2 * 10 + 10 * 12, 140), '3.3', 'Jordan: bundles cost his budgets', {});
+  for (const I of [40, 60, 80]) ok(close(I, 4 * M.x('normal', I)), '3.3', 'Maria Engel curve I = 4X', { I });
+  for (const I of [70, 100, 140, 150]) ok(close(I, 180 - 4 * M.x('inferior', I)), '3.3', 'Jordan Engel curve I = 180 - 4Z', { I });
+  ok(close(M.y('normal', 60) / M.x('normal', 60), 2 / 3) && close(M.y('normal', 80) / M.x('normal', 80), 2 / 3), '3.3', 'Maria ICC is the ray Y = 2X/3', {});
   const seen = {};
   for (let i = 0; i < N; i++) {
-    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
+    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), Px = M.pr(p.type).Px, Py = M.pr(p.type).Py;
     seen[p.type + (s.rise ? '+' : '-')] = 1;
-    ok(close(M.Px * s.X1 + M.Py * s.Y1, p.I1) && close(M.Px * s.X0 + M.Py * s.Y0, p.I0), '3.3', 'bundles on their budget lines', p);
+    ok(close(Px * s.X1 + Py * s.Y1, p.I1) && close(Px * s.X0 + Py * s.Y0, p.I0), '3.3', 'bundles on their budget lines', p);
     ok(s.Y0 > 0 && s.Y1 > 0 && s.X1 > 0, '3.3', 'bundles affordable and positive', p);
     const h = 1e-3, dx = (M.x(p.type, p.I1 + h) - M.x(p.type, p.I1 - h)) / (2 * h);
     ok(close(dx, s.dxdi, 1e-6), '3.3', 'dX*/dI matches', p);
     ok(Math.sign(s.dX) === Math.sign(p.I1 - p.I0) * (p.type === 'normal' ? 1 : -1), '3.3', 'normal moves with income, inferior against', p);
-    ok(close(s.k1 / M.Px, s.X1) && close(s.k0 / M.Px, s.X0), '3.3', 'demand curves pass through X* at PX = $2', p);
-    if (p.type === 'normal') ok(close(bruteCD(0.5, p.I1, M.Px, M.Py), s.X1, 0.004 * p.I1 / M.Px), '3.3', 'brute-force Cobb-Douglas bundle', p);
+    ok(close(s.k1 / Px, s.X1) && close(s.k0 / Px, s.X0), '3.3', 'demand curves pass through X* at PX = $2', p);
+    if (p.type === 'normal') ok(close(bruteCD(0.5, p.I1, Px, Py), s.X1, 0.004 * p.I1 / Px), '3.3', 'brute-force Cobb-Douglas bundle', p);
     // the drawn IC through B: tangent to the budget line there, never above it nearby (convex, on the line only at B)
     const ic = M.ic(p.type, p.I1), sl = (ic.fn(s.X1 + h) - ic.fn(s.X1 - h)) / (2 * h);
-    ok(close(sl, -M.Px / M.Py, 1e-5) && close(ic.fn(s.X1), s.Y1, 1e-9), '3.3', 'IC tangent to budget line at B', p);
-    let below = false; for (let x = 0.2; x < Math.min(ic.b, p.I1 / M.Px); x += 0.05) if (ic.fn(x) < (p.I1 - M.Px * x) / M.Py - 1e-9) below = true;
+    ok(close(sl, -Px / Py, 1e-5) && close(ic.fn(s.X1), s.Y1, 1e-9), '3.3', 'IC tangent to budget line at B', p);
+    let below = false; for (let x = 0.2; x < Math.min(ic.b, p.I1 / Px); x += 0.05) if (ic.fn(x) < (p.I1 - Px * x) / Py - 1e-9) below = true;
     ok(!below, '3.3', 'no affordable bundle beats B on the drawn IC', p);
-    ok(Math.max(s.X0, s.X1) <= 0.8 * D.X && Math.max(s.Y0, s.Y1) <= 0.95 * D.Yt && M.Px <= 0.5 * D.P, '3.3', 'fits panels', p);
+    ok(Math.max(s.X0, s.X1) <= 0.8 * D.X && Math.max(s.Y0, s.Y1) <= 0.95 * D.Yt && Px <= 0.5 * D.P && Math.max(p.I0, p.I1) <= 0.9 * M.EI, '3.3', 'fits panels (incl. the Engel panel)', p);
+    ok(close(Px * s.X1 + Py * M.y(p.type, p.I1), p.I1) && s.Y1 > 0, '3.3', 'Y* positive in the income range', p);
     ok(M.score(p, { x: s.X1, q: s.X1 }).total === 100, '3.3', 'perfect scores 100', p);
     ok(M.score(p, { x: s.X0 - s.dX, q: s.X0 - s.dX }).total === 0, '3.3', 'wrong direction scores 0', p);
   }
@@ -180,17 +193,19 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
   n = 0;
   { const M = W.income;
     for (let i = 0; i < N / 10; i++) {
-      const p = i ? M.random(rng) : M.defaults(), s = M.solve(p), D = M.domain(p), line = x => (p.I1 - M.Px * x) / M.Py, X = Math.min(D.X, p.I1 / M.Px);
+      const p = i ? M.random(rng) : M.defaults(), s = M.solve(p), D = M.domain(p), Px = M.pr(p.type).Px, Py = M.pr(p.type).Py, line = x => (p.I1 - Px * x) / Py, X = Math.min(D.X, p.I1 / Px);
+      const R = M.pullRange(p.type, p.I1);
+      ok(R[0] < Math.round(0.75 * p.I1) && Math.round(0.75 * p.I1) < p.I1 && p.I1 + 20 <= R[1], '3.3 pull', 'range holds the start and 20+ dollars above I1', { p, R });
       const tan = M.icL(p.type, p.I1);
       ok(close(tan(s.X1), s.Y1, 1e-6), '3.3 pull', 'level I1 passes through B', p);
       const h = 1e-5, sl = (tan(s.X1 + h) - tan(s.X1 - h)) / (2 * h);
-      ok(close(sl, -M.Px / M.Py, 1e-4), '3.3 pull', 'level I1 is tangent to the new line at B', p);
+      ok(close(sl, -Px / Py, 1e-4), '3.3 pull', 'level I1 is tangent to the new line at B', p);
       ok(close(M.need(p.type, s.X1, s.Y1), p.I1, 1e-6), '3.3 pull', 'need() at B = I1', p);
       ok(cuts(M.icL(p.type, Math.round(0.75 * p.I1)), line, X), '3.3 pull', 'start level cuts the new budget line', p);
       ok(misses(M.icL(p.type, p.I1 + 1), line, X), '3.3 pull', 'one dollar above I1 misses the line', p);
       // least cost on a random level = the level; need() inverts icL; nested in L at every x in the frame
-      const L = Math.round((0.4 + 1.4 * rng()) * p.I1), fn = M.icL(p.type, L);
-      let mc = Infinity; for (let k = 1; k <= 4000; k++) { const x = D.X * 1.4 * k / 4000, y = fn(x); if (isFinite(y)) mc = Math.min(mc, M.Px * x + M.Py * y); }
+      const L = Math.round(R[0] + (R[1] - R[0]) * rng()), fn = M.icL(p.type, L);
+      let mc = Infinity; for (let k = 1; k <= 4000; k++) { const x = D.X * 1.4 * k / 4000, y = fn(x); if (isFinite(y)) mc = Math.min(mc, Px * x + Py * y); }
       ok(close(mc, L, 0.002 * L), '3.3 pull', 'cheapest bundle on level L costs L', { p, L, mc });
       const xr = 0.5 + rng() * (D.X - 0.5), yv = fn(xr);
       if (isFinite(yv) && yv > 0) ok(close(M.need(p.type, xr, yv), L, 1e-6), '3.3 pull', 'need() inverts icL', { p, L, xr });
@@ -199,6 +214,47 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
       n++;
     }
     report('3.3 pull', n); }
+})();
+
+/* 3.6 The full story: the chapter's three decompositions (Example 3.2, Section 3.6.2, Section 3.7) */
+(function () {
+  const M = W.full, want = { normal: ['6.21', '8.79', '15.00'], inferior: ['24.90', '-6.10', '18.80'], giffen: ['5.00', '-7.00', '-2.00'] };
+  let prev = null; const seen = {};
+  for (let i = 0; i < 6; i++) { const p = M.random(rng, prev); ok(!prev || p.c !== prev.c, '3.6', 'new case each round', p); seen[p.c] = 1; prev = p; }
+  ok(Object.keys(seen).length === 3 && M.defaults().c === 'normal', '3.6', 'all three cases reachable, Maria first', seen);
+  for (const c of M.CASES) {
+    const p = { c }, s = M.solve(p), k = s.k, D = M.domain(p), h = 1e-5;
+    ok([s.SE, s.IE, s.TE].map(v => v.toFixed(2)).join() === want[c].join(), '3.6', c + ': SE, IE, total as in the chapter', { c, SE: s.SE, IE: s.IE, TE: s.TE });
+    ok(close(s.SE + s.IE, s.TE, 1e-9) && s.SE > 0, '3.6', c + ': SE + IE = total, SE positive for a price fall', { c });
+    ok(s.type === c, '3.6', c + ': sign pattern classifies the good', { c, type: s.type });
+    const line = (P, M0) => x => (M0 - P * x) / k.Py;
+    ok(close(k.P0 * k.A[0] + k.Py * k.A[1], k.I, 0.01), '3.6', c + ': A on the old budget line', k.A);
+    ok(close(k.P1 * k.B[0] + k.Py * k.B[1], k.I, 0.01), '3.6', c + ': B on the new budget line', k.B);
+    ok(close(k.P1 * k.C[0] + k.Py * k.C[1], k.Mc, 0.01), '3.6', c + ': C on the compensated line', k.C);
+    const sl = (fn, x) => (fn(x + h) - fn(x - h)) / (2 * h);
+    ok(close(s.u1(k.A[0]), k.A[1], 1e-9) && close(sl(s.u1, k.A[0]), -k.P0 / k.Py, 1e-4), '3.6', c + ': U1 through A, tangent to the old line', { c, sl: sl(s.u1, k.A[0]) });
+    ok(close(s.u1(k.C[0]), k.C[1], 1e-6) && close(sl(s.u1, k.C[0]), -k.P1 / k.Py, 1e-4), '3.6', c + ': U1 through C, tangent to the compensated line', { c, sl: sl(s.u1, k.C[0]) });
+    ok(close(s.u2(k.B[0]), k.B[1], 1e-6) && close(sl(s.u2, k.B[0]), -k.P1 / k.Py, 1e-4), '3.6', c + ': U2 through B, tangent to the new line', { c, sl: sl(s.u2, k.B[0]) });
+    // convex, downward sloping, U2 above U1 wherever either is in the frame, and each curve on or above its lines
+    let conv = true, down = true, nest = true, above = true;
+    for (let x = 0.5; x < D.X; x += 0.25) {
+      const a = s.u1(x), b = s.u2(x);
+      if (s.u1(x - 0.25) + s.u1(x + 0.25) - 2 * a < -1e-9 || s.u2(x - 0.25) + s.u2(x + 0.25) - 2 * b < -1e-9) conv = false;
+      if (sl(s.u1, x) >= 0 || sl(s.u2, x) >= 0) down = false;
+      if ((a <= D.Y || b <= D.Y) && (a >= 0 || b >= 0) && b <= a) nest = false;
+      if (a < line(k.P0, k.I)(x) - 1e-9 || a < line(k.P1, k.Mc)(x) - 1e-6 || b < line(k.P1, k.I)(x) - 1e-6) above = false;
+    }
+    ok(conv && down, '3.6', c + ': curves convex and downward sloping', { c, conv, down });
+    ok(nest, '3.6', c + ': U2 above U1 in the frame (curves never cross)', { c });
+    ok(above, '3.6', c + ': no bundle on U1 is cheaper than A (old) or C (compensated), none on U2 cheaper than B', { c });
+    ok(Math.max(k.A[0], k.B[0], k.C[0]) <= 0.9 * D.X && Math.max(k.A[1], k.B[1], k.C[1], s.yI) <= D.Y && D.X / D.xs <= 8 && D.Y / D.ys <= 8, '3.6', c + ': fits the frame', { c, D });
+  }
+  const n = M.solve({ c: 'normal' });
+  ok(close(n.k.C[0], W.slutsky.solve(W.slutsky.defaults()).XC, 1e-9) && close(n.k.Mc, W.slutsky.solve(W.slutsky.defaults()).Mc, 1e-9), '3.6', 'Maria matches Fig 3.2 (Example 3.2)', {});
+  const j = M.solve({ c: 'inferior' }).k, r = M.solve({ c: 'giffen' }).k;
+  ok(j.Mc.toFixed(1) === '69.7' && j.B[1].toFixed(1) === '6.1' && j.C[1].toFixed(1) === '2.5', '3.6', 'Jordan: compensated intercept 69.7, B Y 6.1, C Y 2.5 (Fig 3.6)', j);
+  ok(r.P0 * r.A[0] === 48 && r.P0 * r.A[0] / r.I === 0.8 && (r.P0 - r.P1) * r.A[0] === 16, '3.6', 'rice: $48 = 80% of $60, the cut frees $16 (Section 3.7)', r);
+  report('3.6 full', 3);
 })();
 
 Object.keys(kinds).forEach(k => console.log('  ' + kinds[k] + ' x ' + k));

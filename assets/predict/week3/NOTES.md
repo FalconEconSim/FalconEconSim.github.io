@@ -131,3 +131,29 @@ hover, page top and section starts.
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The hand-made `§ 3.N` headings in live-edits.json are gone (the builder writes them now). 3.1 and 3.3 hover guides stop at the hovered panel's axes (`hover.guides`, `stackGuides`), which removes the first known limit; Explore steppers now follow an on-graph handle (kit), which removes the second.
+
+## Textbook alignment (Dec 2026): Chapter 3, "Demand Theory: Price Changes and Income Effects"
+
+Done against `ch03_student.pdf` (Naveen, Dec 21 2026) and `C:\MicroSite\align-reports\week3.md`.
+The live page is still built by `build-live.js`; every page-text change is in `lab/predict/week3/live-edits.json`,
+so a rebuild keeps it.
+
+- **Defaults are the chapter's examples.** 3.1 and 3.2: Maria, U = X^(1/2) Y^(1/2) (bike-share rides X, coffees Y),
+  I = $60, P_Y = $3, P_X from $2 to $1. A = (15, 10), C = (21.21, 7.07), B = (30, 10); SE +6.21, IE +8.79
+  (Example 3.2, Figure 3.5). 3.3 opens on Maria ($60 to $80); its "Good" switch has Jordan's inferior good
+  (bus rides Z: A = (20, 6) at $100, B = (10, 12) at $140, P_Z = $2, P_Y = $10, Z = 45 - I/4 on the
+  site's quadratic stand-in). Random rounds still vary.
+- **Words.** "Income-consumption curve (ICC)" replaces "income expansion path"; "U1" for the original
+  indifference curve; X, Y, P_X, P_Y as in the chapter. The model id `slutsky` and the film file name are
+  historical: the construction is Hicks (compensated bundle on U1), as the chapter does it.
+- **Engel curve.** Fig 3.3's Explore has a "Bottom graph" switch: demand curve or Engel curve (I against X).
+  Maria's Engel curve is I = 4X; Jordan's is I = 180 - 4Z.
+- **Fig 3.6 (new, explore-first).** Normal (Maria), ordinary inferior (Jordan, price $2 to $1, Y_C chosen by the
+  site) and Giffen (rice, Jensen and Miller 2008, $1.50 to $1, A = (32, 2), B = (30, 5)). U2 for the inferior and
+  Giffen cases is a drawn curve (exponential tails, C2 joins), not a utility function: it is only required to be
+  convex, tangent at B and above U1. Rice C = (37, 0.96): the chapter does not give C, so Y_C is a site choice.
+  The page states the chapter's two Giffen conditions and doubts the Irish potato story, as the chapter does.
+- **Fig 3.5 (cross-price) stays as an extra**, labelled "beyond the chapter" (Cobb-Douglas X* does not depend on P_Y;
+  cross-price elasticity is Chapter 4, Section 4.8).
+- `verify.js` checks every chapter number above (3.1 table, Example 3.2, Maria's and Jordan's ICC and Engel curves,
+  the three 3.6 cases). Films are unchanged: fig31 and fig32 use the old numbers (see the notes on the page).

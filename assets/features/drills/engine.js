@@ -36,10 +36,10 @@
   var registry = D.registry = D.registry || {};
 
   D.weekTitles = {
-    1: 'Foundations of Microeconomics',
-    2: 'Indifference Curves & the Consumer Optimum',
-    3: 'Demand Curves & Comparative Statics',
-    4: 'Elasticity & Consumer Welfare',
+    1: 'Mathematical Review, Utility, Preferences, and Indifference Curves',
+    2: 'Indifference Curves, Budget Constraints, and the Consumer Optimum',
+    3: 'Demand Theory: Price Changes and Income Effects',
+    4: 'Elasticity, Revenue, and Consumer Surplus',
     5: 'Production Theory',
     6: 'Cost Theory',
     7: 'Profit Maximization & the Competitive Firm',

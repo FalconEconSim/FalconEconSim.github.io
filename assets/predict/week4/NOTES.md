@@ -130,3 +130,28 @@ and the readout only).
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The 4.2 `explore.init` workaround is gone (the kit draws an explore-first figure in on first view). live-edits.json lost the `.toc` edit (the builder drops it now, whole-token matching) and the 4.3 heading edit; the 4.8 edit puts the section heading inside the new prose.
+
+## Textbook alignment (Dec 2026): Chapter 4, "Elasticity, Revenue, and Consumer Surplus"
+
+Done against `ch04_student.pdf` (Naveen, Dec 21 2026) and `C:\MicroSite\align-reports\week4.md`.
+Page text is in `lab/predict/week4/live-edits.json` (rebuild with the command in the switchover section).
+
+- **Defaults are the chapter's benchmark, Q = 100 - 10P** (A $8 / 20 / -4, C $6 / 40 / -1.5, M $5 / 50 / -1,
+  B $2 / 80 / -0.25). 4.1: the $8 to $6 cut, arc -2.33 at (30, $7); endpoints are now A (high price) and C, and the
+  student's point is "your point". 4.2 opens at A, with A, C, B marked on the benchmark. 4.3 starts at $8 (TR $160)
+  and peaks at $5 ($250); its Explore opens on Fig 4.3's $8 to $6 strips (-$40, +$120). 4.6 is Example 4.4,
+  $4 to $6 (CS $180 to $80, $80 + $20; revenue $240 both). 4.8 is Example 4.5 (Buyer 1 10 - 2P, Buyer 2 8 - P,
+  kink (3, 5), Q_M = 18 - 3P). Random rounds still vary; LINES and CSL include the benchmark.
+- **4.4 is now "Percentage changes in revenue".** The chapter's five goods at the middle of its ranges
+  (gasoline -0.3, cigarettes -0.4, electricity -0.6, restaurant meals -0.85, leisure airline -1.65);
+  %dQ = e_d %dP, exact %dTR = (1 + %dP)(1 + %dQ) - 1, shortcut %dP + %dQ (Section 4.4.1). The constant-elasticity
+  model is gone. valid() keeps question rounds where the revenue rule holds exactly; Explore can show near-unit
+  cases where it fails, and the readout says so.
+- **4.8 Explore** has a "Show" switch: horizontal sum, or consumer surplus on the kinked curve (top triangle,
+  rectangle under the kink, lower triangle; Example 4.6, $27 at $2, "not $36"). The sum view's readout gives the
+  market e_d as the quantity-weighted average of the buyers' (Section 4.6). models.js: market.cs, csEach, els.
+- **4.7 surge pricing stays** as an application of CYU 4.5 Q3, labelled so on the page.
+- **Prose added:** Example 4.1 (slope is not elasticity), perfectly elastic and inelastic demand (Figure 4.2),
+  revenue is not profit (Section 4.4.2), Example 4.2 backward, "flatter, but not more elastic", CS on kinked demand.
+- Notation: e_I, e_XY, Q_M, Buyer 1 / Buyer 2, choke price, midpoint M (P*, Q* only for the market price and quantity).
+- Films fig43 (Q = 100 - 2P) and fig48 (30 - P, 24 - 2P) are unchanged; the page says so above each.

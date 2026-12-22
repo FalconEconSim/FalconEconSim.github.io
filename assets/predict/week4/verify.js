@@ -22,7 +22,10 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
 /* 4.1 point vs arc */
 (function () {
   const M = W.arc, d = M.defaults(), s0 = M.solve(d);
-  ok(close(s0.arc, -1.857142857, 1e-6) && s0.Pm === 32.5 && s0.Qm === 35 && s0.e1 === -1 && s0.e2 === -4 && s0.Q1 === 50 && s0.Q2 === 20, '4.1', 'defaults', s0);
+  ok(s0.arc.toFixed(2) === '-2.33' && close(s0.arc, -7 / 3, 1e-12) && s0.Pm === 7 && s0.Qm === 30 && s0.e1 === -1.5 && s0.e2 === -4 && s0.Q1 === 40 && s0.Q2 === 20, '4.1', 'Section 4.1.4: $8 -> $6, arc -2.33 at (30, $7); point -4 at A, -1.5 at C', s0);
+  ok(d.P2 * s0.Q2 === 160 && d.P1 * s0.Q1 === 240, '4.1', 'Section 4.1.4 revenue check: $160 -> $240', s0);
+  ok(((s0.Q1 - s0.Q2) / s0.Q2) / ((d.P1 - d.P2) / d.P2) === -4 && ((s0.Q2 - s0.Q1) / s0.Q1) / ((d.P2 - d.P1) / d.P1) === -1.5, '4.1', 'Section 4.1.4 simple %: -4 from $8, -1.5 from $6', {});
+  { const s6 = M.solve({ a: 100, b: 10, P1: 4, P2: 6 }); ok(close(s6.arc, -1, 1e-12) && 4 * s6.Q1 === 240 && 6 * s6.Q2 === 240, '4.1', 'Section 4.1.4: $6 and $4, revenue $240 both, arc exactly -1', s6); }
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), qf = P => Qlin(p.a, p.b, P);
     // textbook midpoint formula, computed from scratch
@@ -43,7 +46,10 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
 /* 4.2 heatmap */
 (function () {
   const M = W.heat, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Pu === 25 && s0.Qu === 50 && close(s0.Pk, 37.5) && close(s0.Qk, 25), '4.2', 'defaults', s0);
+  ok(s0.Pu === 5 && s0.Qu === 50 && close(s0.Pk, 8) && close(s0.Qk, 20), '4.2', 'defaults: M ($5, 50), |e_d| = 4 at A ($8, 20)', s0);
+  ok([[8, 20, -4], [6, 40, -1.5], [5, 50, -1], [2, 80, -0.25]].every(r => W.util.Q(d, r[0]) === r[1] && close(W.util.el(d, r[0]), r[2], 1e-12)), '4.2', 'Fig 4.1 table: A, C, M, B', {});
+  ok(close(-0.1 * 500 / 50, -1) && close(-5 * 10 / 25, -2) && close(-5 * 5 / 50, -0.5), '4.2', 'Example 4.1: cents -1; D_B -2 at $10, -0.5 at $5', {});
+  ok(close(W.heat.priceFor(d, 2), 100 / 15, 1e-12) && close(W.heat.priceFor(d, 0.5), 10 / 3, 1e-12), '4.2', 'CYU 4.2 Q1: |e_d| = 2 at $6.67, 0.5 at $3.33', {});
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), qf = P => Qlin(p.a, p.b, P);
     ok(close(eNum(qf, s.Pu), -1, 1e-5), '4.2', 'numerical e = -1 at the unit point', p);
@@ -90,8 +96,9 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
 /* 4.3 revenue rectangle */
 (function () {
   const M = W.revenue, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.TR0 === 1050 && s0.TRmax === 1250 && s0.Ps === 25 && s0.Qs === 50 && s0.dir === -1 && close(s0.e0, -70 / 30), '4.3', 'defaults: $35 -> peak $25, $1,250', s0);
-  ok(M.solve({ a: 100, b: 2, P0: 25 }).TR0 === M.solve({ a: 100, b: 2, P0: 25 }).TRmax, '4.3', 'the site P_old $25 is the peak', {});
+  ok(s0.TR0 === 160 && s0.TRmax === 250 && s0.Ps === 5 && s0.Qs === 50 && s0.dir === -1 && s0.e0 === -4, '4.3', 'defaults: A $8 (TR $160) -> peak at M, $5, $250', s0);
+  { const q6 = W.util.Q(d, 6); ok(q6 === 40 && 6 * q6 === 240 && (8 - 6) * 20 === 40 && (q6 - 20) * 6 === 120, '4.3', 'Fig 4.3: $8 -> $6 loses $40, gains $120, TR $160 -> $240', {}); }
+  ok(M.valid(d), '4.3', 'defaults pass the random-round rules', d);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p), qf = P => Qlin(p.a, p.b, P);
     let best = -1, bp = 0;
@@ -111,18 +118,21 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
   report('4.3 revenue', N);
 })();
 
-/* 4.4 pricing strategy */
+/* 4.4 percentage changes in revenue */
 (function () {
   const M = W.pricing, d = M.defaults(), s0 = M.solve(d), seen = {};
-  ok(close(s0.dQ, -2.818, 1e-3) && close(s0.dTR, 6.899, 1e-3) && close(s0.approx, 7), '4.4', 'defaults: pharma +10%', s0);
+  ok(close(s0.dQ, -3) && close(s0.dTR, 6.7, 1e-9) && close(s0.approx, 7), '4.4', 'defaults: gasoline -0.3, +10%: -3%, exact +6.70%, shortcut +7%', s0);
+  // Section 4.4.1 check: +2% and -3% give -1.06% exactly (shortcut -1%); Example 4.2: +10% price, -12% revenue -> -20% quantity, e_d -2
+  ok(close(100 * (1.02 * 0.97 - 1), -1.06, 1e-9) && close(100 * (0.88 / 1.1 - 1), -20, 1e-9), '4.4', 'Section 4.4.1 and Example 4.2 by the same product rule', {});
+  M.IND.forEach(i => ok(Math.abs(i.e) >= i.lo && Math.abs(i.e) <= i.hi && close(Math.abs(i.e), (i.lo + i.hi) / 2, 1e-9), '4.4', 'elasticity at the middle of the chapter range: ' + i.key, i));
+  ok(M.IND.map(i => i.key).join() === 'gasoline,cigarettes,electricity,restaurant,airline', '4.4', 'the chapter\'s five goods', {});
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), e = M.ind(p.ind).e; seen[p.ind] = 1;
-    // actual prices and quantities on Q = 100 (P / 10)^e
-    const qf = P => 100 * Math.pow(P / 10, e), P1 = 10 * (1 + p.dp / 100), Q1 = qf(P1);
-    ok(close(eNum(qf, 10), e, 1e-6) && close(eNum(qf, P1), e, 1e-6), '4.4', 'constant elasticity everywhere', p);
-    ok(close(s.dQ, 100 * (Q1 / 100 - 1), 1e-9), '4.4', '%dQ from actual quantities', p);
+    // from levels: P 10 -> 10 (1 + dp), Q 100 -> 100 (1 + e dp)
+    const P1 = 10 * (1 + p.dp / 100), Q1 = 100 * (1 + e * p.dp / 100);
+    ok(close(s.dQ, 100 * (Q1 / 100 - 1), 1e-9) && close(s.dQ / p.dp, e, 1e-12), '4.4', '%dQ = e_d x %dP', p);
     ok(close(s.dTR, 100 * (P1 * Q1 - 1000) / 1000, 1e-9), '4.4', '%dTR from actual P x Q', p);
-    ok(close(s.approx, p.dp * (1 + e), 1e-12), '4.4', 'linear shortcut', p);
+    ok(close(s.approx, p.dp + s.dQ, 1e-12), '4.4', 'shortcut %dP + %dQ', p);
     ok(Math.sign(s.dTR) === (Math.abs(e) > 1 ? -Math.sign(p.dp) : Math.sign(p.dp)), '4.4', 'revenue direction follows elasticity', p);
     const D = M.domain(p), H = D.Y / 2;
     ok(Math.abs(s.dQ) <= 0.85 * H && Math.abs(s.dTR) <= 0.85 * H && Math.abs(p.dp) <= 0.5 * H + 1e-9, '4.4', 'bars fit the frame with room to guess', Object.assign({ H: H }, p));
@@ -131,14 +141,16 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
     ok(M.score(p, { q: Math.round(s.dQ * 2) / 2, tr: Math.round(s.dTR * 2) / 2 }).total === 100, '4.4', 'answers reachable on the 0.5 grid', p);
     ok(M.score(p, { q: 0, tr: 0 }).total < 100, '4.4', 'untouched bars are not perfect', p);
   }
-  ok(Object.keys(seen).length === 7, '4.4', 'all seven industries drawn', seen);
+  ok(Object.keys(seen).length === 5, '4.4', 'all five goods drawn', seen);
   report('4.4 pricing', N);
 })();
 
 /* 4.6 consumer surplus */
 (function () {
   const M = W.surplus, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.CS0 === 2025 && s0.CS1 === 1225 && s0.rect === 700 && s0.tri === 100 && s0.area === 800, '4.6', 'defaults: $2,025 -> $1,225 = 700 + 100', s0);
+  ok(s0.CS0 === 180 && s0.CS1 === 80 && s0.rect === 80 && s0.tri === 20 && s0.area === 100 && s0.TR0 === 240 && s0.TR1 === 240, '4.6', 'Example 4.4: $4 -> $6, CS $180 -> $80 = 80 + 20; revenue $240 both', s0);
+  ok(M.CS(d, 5) === 125, '4.6', 'Example 4.3: CS $125 at $5', {});
+  ok(close((s0.Phi - s0.Plo) * (s0.Qhi + s0.Qlo) / 2, s0.area), '4.6', 'eq. 4.6: (P_H - P_L)(Q_H + Q_L)/2', s0);
   let rises = 0;
   // CS by midpoint-rule integration of (inverse demand - price) over quantity
   const csNum = (p, P) => { const qmax = Qlin(p.a, p.b, P), n = 4000; let s = 0; for (let k = 0; k < n; k++) { const q = (k + 0.5) * qmax / n; s += ((p.a - q) / p.b - P) * qmax / n; } return s; };
@@ -184,7 +196,12 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
 /* 4.8 market demand */
 (function () {
   const M = W.market, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.top === 30 && s0.Pk === 12 && s0.Qk === 18 && s0.Qsum === 54 && s0.bsum === 3 && s0.ah === 30 && s0.bh === 1, '4.8', 'defaults: kink $12, Q 18; Qm = 54 - 3P', s0);
+  ok(s0.top === 8 && s0.Pk === 5 && s0.Qk === 3 && s0.Qsum === 18 && s0.bsum === 3 && s0.ah === 8 && s0.bh === 1, '4.8', 'Example 4.5: kink (3, 5); Q_M = 8 - P above, 18 - 3P below', s0);
+  ok([[7, 0, 1, 1], [5, 0, 3, 3], [4, 2, 4, 6], [2, 6, 6, 12]].every(r => M.q1(d, r[0]) === r[1] && M.q2(d, r[0]) === r[2] && M.Qm(d, r[0]) === r[3]), '4.8', 'Example 4.5 table', {});
+  { const e = M.els(d, 4); ok(e.e1 === -4 && e.e2 === -1 && e.em === -2 && close(e.w1 * e.e1 + e.w2 * e.e2, e.em, 1e-12), '4.8', 'Example 4.5: at $4, -4 and -1 average to -2 = (2/6)(-4) + (4/6)(-1)', e); }
+  { const c = M.cs(d, 2), each = M.csEach(d, 2); ok(c.parts.join() === '4.5,9,13.5' && c.total === 27 && each.join() === '9,18' && c.wrong === 36, '4.8', 'Example 4.6: CS at $2 = 4.5 + 9 + 13.5 = $27 = $9 + $18, not $36', c); }
+  // ten identical buyers q = 10 - P: market 100 - 10P, same elasticity at each price (Section 4.6 box)
+  for (const P of [2, 5, 8]) ok(close(-1 * P / (10 - P), -10 * P / (100 - 10 * P), 1e-12), '4.8', 'flatter, not more elastic: same e_d at $' + P, {});
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     const qm = P => Qlin(p.a1, p.b1, P) + Qlin(p.a2, p.b2, P);
@@ -195,6 +212,14 @@ function fits(D, a, c) { return a <= 0.97 * D.X && c <= 0.95 * D.Y && D.X / D.xs
     ok(close(s.ah - s.bh * ((s.top + s.Pk) / 2), qm((s.top + s.Pk) / 2)) && close(s.Qsum - s.bsum * s.Pk / 2, qm(s.Pk / 2)), '4.8', 'segment equations match the sum', p);
     ok(s.Qsum <= 0.95 * D.X && s.top <= 0.95 * D.Y && D.X / D.xs <= 7 && D.Y / D.ys <= 7, '4.8', 'fits frame', D);
     ok(M.score(p, { top: s.top, kx: s.Qk, ky: s.Pk, bot: s.Qsum }).total === 100, '4.8', 'perfect scores 100', p);
+    for (const P of [0.25 * s.Pk, 0.5 * s.Pk, 0.5 * (s.Pk + s.top)]) {
+      const c = M.cs(p, P), each = M.csEach(p, P), e = M.els(p, P);
+      ok(close(c.total, each[0] + each[1], 1e-9), '4.8', 'kinked CS shapes = sum of the buyers\' triangles', { p, P });
+      let num = 0; for (let k = 0; k < 4000; k++) { const pp = P + (s.top - P) * (k + 0.5) / 4000; num += qm(pp) * (s.top - P) / 4000; }
+      ok(close(c.total, num, 1e-3 * Math.max(1, num)), '4.8', 'kinked CS by integration', { p, P });
+      const h2 = 1e-6, en = (qm(P + h2) - qm(P - h2)) / (2 * h2) * P / qm(P);
+      ok(close(e.em, en, 1e-5) && close((e.e1 == null ? 0 : e.w1 * e.e1) + (e.e2 == null ? 0 : e.w2 * e.e2), e.em, 1e-9), '4.8', 'market e_d numerical and = weighted average', { p, P });
+    }
     const st = M.start(D);
     ok(M.score(p, st).total < 45, '4.8', 'untouched handles score low', Object.assign({ st: st }, p));
   }

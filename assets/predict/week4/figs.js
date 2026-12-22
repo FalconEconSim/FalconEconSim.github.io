@@ -2,7 +2,8 @@
  * Economics lives in models.js; verify.js checks every randomized draw.
  * Colors follow week4-viz.html: demand blue; elasticity red (elastic), gold (unit), blue (inelastic);
  * revenue gained green, lost red; consumer surplus blue, its rectangle green and triangle gold;
- * Consumer 1 orange, Consumer 2 purple, market blue (as in the fig48 film). Plum always means "you". */
+ * Buyer 1 orange, Buyer 2 purple, market blue (as in the fig48 film). Plum always means "you".
+ * Defaults are the textbook's Chapter 4 numbers on its benchmark demand Q = 100 - 10P (models.js). */
 (function () {
   'use strict';
   var C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp, lerp = Kit.lerp, G = Kit.G, seg = Kit.seg;
@@ -51,6 +52,7 @@
     var fn = pFn(p);
     return D.label(s, D.along(fn, fracs.map(function (t) { return t * p.a; }), 12, o && o.pref), Object.assign({ c: DEMT, size: S.fs }, o || {}));
   }
+  function isBench(p) { return p.a === 100 && p.b === 10; }   // the textbook's benchmark demand, Q = 100 - 10P
   function youTag(f, D, x, y, s) { if (f.ghostOn() && f.gOp() > 0.5) D.near(x, y, s || 'you', { c: PLUM, size: D.S.ss, op: 0.85, ring: 70 }); }
   // label at the centre of a data rectangle if it fits there
   function inRect(D, S, s, x0, y0, x1, y1, o) {
@@ -67,13 +69,13 @@
      ===================================================================== */
   var f41 = {
     key: 'f41', num: '4.1', topic: 'Point vs arc elasticity', short: 'Point vs arc', model: M.arc, axes: AX,
-    question: 'Where on the curve does the point elasticity equal the arc elasticity from A to B?',
+    question: 'Where on the curve does the point elasticity equal the arc elasticity from A to C?',
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Demand is <b>' + demEq(p.a, p.b) + '</b>. A is P = ' + money(p.P1) + ', Q = ' + num(s.Q1, 2) + '; B is P = ' + money(p.P2) + ', Q = ' + num(s.Q2, 2) +
-        '. The arc (midpoint) elasticity from A to B divides by the <b>average</b> price and the <b>average</b> quantity. The point elasticity at one spot is e<sub>d</sub> = -bP/Q = -' + bnum(p.b) + (p.b === 1 ? '' : '&middot;') + 'P/Q.';
+      return (isBench(p) && p.P2 === 8 && p.P1 === 6 ? 'The textbook\'s benchmark (&sect;4.1.4): a store cuts its price from $8 to $6. ' : '') + 'Demand is <b>' + demEq(p.a, p.b) + '</b>. A is P = ' + money(p.P2) + ', Q = ' + num(s.Q2, 2) + '; C is P = ' + money(p.P1) + ', Q = ' + num(s.Q1, 2) +
+        '. The arc (midpoint) elasticity from A to C divides by the <b>average</b> price and the <b>average</b> quantity. The point elasticity at one spot is e<sub>d</sub> = (&Delta;Q/&Delta;P)(P/Q) = -' + bnum(p.b) + (p.b === 1 ? '' : '&middot;') + 'P/Q.';
     },
-    steps: [{ kind: 'drag', label: 'Point C', prompt: 'Work out the arc elasticity from A to B, then slide the plum point C along the demand curve until its point elasticity (shown in its tag) equals it.',
+    steps: [{ kind: 'drag', label: 'Your point', prompt: 'Work out the arc elasticity from A to C, then slide the plum point along the demand curve until its point elasticity (shown in its tag) equals it.',
       check: function (f) { return Math.abs(f.g.P - f.sol.start) > 0.05 ? true : 'Slide it along the curve first.'; } }],
     kbdHint: KBD_LINE,
     // rule 2: coordinates under the pointer (a point off the line has no elasticity of its own)
@@ -83,11 +85,11 @@
       var p = f.p, c = p.a / p.b;
       // rule 1: C's tag carries its point elasticity, the number the student compares with the arc value they compute
       var eTag = function (n) { return function (f, P) { return (n ? n + ': ' : '') + ptTxt(f.p, P) + '\n' + eLine(f.p, P); }; };
-      if (f.predicting) return [onLine(f, f.g.P, function (f, P) { f.g.P = P; }, { c: PLUM, step: 0, active: !f.done[0], tag: eTag('C') })];
+      if (f.predicting) return [onLine(f, f.g.P, function (f, P) { f.g.P = P; }, { c: PLUM, step: 0, active: !f.done[0], tag: eTag('') })];
       if (!f.exploring) return [];
       return [
-        onLine(f, p.P1, function (f, P) { f.p.P1 = P; }, { lo: 0.02 * c, hi: p.P2 - 0.5, tag: eTag('A'), who: 'A' }),
-        onLine(f, p.P2, function (f, P) { f.p.P2 = P; }, { lo: p.P1 + 0.5, hi: 0.98 * c, tag: eTag('B'), who: 'B' })
+        onLine(f, p.P1, function (f, P) { f.p.P1 = P; }, { lo: 0.02 * c, hi: p.P2 - 0.5, tag: eTag('C'), who: 'C' }),
+        onLine(f, p.P2, function (f, P) { f.p.P2 = P; }, { lo: p.P1 + 0.5, hi: 0.98 * c, tag: eTag('A'), who: 'A' })
       ];
     },
     render: function (f, S, D) {
@@ -95,46 +97,47 @@
       D.area(box(s.Q2, p.P1, s.Q1, p.P2), { fill: C.gold, fo: 0.09, op: b });
       D.line(0, s.c, p.a, 0, { c: DEM, w: 5, pr: b });
       if (b > 0.9) lineLabel(D, S, demEq(p.a, p.b), p, [0.86, 0.76, 0.93, 0.66]);
-      [['A', s.Q1, p.P1], ['B', s.Q2, p.P2]].forEach(function (q) {
+      [['C', s.Q1, p.P1], ['A', s.Q2, p.P2]].forEach(function (q) {
         if (!f.exploring) D.dot(q[1], q[2], { c: C.ink, r: 9, pr: b });
         if (b > 0.5) D.label(q[0], D.around(q[1], q[2], 20).slice(0, 2).concat(D.around(q[1], q[2], 20).slice(4)), { c: C.ink, size: S.fs, prio: 0 });
       });
       if (f.predicting) {
         D.drop(Qd(p, g.P), g.P, { c: PLUM, op: 0.5 });
-        D.near(Qd(p, g.P), g.P, 'C', { c: PLUM, size: S.fs, d: 20 });
+        D.near(Qd(p, g.P), g.P, 'yours', { c: PLUM, size: S.ss, d: 20 });
         return;
       }
       var mid = f.t('mid'), lab = f.t('vals');
-      if (f.ghostOn()) { D.ghost(Qd(p, g.P), g.P, { op: f.gOp() }); youTag(f, D, Qd(p, g.P), g.P, 'your C'); }
+      if (f.ghostOn()) { D.ghost(Qd(p, g.P), g.P, { op: f.gOp() }); youTag(f, D, Qd(p, g.P), g.P, 'your point'); }
       if (mid > 0) {
         D.line(0, s.Pm, lerp(0, s.Qm, mid), s.Pm, { c: C.gold, w: 3, dash: '7 6', layer: 'over' });
         D.line(s.Qm, 0, s.Qm, lerp(0, s.Pm, mid), { c: C.gold, w: 3, dash: '7 6', layer: 'over' });
         D.dot(s.Qm, s.Pm, { c: C.ink, r: 10, pr: seg(mid, 0.55, 1) });
-        D.yval(s.Pm, (S.narrow ? 'avg P ' : 'average P = ') + money(s.Pm), { c: C.tGold, op: mid, dy: -9 });
+        // above the dashed line, unless A (the higher price) sits right over it near the axis: then below
+        D.yval(s.Pm, (S.narrow ? 'avg P ' : 'average P = ') + money(s.Pm), { c: C.tGold, op: mid, dy: S.x(s.Q2) - S.x0 < 150 ? 24 : -9 });
         D.xval(s.Qm, (S.narrow ? 'avg Q ' : 'average Q = ') + num(s.Qm, 2), { c: C.tGold, op: mid, anchor: 'start', dx: 8 });
       }
       if (lab > 0) {
-        D.near(s.Qm, s.Pm, 'M: e_d = ' + num(s.em, 2), { c: C.ink, op: lab, d: 22, prio: 0, size: S.ls, ring: 90 });
-        if (!busy(f, isWho('A'))) D.near(s.Q1, p.P1, 'e_d = ' + num(s.e1, 2), { c: eCol(s.e1, true), op: lab, d: 22, ring: 90 });
-        if (!busy(f, isWho('B'))) D.near(s.Q2, p.P2, 'e_d = ' + num(s.e2, 2), { c: eCol(s.e2, true), op: lab, d: 22, ring: 90 });
-        D.label('arc A to B: ' + num(s.arc, 2), [{ x: S.x1 - 6, y: S.y1 + 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y1 + 40, anchor: 'end' }], { c: C.ink, op: lab, prio: 0 });
+        D.near(s.Qm, s.Pm, (S.narrow ? 'average: ' : 'average point: ') + 'e_d = ' + num(s.em, 2), { c: C.ink, op: lab, d: 22, prio: 0, size: S.ls, ring: 90 });
+        if (!busy(f, isWho('C'))) D.near(s.Q1, p.P1, 'e_d = ' + num(s.e1, 2), { c: eCol(s.e1, true), op: lab, d: 22, ring: 90 });
+        if (!busy(f, isWho('A'))) D.near(s.Q2, p.P2, 'e_d = ' + num(s.e2, 2), { c: eCol(s.e2, true), op: lab, d: 22, ring: 90 });
+        D.label('arc A to C: ' + num(s.arc, 2), [{ x: S.x1 - 6, y: S.y1 + 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y1 + 40, anchor: 'end' }], { c: C.ink, op: lab, prio: 0 });
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['mid', 300, 1300], ['vals', 1500, 600]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g;
       return {
-        rows: [['Price at C', money(g.P), money(s.Pm)], ['Quantity at C', num(Qd(p, g.P), 1), num(s.Qm, 2)], ['e<sub>d</sub> at C', num(el(p, g.P), 2), num(s.arc, 2)]],
-        why: 'The arc formula divides by the average quantity, ' + num(s.Qm, 2) + ', and the average price, ' + money(s.Pm) + '. On a straight demand line that average point M lies on the line, so the arc elasticity is the point elasticity at M: -' +
-          num(p.b, 2) + ' &times; ' + num(s.Pm, 2) + ' / ' + num(s.Qm, 2) + ' = <b>' + num(s.arc, 2) + '</b>. The endpoints disagree with it: e<sub>d</sub> = ' + num(s.e1, 2) + ' at A and ' + num(s.e2, 2) + ' at B.'
+        rows: [['Price', money(g.P), money(s.Pm)], ['Quantity', num(Qd(p, g.P), 1), num(s.Qm, 2)], ['e<sub>d</sub> there', num(el(p, g.P), 2), num(s.arc, 2)]],
+        why: 'The arc formula divides by the average quantity, Q&#772; = ' + num(s.Qm, 2) + ', and the average price, P&#772; = ' + money(s.Pm) + '. On a straight demand line that average point lies on the line, so the arc elasticity is the point elasticity there: -' +
+          num(p.b, 2) + ' &times; ' + num(s.Pm, 2) + ' / ' + num(s.Qm, 2) + ' = <b>' + num(s.arc, 2) + '</b>. It lies between the endpoint values, e<sub>d</sub> = ' + num(s.e2, 2) + ' at A and ' + num(s.e1, 2) + ' at C; simple percentages would give one of those two, depending on where you start.'
       };
     },
     explore: {
-      hint: 'Drag A or B along the curve. The arc number always matches the point elasticity at the midpoint M, and drifts further from the values at A and B as they spread apart.',
+      hint: 'Drag A or C along the curve. The arc number always matches the point elasticity at the average point, and drifts further from the values at A and C as they spread apart.',
       controls: [],
       readout: function (f) {
         var s = f.sol;
-        return 'Arc A to B: <b>' + num(s.arc, 2) + '</b>. Point e<sub>d</sub>: at A ' + num(s.e1, 2) + ', at M <b>' + num(s.em, 2) + '</b>, at B ' + num(s.e2, 2) + '.';
+        return 'Arc A to C: <b>' + num(s.arc, 2) + '</b>. Point e<sub>d</sub>: at A ' + num(s.e2, 2) + ', at the average point <b>' + num(s.em, 2) + '</b>, at C ' + num(s.e1, 2) + '. Revenue: ' + money(f.p.P2 * s.Q2) + ' at A, ' + money(f.p.P1 * s.Q1) + ' at C.';
       }
     }
   };
@@ -182,6 +185,12 @@
       D.near(s.Qu, s.Pu, S.narrow ? 'e_d = -1' : 'unit elastic: e_d = -1', { c: C.tGold, op: op, d: 22, prio: 0, ring: 90 });
       D.label(S.narrow ? 'elastic' : 'elastic, |e_d| > 1', D.along(fn, [0.18 * p.a, 0.26 * p.a, 0.12 * p.a, 0.32 * p.a], 14), { c: C.tRed, op: op, size: S.ls, ring: 70 });
       D.label(S.narrow ? 'inelastic' : 'inelastic, |e_d| < 1', D.along(fn, [0.8 * p.a, 0.72 * p.a, 0.86 * p.a, 0.66 * p.a], 14), { c: C.tBlue, op: op, size: S.ls, ring: 70 });
+      if (isBench(p)) [['A', 8], ['C', 6], ['B', 2]].forEach(function (r) {   // the textbook's Fig 4.1 points (M is the unit-elastic midpoint)
+        D.dot(Qd(p, r[1]), r[1], { c: C.ink, r: 6, op: op });
+        // below-left of the line: the region names sit above-right of it
+        var qx = S.x(Qd(p, r[1])), qy = S.y(r[1]);
+        D.label(r[0], [{ x: qx - 10, y: qy + 24, anchor: 'end' }, { x: qx - 14, y: qy + 30, anchor: 'end' }, { x: qx + 4, y: qy + 30, anchor: 'start' }], { c: C.ink, op: op, size: S.ss, prio: 1 });
+      });
       var P = f.ex.P, e = el(p, P), q = Qd(p, P);
       D.drop(q, P, {});
       if (!busy(f, isWho('pt'))) D.near(q, P, 'e_d = ' + eTxt(e), { c: eCol(e, true), d: 24, prio: 0, size: S.fs, ring: 90 });
@@ -190,7 +199,7 @@
     verdict: function (f) {
       var p = f.p, s = f.sol;
       return {
-        why: 'e<sub>d</sub> = -bP/Q. At the midpoint of the line, P = a/(2b) = ' + num(p.a) + '/(2 &times; ' + num(p.b, 2) + ') = <b>' + money(s.Pu) + '</b> and Q = ' + num(s.Qu, 2) +
+        why: 'e<sub>d</sub> = -bP/Q.' + (isBench(p) ? ' On the textbook\'s benchmark: A ($8) -4, C ($6) -1.5, M ($5) -1, B ($2) -0.25.' : '') + ' At the midpoint of the line, P = a/(2b) = ' + num(p.a) + '/(2 &times; ' + num(p.b, 2) + ') = <b>' + money(s.Pu) + '</b> and Q = ' + num(s.Qu, 2) +
           ', so bP = Q and e<sub>d</sub> = -1. Above it price is high and quantity low, so demand is elastic; below it, inelastic. Any |e<sub>d</sub>| = k sits where bP = kQ, at P = k/(1 + k) &times; ' + num(s.c, 2) + '.'
       };
     },
@@ -228,7 +237,7 @@
   var f43 = {
     key: 'f43', num: '4.3', topic: 'Elasticity and total revenue', short: 'Revenue rectangle', model: M.revenue, axes: AX,
     film: { name: 'fig43-elasticity-revenue', label: 'Animation: elasticity and revenue', title: 'Watch first, 43 seconds',
-      caption: 'Along Q = 100 - 2P the revenue rectangle P x Q grows while demand is elastic, peaks at $1,250 at the unit-elastic midpoint, and shrinks once demand turns inelastic. Then find the peak yourself.' },
+      caption: 'An earlier example demand, Q = 100 - 2P: the revenue rectangle P x Q grows while demand is elastic, peaks at $1,250 at the unit-elastic midpoint, and shrinks once demand turns inelastic. Then find the peak yourself on the textbook\'s Q = 100 - 10P.' },
     question: function (f) { return 'The price is ' + money(f.p.P0) + '. Would a cut raise or lower revenue? Drag the price to where revenue is highest.'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -292,18 +301,19 @@
       };
     },
     explore: {
-      init: function (f) { f.ex.P = f.sol.Ps; },
-      hint: 'Drag the new price, or the old one. Green is revenue gained, red revenue lost; whichever is bigger decides the change.',
+      // on the textbook's benchmark, open on its Fig 4.3: the $8 to $6 cut (-$40 on the units already sold, +$120 on the new ones)
+      init: function (f) { f.ex.P = isBench(f.p) && f.p.P0 === 8 ? 6 : f.sol.Ps; },
+      hint: 'Drag the new price, or the old one. Green is revenue gained (the quantity effect on a cut), red revenue lost (the price effect); whichever is bigger decides the change.',
       controls: [],
       readout: function (f) {
         var p = f.p, s = f.sol, Pn = f.ex.P, T0 = M.revenue.TR(p, p.P0), T1 = M.revenue.TR(p, Pn), d = T1 - T0;
-        return 'TR at ' + money(p.P0) + ': <b>' + money(T0) + '</b>; at ' + money(Pn) + ': <b>' + money(T1) + '</b>' + (Math.abs(d) < 0.005 ? ', no change' : ', a change of <b class="' + (d >= 0 ? 'c-green' : 'c-red') + '">' + (d >= 0 ? '+' : '') + money(d) + '</b>') + '. |e<sub>d</sub>| at the old price: ' + num(Math.abs(s.e0), 2) + ' (' + zone(s.e0) + ').';
+        return 'TR at ' + money(p.P0) + ': <b>' + money(T0) + '</b>; at ' + money(Pn) + ': <b>' + money(T1) + '</b>' + (Math.abs(d) < 0.005 ? ', no change' : ', a change of <b class="' + (d >= 0 ? 'c-green' : 'c-red') + '">' + (d >= 0 ? '+' : '') + money(d) + '</b>') + '. |e<sub>d</sub>| at the old price: ' + num(Math.abs(s.e0), 2) + ' (' + zone(s.e0) + ').' + (isBench(p) && p.P0 === 8 && Pn === 6 ? ' This is the textbook\'s Figure 4.3: the cut loses $40 on the 20 units already sold and gains $120 on 20 new units.' : '');
       }
     }
   };
 
   /* =====================================================================
-     4.4  Pricing strategy: %dQ and %dTR for a price change
+     4.4  Percentage changes in revenue: %dQ and %dTR for a price change
      ===================================================================== */
   var OFF = 30, HW = 0.42;   // OFF: the zero line, half the frame height; set per round from f.dom
   var XP = 1, XQ = 2.5, XT = 4;
@@ -327,13 +337,13 @@
       set: function (f, X, Y) { setv(f, clamp(Y - OFF, -OFF, OFF)); } };
   }
   var f44 = {
-    key: 'f44', num: '4.4', topic: 'Pricing strategy and elasticity', short: 'Pricing strategy', model: M.pricing,
+    key: 'f44', num: '4.4', topic: 'Percentage changes in revenue', short: 'Revenue in percent', model: M.pricing,
     axes: function (f) { var H = f.dom.Y / 2; return { xtitle: '', ytitle: '% change', zero: false, yfmt: function (v) { return pct(v - H, 0); } }; },
     question: function (f) { var i = M.pricing.ind(f.p.ind); return i.name + ': the price ' + (f.p.dp > 0 ? 'rises' : 'falls') + ' ' + Math.abs(f.p.dp) + '%. What happens to quantity and to total revenue?'; },
     setup: function (f) {
       var i = M.pricing.ind(f.p.ind);
-      return 'Demand for ' + i.name.toLowerCase() + ' has the empirical elasticity <b>e<sub>d</sub> = ' + num(i.e, 2) + '</b>, constant along the curve: Q<sub>new</sub> = Q<sub>old</sub> &times; (P<sub>new</sub>/P<sub>old</sub>)<sup>e<sub>d</sub></sup>. ' +
-        'The grey bar is the price change. Predict the exact percentage changes.';
+      return 'Studies put |e<sub>d</sub>| for ' + i.name.toLowerCase() + ' at ' + num(i.lo, 2) + ' to ' + num(i.hi, 2) + ' (the textbook, &sect;4.3.2); take the middle, <b>e<sub>d</sub> = ' + num(i.e, 2) + '</b>, so %&Delta;Q = e<sub>d</sub> &times; %&Delta;P. ' +
+        'The grey bar is the price change. Predict %&Delta;Q, then the exact change in revenue: TR = P &times; Q, so it is multiplied by (1 + %&Delta;P)(1 + %&Delta;Q).';
     },
     steps: [
       { kind: 'drag', label: '%&Delta;Q', prompt: 'Drag the top of the plum %&Delta;Q bar up or down to your prediction.', check: function (f) { return f.g.mq; } },
@@ -392,24 +402,26 @@
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g, r = 1 + p.dp / 100, rs = num(r, 2);
       return {
-        rows: [['%&Delta;Q', pct(g.q), pct(s.dQ, 2)], ['%&Delta;TR', pct(g.tr), pct(s.dTR, 2)], ['Shortcut %&Delta;P &times; (1 + e<sub>d</sub>)', '', pct(s.approx, 1)]],
-        why: 'Quantity: ' + rs + '<sup>' + num(s.e, 2) + '</sup> - 1 = ' + pct(s.dQ, 2) + '. Revenue is price times quantity: ' + rs + ' &times; ' + rs + '<sup>' + num(s.e, 2) + '</sup> - 1 = ' + rs + '<sup>' + num(1 + s.e, 2) + '</sup> - 1 = <b>' + pct(s.dTR, 2) + '</b>. ' +
+        rows: [['%&Delta;Q', pct(g.q), pct(s.dQ, 2)], ['%&Delta;TR', pct(g.tr), pct(s.dTR, 2)], ['Shortcut %&Delta;P + %&Delta;Q', '', pct(s.approx, 1)]],
+        why: 'Quantity: ' + num(s.e, 2) + ' &times; ' + pct(p.dp, 0) + ' = ' + pct(s.dQ, 2) + '. Revenue is price times quantity, so it is multiplied by ' + rs + ' &times; ' + num(1 + s.dQ / 100, 4) + ' = ' + num(1 + s.dTR / 100, 4) + ': <b>' + pct(s.dTR, 2) + '</b>. ' +
           (s.elastic ? '|e<sub>d</sub>| &gt; 1, so quantity moves by a bigger percentage than price and revenue moves against the price.' : '|e<sub>d</sub>| &lt; 1, so quantity moves by a smaller percentage than price and revenue moves with the price.') +
-          ' The shortcut %&Delta;P &times; (1 + e<sub>d</sub>) = ' + pct(s.approx, 1) + ' is close for small changes and drifts for big ones.'
+          ' The shortcut %&Delta;TR &asymp; %&Delta;P + %&Delta;Q = ' + pct(s.approx, 1) + ' leaves out the small product %&Delta;P &times; %&Delta;Q, so it is close for small changes and drifts for big ones.'
       };
     },
     explore: {
-      hint: 'Switch industries, or drag the grey %&Delta;P bar (or step it). The dashed outline is the shortcut %&Delta;P &times; (1 + e<sub>d</sub>).',
+      hint: 'Switch goods, or drag the grey %&Delta;P bar (or step it). The dashed outline is the shortcut %&Delta;P + %&Delta;Q.',
       controls: [
-        { kind: 'seg', label: 'Industry', options: M.pricing.IND.map(function (i) { return [i.key, i.name + ' ' + num(i.e, 2)]; }),
+        { kind: 'seg', label: 'Good', options: M.pricing.IND.map(function (i) { return [i.key, i.name + ' ' + num(i.e, 2)]; }),
           get: function (f) { return f.p.ind; }, set: function (f, v) { f.p.ind = v; } },
         { kind: 'stepper', label: '%&Delta;P', get: function (f) { return f.p.dp; }, set: function (f, v, fin) { f.p.dp = fin ? v : v; }, step: 5, min: -30, max: 30, fmt: function (v) { return pct(Math.round(v), 0); }, dur: 350 }
       ],
       readout: function (f) {
         var p = f.p, s = f.sol, i = M.pricing.ind(p.ind);
         if (p.dp === 0) return i.name + ' (e<sub>d</sub> = ' + num(i.e, 2) + '): no price change, no revenue change.';
+        var rule = Math.sign(s.dTR) === Math.sign(p.dp) * (s.elastic ? -1 : 1);
         return i.name + ', e<sub>d</sub> = ' + num(i.e, 2) + '. Price ' + pct(p.dp, 0) + ': quantity <b>' + pct(s.dQ, 2) + '</b>, revenue <b class="' + (s.dTR >= 0 ? 'c-green' : 'c-red') + '">' + pct(s.dTR, 2) + '</b> (shortcut ' + pct(s.approx, 1) + '). ' +
-          (s.elastic ? 'Elastic: a ' + (p.dp > 0 ? 'rise hurts' : 'cut grows') + ' revenue.' : 'Inelastic: a ' + (p.dp > 0 ? 'rise grows' : 'cut hurts') + ' revenue.');
+          (!rule ? 'Close to unit elastic, a change this big lets the product %&Delta;P &times; %&Delta;Q decide: the revenue rule is for small changes.' : s.elastic ? 'Elastic: a ' + (p.dp > 0 ? 'rise hurts' : 'cut grows') + ' revenue.' : 'Inelastic: a ' + (p.dp > 0 ? 'rise grows' : 'cut hurts') + ' revenue.') +
+          ' Revenue is not profit: with costs, a profit-maximizing firm never stays where |e<sub>d</sub>| &lt; 1 (&sect;4.4.2).';
       }
     }
   };
@@ -489,6 +501,7 @@
           ' units) lose the surplus they had: the triangle, &frac12; &times; ' + num(s.Qhi - s.Qlo, 2) + ' &times; ' + num(d, 2) + ' = ' + money(s.tri) + '. CS falls from ' + money(s.CS0) + ' to ' + money(s.CS1) + ', by <b>' + money(s.area) + '</b>.'
         : 'Buyers who were already buying (' + num(s.Qlo, 2) + ' units) pay ' + money(d) + ' less each: the rectangle, ' + num(s.Qlo, 2) + ' &times; ' + num(d, 2) + ' = ' + money(s.rect) + '. New buyers drawn in (' + num(s.Qhi - s.Qlo, 2) +
           ' units) gain the triangle, &frac12; &times; ' + num(s.Qhi - s.Qlo, 2) + ' &times; ' + num(d, 2) + ' = ' + money(s.tri) + '. CS rises from ' + money(s.CS0) + ' to ' + money(s.CS1) + ', by <b>' + money(s.area) + '</b>.';
+      if (Math.abs(s.TR0 - s.TR1) < 1e-9) why += ' Revenue is ' + money(s.TR0) + ' at both prices: the rectangle just moves between buyers and the seller' + (s.rise ? ', and the triangle is lost to everyone' : '') + ' (the arc elasticity between the two prices is exactly -1).';
       return { rows: [['Area you shaded', money(mine), money(s.area)], ['Rectangle', '', money(s.rect)], ['Triangle', '', money(s.tri)]], why: why };
     },
     explore: {
@@ -505,7 +518,7 @@
      4.7  Surge pricing
      ===================================================================== */
   var f47 = {
-    key: 'f47', num: '4.7', topic: 'Surge pricing', short: 'Surge pricing', model: M.surge, axes: { xtitle: 'Rides', ytitle: 'Fare ($ per ride)' },
+    key: 'f47', num: '4.7', topic: 'Surge pricing (an application, CYU 4.5 Q3)', short: 'Surge pricing', model: M.surge, axes: { xtitle: 'Rides', ytitle: 'Fare ($ per ride)' },
     question: function (f) { return 'At what surge fare does revenue peak, and where does it fall back to ' + money(f.sol.TRn) + '?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -606,8 +619,23 @@
     if (q2 > 0) D.dot(q2, P, { c: C2, r: 6, op: op });
     if (q1 + q2 > 0) D.dot(q1 + q2, P, { c: MK, r: 9, op: op });
   }
-  function upEq(s) { return 'Q_m = ' + num(s.ah, 2) + ' - ' + bnum(s.bh) + 'P'; }
-  function loEq(s) { return 'Q_m = ' + num(s.Qsum, 2) + ' - ' + bnum(s.bsum) + 'P'; }
+  function upEq(s) { return 'Q_M = ' + num(s.ah, 2) + ' - ' + bnum(s.bh) + 'P'; }
+  function loEq(s) { return 'Q_M = ' + num(s.Qsum, 2) + ' - ' + bnum(s.bsum) + 'P'; }
+  function eS(e) { return e == null ? '-' : eTxt(e); }
+  // consumer surplus under the kinked market curve at price P (Example 4.6, Fig 4.7b): the three simple shapes
+  function csShapes(D, S, p, s, P) {
+    var Qm = M.market.Qm(p, P), c = M.market.cs(p, P);
+    if (Qm <= 0) return;
+    if (P >= s.Pk) { D.area([[0, s.top], [Qm, P], [0, P]], { fill: C.blue, fo: 0.2 }); return; }
+    D.area([[0, s.top], [s.Qk, s.Pk], [0, s.Pk]], { fill: C.gold, fo: 0.42 });
+    D.area(box(0, P, s.Qk, s.Pk), { fill: C.green, fo: 0.36 });
+    D.area([[s.Qk, s.Pk], [Qm, P], [s.Qk, P]], { fill: C.blue, fo: 0.24 });
+    if (!S.narrow) {
+      inRect(D, S, num(c.parts[1], 2), 0, P, s.Qk, s.Pk, { c: C.tGreen, size: S.ss });
+      D.label(num(c.parts[0], 2), D.around(s.Qk * 0.3, lerp(s.Pk, s.top, 0.3), 3), { c: C.tGold, size: S.ss, prio: 1 });
+      D.label(num(c.parts[2], 2), D.around(lerp(s.Qk, Qm, 0.3), lerp(P, s.Pk, 0.3), 3), { c: MKT, size: S.ss, prio: 1 });
+    }
+  }
   function axisHandle(f, S, P, setP, o) {
     return { x: 0, y: P, c: o.c, grip: 'v', snap: { x: 0, y: 0.5 }, step: o.step, active: o.active, kstep: { x: 0, y: 0.5 }, tag: o.tag,
       hit: function (pt) { return Math.abs(pt.x - S.x0) < 30 ? Math.abs(pt.y - S.y(P)) : 1e9; }, set: function (f, X, Y) { setP(f, Y); } };
@@ -615,11 +643,11 @@
   var f48 = {
     key: 'f48', num: '4.8', topic: 'Market demand', short: 'Market demand', model: M.market, axes: AX,
     film: { name: 'fig48-market-demand', label: 'Animation: market demand, horizontal summation', title: 'Watch first, 40 seconds',
-      caption: 'A price line sweeps down. At each price the two buyers\' quantities are laid end to end, and the market curve kinks at $12, where Consumer 2 starts to buy. Then build one yourself.' },
+      caption: 'A price line sweeps down. At each price the two buyers\' quantities are laid end to end, and the market curve kinks at $12, where the second buyer starts to buy (an earlier example: Q = 30 - P and Q = 24 - 2P). Then build the textbook\'s Example 4.5 yourself.' },
     question: 'Build the market demand curve: where does it start, where does it kink, and where does it end?',
     setup: function (f) {
       var p = f.p;
-      return 'Two buyers. Consumer 1: <b class="c-orange">' + demEq(p.a1, p.b1, 'Q<sub>1</sub>') + '</b>. Consumer 2: <b class="c-purple">' + demEq(p.a2, p.b2, 'Q<sub>2</sub>') + '</b>. Market demand Q<sub>m</sub> is how much they buy in total at each price.';
+      return (p.a1 === 10 && p.b1 === 2 && p.a2 === 8 && p.b2 === 1 ? 'The textbook\'s Example 4.5. ' : '') + 'Two buyers. Buyer 1: <b class="c-orange">' + demEq(p.a1, p.b1, 'Q<sub>1</sub>') + '</b>. Buyer 2: <b class="c-purple">' + demEq(p.a2, p.b2, 'Q<sub>2</sub>') + '</b>. Market demand Q<sub>M</sub> is how much they buy in total at each price.';
     },
     steps: [{ kind: 'drag', label: 'The market demand curve',
       prompt: function (f) { var n = (f.g.m1 ? 1 : 0) + (f.g.m2 ? 1 : 0) + (f.g.m3 ? 1 : 0); return n ? 'Keep going: ' + (3 - n) + ' plum handle' + (n === 2 ? '' : 's') + ' left.' : 'Drag the three plum handles: the top end on the price axis, the kink, and the bottom end on the quantity axis. Each shows its coordinates while it moves.'; },
@@ -651,7 +679,7 @@
       D.line(0, s.c1, p.a1, 0, { c: C1, w: 4, pr: b });
       D.line(0, s.c2, p.a2, 0, { c: C2, w: 4, pr: b });
       if (b > 0.9) {
-        var lab1 = S.narrow ? 'Consumer 1' : 'Consumer 1: ' + demEq(p.a1, p.b1, 'Q_1'), lab2 = S.narrow ? 'Consumer 2' : 'Consumer 2: ' + demEq(p.a2, p.b2, 'Q_2');
+        var lab1 = S.narrow ? 'Buyer 1' : 'Buyer 1: ' + demEq(p.a1, p.b1, 'Q_1'), lab2 = S.narrow ? 'Buyer 2' : 'Buyer 2: ' + demEq(p.a2, p.b2, 'Q_2');
         D.label(lab1, D.along(function (q) { return (p.a1 - q) / p.b1; }, [0.5, 0.35, 0.65, 0.2, 0.8].map(function (t) { return t * p.a1; }), 10), { c: C1T, size: S.ls });
         D.label(lab2, D.along(function (q) { return (p.a2 - q) / p.b2; }, [0.5, 0.35, 0.65, 0.2, 0.8].map(function (t) { return t * p.a2; }), 10), { c: C2T, size: S.ls });
       }
@@ -666,12 +694,13 @@
         gp.forEach(function (q) { D.ghost(q[0], q[1], { op: f.gOp(), r: 8 }); });
         youTag(f, D, g.kx, g.ky);
       }
+      if (f.exploring && f.ex.cs) csShapes(D, S, p, s, f.ex.P);
       var Pw = f.exploring ? 0 : lerp(s.top, 0, sw);
       if (sw > 0 || f.exploring) D.path(mktPts(p, s, Pw), { c: MK, w: 6 });
       if (f.revealing && sw > 0 && sw < 1) sumBars(D, S, p, Pw, 1);
       if (kk > 0) {
         D.dot(s.Qk, s.Pk, { c: C.ink, r: 10, pr: kk });
-        D.near(s.Qk, s.Pk, S.narrow ? 'kink at ' + money(s.Pk) : 'kink at ' + money(s.Pk) + ': Consumer ' + (s.hi === 1 ? 2 : 1) + ' starts buying', { c: C.ink, op: kk, d: 22, prio: 0, size: S.ss, ring: 110 });
+        D.near(s.Qk, s.Pk, S.narrow ? 'kink at ' + money(s.Pk) : 'kink at ' + money(s.Pk) + ': Buyer ' + (s.hi === 1 ? 2 : 1) + ' starts buying', { c: C.ink, op: kk, d: 22, prio: 0, size: S.ss, ring: 110 });
       }
       if (eq > 0) {
         D.label(upEq(s), D.along(function (q) { return (s.ah - q) / s.bh; }, [0.5, 0.3, 0.7].map(function (t) { return t * s.Qk; }), 14), { c: MKT, op: eq, size: S.ls, ring: 90 });
@@ -680,9 +709,10 @@
       if (f.exploring) {
         var P = f.ex.P, q1 = M.market.q1(p, P), q2 = M.market.q2(p, P);
         D.line(0, P, S.X, P, { c: C.soft, w: 2, dash: '4 6', layer: 'under' });
-        sumBars(D, S, p, P, 1);
+        if (!f.ex.cs) sumBars(D, S, p, P, 1);
         var sumTxt = num(q1, 2) + ' + ' + num(q2, 2) + ' = ' + num(q1 + q2, 2);
-        if (q1 + q2 > 0 && S.narrow) D.label('at ' + money(P) + ': ' + sumTxt, [{ x: S.x1 - 4, y: S.y1 + 8, anchor: 'end' }], { c: MKT, fixed: true, prio: 0 });
+        if (f.ex.cs) { if (q1 + q2 > 0) D.label('CS = ' + money(M.market.cs(p, P).total), [{ x: S.x1 - 4, y: S.y1 + 8, anchor: 'end' }], { c: C.ink, fixed: true, prio: 0, size: S.fs }); }
+        else if (q1 + q2 > 0 && S.narrow) D.label('at ' + money(P) + ': ' + sumTxt, [{ x: S.x1 - 4, y: S.y1 + 8, anchor: 'end' }], { c: MKT, fixed: true, prio: 0 });
         else if (q1 + q2 > 0) D.near(q1 + q2, P, sumTxt, { c: MKT, d: 22, prio: 0, ring: 90 });
         else D.label('nobody buys at ' + money(P), [{ x: S.x0 + 40, y: S.y(P) - 10, anchor: 'start' }], { c: C.soft, prio: 0 });
       }
@@ -692,18 +722,26 @@
       var p = f.p, s = f.sol, g = f.g, lo = s.hi === 1 ? 2 : 1;
       return {
         rows: [['Top (choke) price', money(g.top), money(s.top)], ['Kink', 'Q ' + num(g.kx, 1) + ' at ' + money(g.ky), 'Q ' + num(s.Qk, 2) + ' at ' + money(s.Pk)], ['Quantity at P = 0', num(g.bot, 1), num(s.Qsum, 2)]],
-        why: 'Market demand adds quantities sideways at each price, not prices. Above ' + money(s.top) + ' nobody buys. Between ' + money(s.Pk) + ' and ' + money(s.top) + ' only Consumer ' + s.hi + ' buys, so the market curve is that curve, ' +
-          Kit.rich(upEq(s)) + '. At ' + money(s.Pk) + ' Consumer ' + lo + ' reaches the choke price and starts buying, so the curve kinks at Q = ' + num(s.Qk, 2) + ' and gets flatter: ' + Kit.rich(loEq(s)) + ', reaching <b>' + num(s.Qsum, 2) + '</b> at a price of zero.'
+        why: 'Market demand adds quantities sideways at each price, not prices. Above ' + money(s.top) + ' nobody buys. Between ' + money(s.Pk) + ' and ' + money(s.top) + ' only Buyer ' + s.hi + ' buys, so the market curve is that curve, ' +
+          Kit.rich(upEq(s)) + '. At ' + money(s.Pk) + ' Buyer ' + lo + ' reaches the choke price and starts buying, so the curve kinks at Q = ' + num(s.Qk, 2) + ' and gets flatter: ' + Kit.rich(loEq(s)) + ', reaching <b>' + num(s.Qsum, 2) + '</b> at a price of zero. Flatter in slope does not mean more elastic: the market elasticity at any price is the quantity-weighted average of the buyers\' elasticities.'
       };
     },
     explore: {
-      init: function (f) { f.ex.P = Math.round(f.sol.Pk * 0.5 * 2) / 2; },
-      hint: 'Drag the price up and down the vertical axis. At each price Consumer 1\'s and Consumer 2\'s quantities are laid end to end.',
-      controls: [],
+      // Example 4.5's market opens at $2, the price of Example 4.6
+      init: function (f) { var p = f.p; f.ex.P = p.a1 === 10 && p.b1 === 2 && p.a2 === 8 && p.b2 === 1 ? 2 : Math.round(f.sol.Pk * 0.5 * 2) / 2; },
+      hint: 'Drag the price up and down the vertical axis. At each price Buyer 1\'s and Buyer 2\'s quantities are laid end to end; switch to consumer surplus to see it split into simple shapes under the kinked curve.',
+      controls: [{ kind: 'seg', label: 'Show', options: [['sum', 'Horizontal sum'], ['cs', 'Consumer surplus']], get: function (f) { return f.ex.cs ? 'cs' : 'sum'; }, set: function (f, v) { f.ex.cs = v === 'cs'; } }],
       readout: function (f) {
-        var p = f.p, s = f.sol, P = f.ex.P, q1 = M.market.q1(p, P), q2 = M.market.q2(p, P);
-        var reg = P >= s.top ? 'Nobody buys.' : P >= s.Pk ? 'Only Consumer ' + s.hi + ' buys.' : 'Both buy.';
-        return 'At ' + money(P) + ': Q<sub>1</sub> = ' + num(q1, 2) + ' + Q<sub>2</sub> = ' + num(q2, 2) + ' = <b>Q<sub>m</sub> = ' + num(q1 + q2, 2) + '</b>. ' + reg;
+        var p = f.p, s = f.sol, P = f.ex.P, q1 = M.market.q1(p, P), q2 = M.market.q2(p, P), e = M.market.els(p, P);
+        var reg = P >= s.top ? 'Nobody buys.' : P >= s.Pk ? 'Only Buyer ' + s.hi + ' buys.' : 'Both buy.';
+        var head = 'At ' + money(P) + ': Q<sub>1</sub> = ' + num(q1, 2) + ' + Q<sub>2</sub> = ' + num(q2, 2) + ' = <b>Q<sub>M</sub> = ' + num(q1 + q2, 2) + '</b>. ' + reg;
+        if (q1 + q2 <= 0) return head;
+        if (f.ex.cs) {
+          var c = M.market.cs(p, P), each = M.market.csEach(p, P);
+          return head + ' Consumer surplus <b>' + money(c.total) + '</b>' + (c.parts.length === 3 ? ' = ' + c.parts.map(function (v) { return num(v, 2); }).join(' + ') + ' (top triangle, rectangle under the kink, lower triangle)' : '') +
+            ' = Buyer 1\'s ' + money(each[0]) + ' + Buyer 2\'s ' + money(each[1]) + '.' + (c.wrong ? ' One big triangle from the ' + money(s.top) + ' choke price, ' + money(c.wrong) + ', is wrong: the curve is kinked.' : '');
+        }
+        return head + ' Market e<sub>d</sub> = <b>' + eS(e.em) + '</b>' + (e.e1 != null && e.e2 != null ? ', the quantity-weighted average of ' + eS(e.e1) + ' (Buyer 1) and ' + eS(e.e2) + ' (Buyer 2).' : '.');
       }
     }
   };

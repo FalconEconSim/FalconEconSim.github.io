@@ -2,15 +2,20 @@
  * verify.js in node (module.exports), so every number the page shows is a number the script checked.
  * Demand is linear, Q = a - bP, unless noted; point elasticity e_d = -bP/Q (textbook eq. 4.1).
  *
- * Defaults match week4-viz.html:
- *   4.1  Q = 100 - 2P, A at P = $25 (Q 50), B at P = $40 (Q 20) -> arc e_d = -1.857, midpoint P 32.5, Q 35
- *   4.2  Q = 100 - 2P; unit elastic at P = $25, Q = 50. Target |e_d| = 3 -> P = $37.5, Q = 25
- *   4.3  Q = 100 - 2P (film). The site's P_old = $25 is already the revenue peak, so the question
- *        starts from its P_new = $35 (|e_d| = 2.33): a cut to $25 raises TR from $1,050 to $1,250.
- *   4.4  Pharmaceuticals e_d = -0.3, %dP = +10: %dQ = -2.82%, exact %dTR = +6.90% (shortcut +7%)
- *   4.6  Q = 120 - 2P, P rises $15 -> $25: CS $2,025 -> $1,225, lost $800 = rectangle $700 + triangle $100
- *   4.7  Q = 40 - 2P (rides), normal fare $5: TR $150, peak at $10 (TR $200), back to $150 at $15
- *   4.8  Consumer 1 Q = 30 - P, Consumer 2 Q = 24 - 2P (film): kink at P = $12, Q = 18; Qm(0) = 54
+ * Defaults are the textbook's Chapter 4 numbers (Dec 2026 chapter), on its benchmark demand Q = 100 - 10P
+ * (points A $8 / 20 / -4, C $6 / 40 / -1.5, M $5 / 50 / -1, B $2 / 80 / -0.25):
+ *   4.1  the $8 -> $6 cut (A and C, Section 4.1.4): arc e_d = -2.33 at the average point P 7, Q 30
+ *   4.2  explore-first on Q = 100 - 10P, opening at A ($8, e_d = -4) (Fig 4.1); unit elastic at M ($5, 50)
+ *   4.3  start at A, $8 (TR $160); revenue peaks at M, $5 (TR $250); Explore opens on the $8 -> $6 cut of
+ *        Fig 4.3 (-$40 + $120, TR $160 -> $240)
+ *   4.4  the chapter's empirical ranges (In Business, Section 4.3.2) at mid-range values; %dQ = e_d %dP,
+ *        exact %dTR = (1 + %dP)(1 + %dQ) - 1, shortcut %dTR ~ %dP + %dQ (Section 4.4.1). Gasoline (short
+ *        run) -0.3, +10%: %dQ = -3%, exact %dTR = +6.70% (shortcut +7%)
+ *   4.6  Example 4.4: $4 -> $6, CS $180 -> $80, lost $100 = rectangle $80 + triangle $20 (revenue $240 both)
+ *   4.7  surge pricing (site application of CYU 4.5 Q3, not a chapter example): Q = 40 - 2P rides, normal fare
+ *        $5: TR $150, peak at $10 (TR $200), back to $150 at $15
+ *   4.8  Example 4.5: Buyer 1 Q_1 = 10 - 2P, Buyer 2 Q_2 = 8 - P: kink at (Q, P) = (3, 5), Q_M = 18 - 3P below $5;
+ *        Example 4.6: CS at $2 = 4.5 + 9 + 13.5 = $27 (= $9 + $18), not the one-triangle $36
  */
 (function (root) {
   'use strict';
@@ -40,11 +45,11 @@
   function Q(p, P) { return Math.max(0, p.a - p.b * P); }
   function el(p, P) { var q = Q(p, P); return q > 0 ? -p.b * P / q : -Infinity; }
   // linear demands with a whole-dollar choke price
-  var LINES = [[100, 2], [60, 1], [80, 2], [120, 3], [150, 3], [200, 4], [60, 2], [80, 1], [120, 4], [40, 1], [90, 2], [120, 2], [100, 4], [160, 4]];
+  var LINES = [[100, 10], [100, 2], [60, 1], [80, 2], [120, 3], [150, 3], [200, 4], [60, 2], [80, 1], [120, 4], [40, 1], [90, 2], [120, 2], [100, 4], [160, 4]];
 
   /* ---------- 4.1 Point vs arc elasticity ---------- */
   var arc = {
-    defaults: function () { return { a: 100, b: 2, P1: 25, P2: 40 }; },
+    defaults: function () { return { a: 100, b: 10, P1: 6, P2: 8 }; },
     gen: function (rng) {
       var l = pick(rng, LINES), c = l[0] / l[1], j1 = 2 + Math.floor(rng() * 15), j2 = 2 + Math.floor(rng() * 15);
       return { a: l[0], b: l[1], P1: c * Math.min(j1, j2) / 20, P2: c * Math.max(j1, j2) / 20 };
@@ -70,7 +75,7 @@
   var KS = [0.25, 0.5, 1.5, 2, 3, 4];
   var heat = {
     KS: KS,
-    defaults: function () { return { a: 100, b: 2, k: 3 }; },
+    defaults: function () { return { a: 100, b: 10, k: 4 }; },
     gen: function (rng) { var l = pick(rng, LINES); return { a: l[0], b: l[1], k: pick(rng, KS) }; },
     valid: function (p) { return p.a / p.b >= 20; },
     random: function (rng, prev) { return draw(heat.gen, heat.valid, prev, rng); },
@@ -90,8 +95,8 @@
 
   /* ---------- 4.3 The revenue rectangle (has a film) ---------- */
   var revenue = {
-    BS: [1, 1.25, 2, 2.5, 4, 5],
-    defaults: function () { return { a: 100, b: 2, P0: 35 }; },
+    BS: [1, 1.25, 2, 2.5, 4, 5, 10],
+    defaults: function () { return { a: 100, b: 10, P0: 8 }; },
     gen: function (rng) { var b = pick(rng, revenue.BS), c = 100 / b; return { a: 100, b: b, P0: c * (2 + Math.floor(rng() * 17)) / 20 }; },
     valid: function (p) { var c = p.a / p.b, j = p.P0 / c * 20; return isMult(p.P0, 0.5) && Math.abs(j - 10) >= 4 - 1e-9; },
     random: function (rng, prev) { return draw(revenue.gen, revenue.valid, prev, rng); },
@@ -108,24 +113,28 @@
     }
   };
 
-  /* ---------- 4.4 Pricing strategy: constant-elasticity demand ---------- */
+  /* ---------- 4.4 Percentage changes in revenue (Section 4.4.1, In Business Section 4.3.2) ---------- */
+  // The chapter's five goods, at the middle of its empirical |e_d| ranges. The figure takes the elasticity as given:
+  // %dQ = e_d x %dP, then revenue EXACTLY as the product (1 + %dP)(1 + %dQ) - 1, against the shortcut
+  // %dTR ~ %dP + %dQ. (Example 4.2 runs the same product backward, from revenue data to the elasticity.)
   var IND = [
-    { key: 'pharma', name: 'Pharmaceuticals', e: -0.3 }, { key: 'petrol', name: 'Gasoline', e: -0.2 },
-    { key: 'electric', name: 'Electricity', e: -0.1 }, { key: 'airline', name: 'Airline tickets', e: -1.4 },
-    { key: 'coffee', name: 'Coffee shop', e: -2.3 }, { key: 'fashion', name: 'Fashion clothing', e: -2.8 },
-    { key: 'hotel', name: 'Hotel rooms', e: -1.8 }
+    { key: 'gasoline', name: 'Gasoline (short run)', e: -0.3, lo: 0.2, hi: 0.4 },
+    { key: 'cigarettes', name: 'Cigarettes (short run)', e: -0.4, lo: 0.3, hi: 0.5 },
+    { key: 'electricity', name: 'Residential electricity', e: -0.6, lo: 0.5, hi: 0.7 },
+    { key: 'restaurant', name: 'Restaurant meals', e: -0.85, lo: 0.7, hi: 1.0 },
+    { key: 'airline', name: 'Leisure airline tickets', e: -1.65, lo: 1.3, hi: 2.0 }
   ];
   var pricing = {
     IND: IND,   // plot y = percent + H, so the frame runs from -H% to +H% (H = domain(p).Y / 2)
     ind: function (key) { for (var i = 0; i < IND.length; i++) if (IND[i].key === key) return IND[i]; return IND[0]; },
-    defaults: function () { return { ind: 'pharma', dp: 10 }; },
+    defaults: function () { return { ind: 'gasoline', dp: 10 }; },
     gen: function (rng) { return { ind: pick(rng, IND).key, dp: pick(rng, [-30, -25, -20, -15, -10, -5, 5, 10, 15, 20, 25, 30]) }; },
-    valid: function (p) { var s = pricing.solve(p); return Math.abs(s.dTR) >= 1.5 && Math.abs(s.dQ) <= 55 && Math.abs(s.dTR) <= 55; },
+    // a question round keeps the textbook's revenue rule visible: revenue moves against the price when |e_d| > 1, with it when < 1
+    valid: function (p) { var s = pricing.solve(p); return Math.abs(s.dTR) >= 1.5 && Math.abs(s.dQ) <= 55 && Math.abs(s.dTR) <= 55 && Math.sign(s.dTR) === Math.sign(p.dp) * (s.elastic ? -1 : 1); },
     random: function (rng, prev) { return draw(pricing.gen, pricing.valid, prev, rng); },
-    // exact: Q_new = Q_old (P_new/P_old)^e, so %dQ = r^e - 1 and %dTR = r^(1+e) - 1 with r = 1 + %dP
     solve: function (p) {
-      var e = pricing.ind(p.ind).e, r = 1 + p.dp / 100;
-      return { e: e, dQ: 100 * (Math.pow(r, e) - 1), dTR: 100 * (Math.pow(r, 1 + e) - 1), approx: p.dp * (1 + e), elastic: Math.abs(e) > 1 };
+      var e = pricing.ind(p.ind).e, dQ = e * p.dp;
+      return { e: e, dQ: dQ, dTR: 100 * ((1 + p.dp / 100) * (1 + dQ / 100) - 1), approx: p.dp + dQ, elastic: Math.abs(e) > 1 };
     },
     // half-height H: at least 30, room for twice the price change and the answers with a margin
     domain: function (p) {
@@ -141,9 +150,9 @@
   };
 
   /* ---------- 4.6 Consumer surplus lost (or gained) ---------- */
-  var CSL = [[120, 2], [100, 2], [80, 1], [60, 1], [150, 3], [120, 4], [80, 2], [60, 2], [160, 4], [100, 4], [90, 2]];
+  var CSL = [[100, 10], [120, 2], [100, 2], [80, 1], [60, 1], [150, 3], [120, 4], [80, 2], [60, 2], [160, 4], [100, 4], [90, 2]];
   var surplus = {
-    defaults: function () { return { a: 120, b: 2, P0: 15, P1: 25 }; },
+    defaults: function () { return { a: 100, b: 10, P0: 4, P1: 6 }; },
     gen: function (rng) {
       var l = pick(rng, CSL), c = l[0] / l[1], lo = Math.ceil(0.1 * c), hi = Math.floor(0.8 * c);
       var x = lo + Math.floor(rng() * (hi - lo + 1)), y = lo + Math.floor(rng() * (hi - lo + 1)), rise = rng() < 0.7;
@@ -156,7 +165,7 @@
       var c = p.a / p.b, Plo = Math.min(p.P0, p.P1), Phi = Math.max(p.P0, p.P1), Qhi = Q(p, Plo), Qlo = Q(p, Phi);
       var rect = (Phi - Plo) * Qlo, tri = 0.5 * (Phi - Plo) * (Qhi - Qlo);
       return { c: c, rise: p.P1 > p.P0, Plo: Plo, Phi: Phi, Qhi: Qhi, Qlo: Qlo, Q0: Q(p, p.P0), Q1: Q(p, p.P1),
-        CS0: surplus.CS(p, p.P0), CS1: surplus.CS(p, p.P1), rect: rect, tri: tri, area: rect + tri };
+        CS0: surplus.CS(p, p.P0), CS1: surplus.CS(p, p.P1), rect: rect, tri: tri, area: rect + tri, TR0: p.P0 * Q(p, p.P0), TR1: p.P1 * Q(p, p.P1) };
     },
     domain: function (p) { return lineDom(p.a, p.a / p.b); },
     // area between the guessed right edge (xb at Plo to xt at Phi) and the true one (the demand curve)
@@ -196,7 +205,7 @@
 
   /* ---------- 4.8 Market demand: the horizontal sum (has a film) ---------- */
   var market = {
-    defaults: function () { return { a1: 30, b1: 1, a2: 24, b2: 2 }; },
+    defaults: function () { return { a1: 10, b1: 2, a2: 8, b2: 1 }; },
     gen: function (rng) {
       var b1 = pick(rng, [0.5, 1, 2, 3]), b2 = pick(rng, [0.5, 1, 2, 3]), c1 = pick(rng, range(10, 50, 2)), c2 = pick(rng, range(10, 50, 2));
       return { a1: b1 * c1, b1: b1, a2: b2 * c2, b2: b2 };
@@ -210,6 +219,23 @@
     q1: function (p, P) { return Math.max(0, p.a1 - p.b1 * P); },
     q2: function (p, P) { return Math.max(0, p.a2 - p.b2 * P); },
     Qm: function (p, P) { return market.q1(p, P) + market.q2(p, P); },
+    // consumer surplus at price P under the kinked market curve, as the chapter's simple shapes (Example 4.6):
+    // above the kink one triangle; below it the top triangle, the rectangle under the kink and the lower triangle
+    cs: function (p, P) {
+      var s = market.solve(p), Qm = market.Qm(p, P);
+      if (P >= s.top) return { total: 0, parts: [] };
+      if (P >= s.Pk) return { total: 0.5 * Qm * (s.top - P), parts: [0.5 * Qm * (s.top - P)] };
+      var t = 0.5 * s.Qk * (s.top - s.Pk), r = s.Qk * (s.Pk - P), l = 0.5 * (Qm - s.Qk) * (s.Pk - P);
+      return { total: t + r + l, parts: [t, r, l], wrong: 0.5 * Qm * (s.top - P) };
+    },
+    // individual consumer surpluses (method 1 of Example 4.6)
+    csEach: function (p, P) { var c1 = p.a1 / p.b1, c2 = p.a2 / p.b2; return [0.5 * market.q1(p, P) * Math.max(0, c1 - P), 0.5 * market.q2(p, P) * Math.max(0, c2 - P)]; },
+    // point elasticities at P: each buyer's and the market's (= the quantity-weighted average, Section 4.6)
+    els: function (p, P) {
+      var q1 = market.q1(p, P), q2 = market.q2(p, P), Qm = q1 + q2;
+      var e1 = q1 > 0 ? -p.b1 * P / q1 : null, e2 = q2 > 0 ? -p.b2 * P / q2 : null, slope = (q1 > 0 ? p.b1 : 0) + (q2 > 0 ? p.b2 : 0);
+      return { e1: e1, e2: e2, em: Qm > 0 ? -slope * P / Qm : null, w1: Qm > 0 ? q1 / Qm : 0, w2: Qm > 0 ? q2 / Qm : 0 };
+    },
     solve: function (p) {
       var c1 = p.a1 / p.b1, c2 = p.a2 / p.b2, hi = c1 >= c2 ? 1 : 2, top = Math.max(c1, c2), Pk = Math.min(c1, c2);
       var ah = hi === 1 ? p.a1 : p.a2, bh = hi === 1 ? p.b1 : p.b2;

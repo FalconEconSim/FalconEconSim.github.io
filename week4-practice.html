@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Randomly generated practice problems with full worked solutions for EC224 Intermediate Microeconomics, Week 4: Elasticity &amp; Consumer Welfare." />
+  <meta name="description" content="Randomly generated practice problems with full worked solutions for EC224 Intermediate Microeconomics, Week 4: Elasticity, Revenue, and Consumer Surplus." />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <title>Week 4: Practice Problems · EC224</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -148,7 +148,7 @@
 
   <header class="page-hd">
     <h1>Practice problems</h1>
-    <p class="byline">Week 4: Elasticity &amp; Consumer Welfare</p>
+    <p class="byline">Week 4: Elasticity, Revenue, and Consumer Surplus</p>
   </header>
 
   <div class="note" style="margin:var(--s-6) 0 var(--s-7)">Randomly generated problems. Enter your answer, check it, then reveal the full worked solution.</div>
@@ -184,12 +184,19 @@ function nice(x) { return Math.abs(x - Math.round(x)) < 0.001 ? Math.round(x).to
 
 // ── Problem generators ─────────────────────────────────────────────────────
 
+/* The first problem of each type is the textbook's benchmark, Q = 100 - 10P (Chapter 4):
+   point A ($8, e_d = -4); the arc from C ($6) to A ($8), -2.33; the rise from $6 to $8, TR $240 to $160;
+   CS $125 at $5 (Example 4.3). Later problems are random. */
+const firstRound = { point: true, arc: true, tr: true, cs: true };
+function chapterFirst(k) { const f = firstRound[k]; firstRound[k] = false; return f; }
+
 function genPoint() {
-  const b = pick([1, 2, 3, 4]);
-  const Pmax = pick([20, 25, 30, 40, 50]);
+  const ch = chapterFirst('point');
+  const b = ch ? 10 : pick([1, 2, 3, 4]);
+  const Pmax = ch ? 10 : pick([20, 25, 30, 40, 50]);
   const a = b * Pmax;
   const fracs = [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8];
-  const frac = pick(fracs);
+  const frac = ch ? 0.8 : pick(fracs);
   const P = Math.round(Pmax * frac);
   const Q = a - b * P;
   const ed = -b * P / Q;
@@ -201,7 +208,7 @@ function genPoint() {
   return {
     type: 'point',
     given: `Q = ${a} − ${b}P`,
-    question: `The demand function is \\(Q = ${a} - ${b}P\\). Compute the price elasticity of demand at \\(P = ${P}\\). Round to three decimal places.`,
+    question: `${ch ? 'The textbook\'s benchmark demand is' : 'The demand function is'} \\(Q = ${a} - ${b}P\\). Compute the price elasticity of demand at \\(P = ${P}\\)${ch ? ' (point A)' : ''}. Round to three decimal places.`,
     answerKey: edRound,
     tolerance: 0.005,
     acceptAbs: true,   // |e_d| is accepted too, with a note about the sign
@@ -219,11 +226,12 @@ function genPoint() {
 }
 
 function genArc() {
-  const b = pick([1, 2, 3]);
-  const Pmax = pick([30, 40, 50, 60]);
+  const ch = chapterFirst('arc');
+  const b = ch ? 10 : pick([1, 2, 3]);
+  const Pmax = ch ? 10 : pick([30, 40, 50, 60]);
   const a = b * Pmax;
-  const P1 = Math.round(Pmax * pick([0.2, 0.3, 0.4]));
-  const P2 = Math.round(Pmax * pick([0.6, 0.7, 0.8]));
+  const P1 = ch ? 6 : Math.round(Pmax * pick([0.2, 0.3, 0.4]));
+  const P2 = ch ? 8 : Math.round(Pmax * pick([0.6, 0.7, 0.8]));
   const Q1 = a - b * P1;
   const Q2 = a - b * P2;
   const Pmid = (P1 + P2) / 2;
@@ -234,7 +242,7 @@ function genArc() {
   return {
     type: 'arc',
     given: `P₁ = ${P1}, Q₁ = ${Q1}; P₂ = ${P2}, Q₂ = ${Q2}`,
-    question: `Two points on a demand curve are \\((P_1, Q_1) = (${P1}, ${Q1})\\) and \\((P_2, Q_2) = (${P2}, ${Q2})\\). Compute the arc (midpoint) elasticity between these two points. Round to three decimal places.`,
+    question: `${ch ? 'On the textbook\'s benchmark demand, a store cuts its price from $8 to $6. ' : ''}Two points on a demand curve are \\((P_1, Q_1) = (${P1}, ${Q1})\\) and \\((P_2, Q_2) = (${P2}, ${Q2})\\). Compute the arc (midpoint) elasticity between these two points. Round to three decimal places.`,
     answerKey: edRound,
     tolerance: 0.005,
     inputLabel: 'e_arc =',
@@ -251,8 +259,9 @@ function genArc() {
 }
 
 function genTR() {
-  const b = pick([1, 2, 3, 4]);
-  const Pmax = pick([20, 30, 40, 50]);
+  const ch = chapterFirst('tr');
+  const b = ch ? 10 : pick([1, 2, 3, 4]);
+  const Pmax = ch ? 10 : pick([20, 30, 40, 50]);
   const a = b * Pmax;
   const Pmid = Pmax / 2;
   const scenarios = [
@@ -260,11 +269,11 @@ function genTR() {
     { P: Math.round(Pmid * 1.5), direction: 'falls', change: 'from elastic region' },
   ];
   const sc = pick(scenarios);
-  const P = sc.P;
+  const P = ch ? 6 : sc.P;
   const Q = a - b * P;
   const ed = -b * P / Q;
   const edRound = parseFloat(ed.toFixed(3));
-  const newP = Math.round(P * 1.1);
+  const newP = ch ? 8 : Math.round(P * 1.1);
   /* newP is rounded to an integer to keep Q and TR whole, so the actual rise is
      not 10% (it ranges 8-20% across the generated cases). State the real one. */
   const pctRise = Math.round((newP - P) / P * 100);
@@ -295,10 +304,11 @@ function genTR() {
 }
 
 function genCS() {
-  const b = pick([1, 2, 3]);
-  const Pmax = pick([20, 30, 40, 50]);
+  const ch = chapterFirst('cs');
+  const b = ch ? 10 : pick([1, 2, 3]);
+  const Pmax = ch ? 10 : pick([20, 30, 40, 50]);
   const a = b * Pmax;
-  const P = Math.round(Pmax * pick([0.3, 0.4, 0.5, 0.6, 0.7]));
+  const P = ch ? 5 : Math.round(Pmax * pick([0.3, 0.4, 0.5, 0.6, 0.7]));
   const Q = a - b * P;
   const CS = 0.5 * Q * (Pmax - P);
   const CSround = parseFloat(CS.toFixed(1));

@@ -42,10 +42,10 @@
      title the week's own title, same string as the homepage card
      parts  which component pages exist for that week, in reading order */
   var WEEKS = [
-    { n: 1,  title: "Foundations of Microeconomics",                     parts: ["flashcards"] },
-    { n: 2,  title: "Indifference Curves & the Consumer Optimum",        parts: ["viz", "practice", "slides", "videos", "flashcards"] },
-    { n: 3,  title: "Demand Curves & Comparative Statics",               parts: ["viz", "practice", "slides", "videos", "flashcards"] },
-    { n: 4,  title: "Elasticity & Consumer Welfare",                     parts: ["viz", "practice", "slides", "videos", "flashcards"] },
+    { n: 1,  title: "Mathematical Review, Utility, Preferences, and Indifference Curves", parts: ["flashcards"] },
+    { n: 2,  title: "Indifference Curves, Budget Constraints, and the Consumer Optimum", parts: ["viz", "practice", "slides", "videos", "flashcards"] },
+    { n: 3,  title: "Demand Theory: Price Changes and Income Effects",   parts: ["viz", "practice", "slides", "videos", "flashcards"] },
+    { n: 4,  title: "Elasticity, Revenue, and Consumer Surplus",         parts: ["viz", "practice", "slides", "videos", "flashcards"] },
     { n: 5,  title: "Production Theory",                                 parts: ["viz", "slides", "flashcards"] },
     { n: 6,  title: "Cost Theory",                                       parts: ["viz", "slides", "flashcards"] },
     { n: 7,  title: "Profit Maximization & the Competitive Firm",        parts: ["viz", "slides", "flashcards"] },
