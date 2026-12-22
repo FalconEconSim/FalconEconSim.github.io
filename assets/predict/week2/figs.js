@@ -7,7 +7,9 @@
   var C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp, lerp = Kit.lerp, G = Kit.G;
   var M = window.W2, PLUM = C.plum;
   var BUD = C.orange, BUDT = C.tOrange, IC = C.purple, ICT = C.tPurple, ICF = '#c9c0e2', VAL = C.tBlue;
-  var AX = { xtitle: 'Good X', ytitle: 'Good Y' };
+  var AX = { xtitle: 'Good X', ytitle: 'Good Y' }, AXA = { xtitle: 'Food, X', ytitle: 'Clothing, Y' };
+  // the chapter's own example (Amanda, Ch 2): 4X + 5Y = 200
+  function amanda(p) { return p.I === 200 && p.Px === 4 && p.Py === 5; }
 
   function pt(x, y, dp) { return '(' + num(x, dp) + ', ' + num(y, dp) + ')'; }
   function eq(Px, Py, I) { return num(Px, 2) + 'X + ' + num(Py, 2) + 'Y = ' + num(I); }
@@ -107,12 +109,12 @@
       });
       if (!rows.length) rows.push(['Her IC', '', p.type === 'neutral' ? 'X = ' + num(p.x0) : 'U = ' + num(s.U, 2)]);
       var why = {
-        cobb: 'Every bundle on the curve gives the same utility, U = ' + num(s.U, 2) + '. It bows in toward the origin: as Y gets scarce she asks for more and more X to give up one more Y. That is a diminishing MRS, and at P it is ' + num(s.mrs, 2) + '.',
-        subs: 'She only cares about the total, X + Y = ' + num(s.U) + ', so the curve is a straight line with slope -1: anywhere on it she swaps one for one.',
-        comp: 'Only pairs count: U = min(X, Y) = ' + num(s.U) + '. Extra X without extra Y adds nothing, and the reverse, so the curve is an L with its corner at ' + pt(s.U, s.U) + '.' +
+        cobb: 'Every bundle on the curve gives the same utility, U = ' + num(s.U, 2) + '. It bows in toward the origin: as Y gets scarce she asks for more and more X to give up one more Y. That is a diminishing |MRS|; at P the MRS is -' + num(s.mrs, 2) + '.',
+        subs: 'She only cares about the total, X + Y = ' + num(s.U) + ', so the curve is a straight line with slope -1 (MRS = -1): anywhere on it she swaps one for one.',
+        comp: 'Only pairs count: U = min(X, Y) = ' + num(s.U) + '. Extra X without extra Y adds nothing, and the reverse, so the curve is an L with its kink at ' + pt(s.U, s.U) + '.' +
           (p.x0 !== p.y0 ? ' P sits on one arm of the L, holding goods she gets no use from.' : ''),
-        neutral: 'Y does nothing for her, so every bundle with X = ' + num(p.x0) + ' is just as good as P: the curve is a vertical line. Only more X makes her better off.',
-        bad: 'More Y makes her worse off, so to stay just as happy with more Y she needs more X too: the curve slopes up, Y = X - ' + num(s.U) + '. Better bundles lie down and to the right.'
+        neutral: 'Y does nothing for her, so every bundle with X = ' + num(p.x0) + ' is just as good as P: the curve is a vertical line and the MRS is undefined. Only more X makes her better off, so she spends her whole income on X.',
+        bad: 'More Y makes her worse off, so to stay just as happy with more Y she needs more X too: the curve slopes up, Y = X - ' + num(s.U) + ', and the MRS is positive (+1). Better bundles lie down and to the right.'
       }[p.type];
       return { rows: rows, why: why };
     },
@@ -122,9 +124,9 @@
         get: function (f) { return f.p.type; }, set: function (f, v) { f.p.type = v; } }],
       readout: function (f) {
         var p = f.p, s = f.sol;
-        var tail = p.type === 'cobb' ? ' MRS at P: <b>' + num(s.mrs, 2) + '</b>, she would give up ' + num(s.mrs, 2) + ' Y for one more X.' :
-          p.type === 'subs' ? ' MRS is <b>1</b> everywhere.' : p.type === 'comp' ? ' The corner sits at <b>' + pt(s.U, s.U) + '</b>.' :
-          p.type === 'neutral' ? ' Only X matters.' : ' Up and to the left is worse.';
+        var tail = p.type === 'cobb' ? ' MRS at P: <b>-' + num(s.mrs, 2) + '</b>, she would give up ' + num(s.mrs, 2) + ' Y for one more X.' :
+          p.type === 'subs' ? ' MRS is <b>-1</b> everywhere.' : p.type === 'comp' ? ' The kink sits at <b>' + pt(s.U, s.U) + '</b>.' :
+          p.type === 'neutral' ? ' Only X matters; the MRS is undefined.' : ' Up and to the left is worse; the MRS is positive.';
         return '<b>' + TNAME[p.type] + '</b>. P = ' + pt(p.x0, p.y0) + ', U = <b>' + num(s.U, 2) + '</b>.' + tail;
       }
     }
@@ -149,13 +151,13 @@
     if (!by) D.label('Y = ' + num(gy), [{ x: S.x0 + 24, y: S.y(gy) + 6, anchor: 'start' }, { x: S.x0 + 22, y: S.y(gy) - 22, anchor: 'start' }, { x: S.x0 + 22, y: S.y(gy) + 32, anchor: 'start' }], { c: col, op: op });
   }
   var f23 = {
-    key: 'f23', num: '2.3', topic: 'The budget constraint', short: 'Budget line', model: M.budget, axes: AX, aspect: 0.8,
+    key: 'f23', num: '2.3', topic: 'The budget constraint', short: 'Budget line', model: M.budget, axes: AXA, aspect: 0.8,
     // rule 2, Explore only: in the question, the cost readout would hand over the intercepts
     hover: { when: function (f) { return f.exploring; }, snap: 0.5, value: function (f, x, y) { return costText(f.p.Px * x + f.p.Py * y, f.p.I); } },
     question: 'Where does her budget line hit each axis?',
     setup: function (f) {
       var p = f.p;
-      return 'Her income is <b>' + money(p.I) + '</b>. Good X costs ' + PX + ' = <b>' + money(p.Px) + '</b> and good Y costs ' + PY + ' = <b>' + money(p.Py) +
+      return (amanda(p) ? 'Amanda (Example 2.1) has ' : 'She has ') + '<b>' + money(p.I) + '</b> a month. Food (X) costs ' + PX + ' = <b>' + money(p.Px) + '</b> and clothing (Y) costs ' + PY + ' = <b>' + money(p.Py) +
         '</b>. Her budget line is every bundle that costs exactly ' + money(p.I) + ': <b>' + eq(p.Px, p.Py, p.I) + '</b>.';
     },
     steps: [{ kind: 'drag', label: 'Both ends of the line',
@@ -204,7 +206,7 @@
         D.label(num(p.I) + ' / ' + num(p.Py, 2) + ' = ' + num(s.yI, 2), [{ x: S.x0 + 26, y: S.y(s.yI) - 14, anchor: 'start' }, { x: S.x0 + 26, y: S.y(s.yI) + 30, anchor: 'start' }], { c: VAL, op: en, prio: 0 });
       }
       if (sl > 0) segLabel(D, 'slope -' + PXt + '/' + PYt + ' = ' + num(s.slope, 3), 0, s.yI, s.xI, 0, [0.62, 0.75, 0.45], { c: C.ink, op: sl, pref: 'below', size: S.ls });
-      if (ar > 0.6) D.label('she can afford this', D.aroundP(S.x(s.xI * 0.27), S.y(s.yI * 0.27), 4), { c: BUDT, size: S.ss, op: ar });
+      if (ar > 0.6) D.label('budget set', D.aroundP(S.x(s.xI * 0.27), S.y(s.yI * 0.27), 4), { c: BUDT, size: S.ss, op: ar });
     },
     reveal: function () { return [['ghost', 0, 400], ['ends', 300, 600], ['line', 500, 1000], ['area', 1500, 600], ['slope', 2000, 600]]; },
     verdict: function (f) {
@@ -212,7 +214,7 @@
       return {
         rows: [['Ends on the X axis', num(g.x, 2), num(s.xI, 2)], ['Ends on the Y axis', num(g.y, 2), num(s.yI, 2)]],
         why: 'Spend all ' + money(p.I) + ' on X and she gets ' + num(p.I) + ' / ' + num(p.Px, 2) + ' = <b>' + num(s.xI, 2) + '</b> units; all on Y gets ' + num(p.I) + ' / ' + num(p.Py, 2) + ' = <b>' + num(s.yI, 2) +
-          '</b>. The line between them has slope -' + PX + '/' + PY + ' = ' + num(s.slope, 3) + ': one more X costs her ' + num(s.opp, 3) + ' Y. Everything on or under the line is affordable.'
+          '</b>. The line between them has slope -' + PX + '/' + PY + ' = ' + num(s.slope, 3) + ': one more X costs her ' + num(s.opp, 3) + ' Y, the opportunity cost of X. Everything on or under the line is her budget set.'
       };
     },
     explore: {
@@ -236,18 +238,19 @@
     return c.name.toLowerCase() + ' ' + p.m + '%, from ' + money(M.shift.Py0) + ' to ' + money(s.Py);
   }
   var f24 = {
-    key: 'f24', num: '2.4', topic: 'Income and price changes', short: 'Shift or pivot', model: M.shift, axes: AX, aspect: 0.8,
+    key: 'f24', num: '2.4', topic: 'Income and price changes', short: 'Shift or pivot', model: M.shift, axes: AXA, aspect: 0.8,
     hover: { when: function (f) { return f.exploring; }, snap: 0.5, value: function (f, x, y) { var s = f.sol; return costText(s.Px * x + s.Py * y, s.I); } },
     film: { name: 'fig24-budget-shifts', label: 'Animation: shift or pivot', title: 'Watch first, 44 seconds',
       caption: 'An income change slides the budget line out without changing its slope. A price change swings it around the other good\'s intercept. Then try one yourself.' },
     question: function (f) { return M.shift.CHANGES[f.p.type].name + ' ' + f.p.m + '%. Where does her new budget line go?'; },
     setup: function (f) {
       var s = f.sol, t = changeText(f.p, s);
-      return 'She starts with income $100, ' + PX + ' = $5 and ' + PY + ' = $4: the grey line, from 20 X to 25 Y. Now ' + t + '.';
+      var m = M.shift;
+      return 'Amanda starts with income ' + money(m.I0) + ', ' + PX + ' = ' + money(m.Px0) + ' and ' + PY + ' = ' + money(m.Py0) + ': the grey line ' + eq(m.Px0, m.Py0, m.I0) + ', from ' + num(s.xI0) + ' X to ' + num(s.yI0) + ' Y. Now ' + t + '.';
     },
     steps: [{ kind: 'drag', label: 'The new line', prompt: 'Drag the plum handles to the ends of her new line. If an end does not move, leave it where it is.',
       check: function (f) { return f.g.mx || f.g.my; } }],
-    initGuess: function () { return { x: 20, y: 25, mx: false, my: false }; },
+    initGuess: function () { return { x: M.shift.I0 / M.shift.Px0, y: M.shift.I0 / M.shift.Py0, mx: false, my: false }; },
     handles: function (f, S) {
       if (!f.predicting) return [];
       var hs = endHandles(f, S, f.g.x, f.g.y, function (f, X) { f.g.x = clamp(X, 1, f.dom.X); f.g.mx = true; }, function (f, Y) { f.g.y = clamp(Y, 1, f.dom.Y); f.g.my = true; }, PLUM, 0, true);
@@ -284,18 +287,18 @@
         }
       }
       if (kd > 0) {
-        var msg = s.kind === 'shift' ? 'Parallel shift: slope stays ' + num(s.slope1, 3) : 'Pivot: slope ' + num(s.slope0, 3) + ' to ' + num(s.slope1, 3);
+        var msg = s.kind === 'shift' ? (S.narrow ? 'Shift: slope stays ' : 'Parallel shift: slope stays ') + num(s.slope1, 3) : (S.narrow ? 'Pivot: ' : 'Pivot: slope ') + num(s.slope0, 3) + ' to ' + num(s.slope1, 3);
         D.label(msg, [{ x: S.x1 - 6, y: S.y1 + 8, anchor: 'end' }, { x: S.x1 - 6, y: S.y1 + 40, anchor: 'end' }], { c: C.ink, op: kd, size: S.ls });
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['move', 350, 1300], ['arrows', 1500, 600], ['kind', 2000, 500]]; },
     verdict: function (f) {
-      var p = f.p, s = f.sol, g = f.g, c = M.shift.CHANGES[p.type];
+      var p = f.p, s = f.sol, g = f.g, c = M.shift.CHANGES[p.type], m = M.shift, I0 = num(m.I0), s0 = num(s.slope0, 3);
       var why = c.what === 'I'
-        ? 'Prices did not change, so the slope -' + PX + '/' + PY + ' stays ' + num(s.slope1, 3) + ' and both ends move by the same ' + p.m + '%: ' + num(s.I) + ' / 5 = ' + num(s.xI1, 2) + ' and ' + num(s.I) + ' / 4 = ' + num(s.yI1, 2) + '. A parallel shift.'
+        ? 'Prices did not change, so the slope -' + PX + '/' + PY + ' stays ' + num(s.slope1, 3) + ' and both ends move by the same ' + p.m + '%: ' + num(s.I) + ' / ' + num(m.Px0) + ' = ' + num(s.xI1, 2) + ' and ' + num(s.I) + ' / ' + num(m.Py0) + ' = ' + num(s.yI1, 2) + '. A parallel shift.'
         : c.what === 'Px'
-          ? 'Only X got ' + (c.dir > 0 ? 'dearer' : 'cheaper') + ', so the Y end stays at 100 / 4 = 25: all-Y bundles cost the same. The X end moves to 100 / ' + num(s.Px, 2) + ' = ' + num(s.xI1, 2) + '. The line pivots around the Y end and the slope goes from -1.25 to ' + num(s.slope1, 3) + '.'
-          : 'Only Y got ' + (c.dir > 0 ? 'dearer' : 'cheaper') + ', so the X end stays at 100 / 5 = 20. The Y end moves to 100 / ' + num(s.Py, 2) + ' = ' + num(s.yI1, 2) + '. The line pivots around the X end and the slope goes from -1.25 to ' + num(s.slope1, 3) + '.';
+          ? 'Only food got ' + (c.dir > 0 ? 'dearer' : 'cheaper') + ', so the Y end stays at ' + I0 + ' / ' + num(m.Py0) + ' = ' + num(s.yI0, 2) + ': all-clothing bundles cost the same. The X end moves to ' + I0 + ' / ' + num(s.Px, 2) + ' = ' + num(s.xI1, 2) + '. The line pivots around the Y end and the slope goes from ' + s0 + ' to ' + num(s.slope1, 3) + '.'
+          : 'Only clothing got ' + (c.dir > 0 ? 'dearer' : 'cheaper') + ', so the X end stays at ' + I0 + ' / ' + num(m.Px0) + ' = ' + num(s.xI0, 2) + '. The Y end moves to ' + I0 + ' / ' + num(s.Py, 2) + ' = ' + num(s.yI1, 2) + '. The line pivots around the X end and the slope goes from ' + s0 + ' to ' + num(s.slope1, 3) + '.';
       return { rows: [['Ends on the X axis', num(g.x, 2), num(s.xI1, 2)], ['Ends on the Y axis', num(g.y, 2), num(s.yI1, 2)], ['Slope', num(-(g.x > 0 ? g.y / g.x : 0), 3), num(s.slope1, 3)]], why: why };
     },
     explore: {
@@ -328,14 +331,14 @@
     start: function (f) { return 0.72 * f.sol.U; },
     step: function (f) { return uStep(f.sol.U); } });
   var f25 = {
-    key: 'f25', num: '2.5', topic: 'The consumer optimum', short: 'Consumer optimum', model: M.optimum, axes: AX, aspect: 0.8,
+    key: 'f25', num: '2.5', topic: 'The consumer optimum', short: 'Consumer optimum', model: M.optimum, axes: AXA, aspect: 0.8,
     hover: { snap: 0.1, value: function (f, x, y) { return 'U = ' + fixed(M.util.cdU(f.p.a, x, y), 2) + ', costs ' + money(f.p.Px * x + f.p.Py * y); } },
     film: { name: 'fig25-consumer-optimum', label: 'Animation: finding the best bundle', title: 'Watch first, 36 seconds',
       caption: 'She walks along her budget line, reaching higher indifference curves, until the curve just touches the line. Then find the best bundle yourself.' },
     question: 'Which bundle is her best choice?',
     setup: function (f) {
       var p = f.p;
-      return 'Income <b>' + money(p.I) + '</b>, ' + PX + ' = <b>' + money(p.Px) + '</b>, ' + PY + ' = <b>' + money(p.Py) + '</b>, and U = ' + uCD(p.a) +
+      return (amanda(p) && p.a === 0.5 ? 'Amanda again (Example 2.3): ' : '') + 'Income <b>' + money(p.I) + '</b>, ' + PX + ' = <b>' + money(p.Px) + '</b>, ' + PY + ' = <b>' + money(p.Py) + '</b>, and U = ' + uCD(p.a) +
         '. The purple curves are a few of her indifference curves; further out is better. Pull the dashed one by its knob to find the highest curve she can reach.';
     },
     steps: [{ kind: 'place', key: 'pt', snap: 0.1, label: 'Her best bundle', prompt: 'Pull the dashed curve out until it just touches the line, then tap that bundle. Drag it to fine-tune.',
@@ -377,7 +380,7 @@
         D.xval(s.xs, 'X* = ' + num(s.xs, 2), { c: VAL, op: dr, anchor: 'start', dx: 8 });
         D.label('Y* = ' + num(s.ys, 2), [{ x: S.x0 + 10, y: S.y(s.ys) - 10, anchor: 'start' }, { x: S.x0 + 10, y: S.y(s.ys) + 26, anchor: 'start' }], { c: VAL, op: dr, prio: 0 });
       }
-      if (mr > 0) D.near(s.xs, s.ys, 'MRS = ' + PXt + '/' + PYt + ' = ' + num(s.ratio, 3), { c: ICT, op: mr, d: 22 });
+      if (mr > 0) D.near(s.xs, s.ys, '|MRS| = ' + (S.narrow ? '' : PXt + '/' + PYt + ' = ') + num(s.ratio, 3), { c: ICT, op: mr, d: 22 });
       if (f.exploring && f.ex.touched) {
         var x = f.ex.x, y = bl(x);
         D.fn(icAt(M.util.cdU(p.a, x, y)), 0.02, S.X, { c: IC, w: 3, op: 0.75, dash: '9 7' });
@@ -398,13 +401,14 @@
       var where = !g.pt ? '' : spend > p.I * 1.03 ? ' Your bundle costs ' + money(spend) + ', more than she has.' : spend < p.I * 0.97 ? ' Your bundle costs only ' + money(spend) + ', leaving money unspent.' : '';
       return {
         rows: [['X', num(q.x, 1), num(s.xs, 2)], ['Y', num(q.y, 1), num(s.ys, 2)], ['Cost', money(spend), money(p.I)]],
-        why: 'The best bundle is where an indifference curve just touches the budget line: MRS = ' + PX + '/' + PY + ' = ' + num(s.ratio, 3) + '. With U = ' + uCD(p.a) + ' she spends ' + Math.round(p.a * 100) +
-          '% of her income on X: X* = ' + num(p.a, 2) + ' x ' + num(p.I) + ' / ' + num(p.Px) + ' = <b>' + num(s.xs, 2) + '</b>, Y* = <b>' + num(s.ys, 2) + '</b>.' + where
+        why: 'The best bundle is where an indifference curve just touches the budget line: |MRS| = ' + PX + '/' + PY + ' = ' + num(s.ratio, 3) + '. With U = ' + uCD(p.a) + ' she spends ' + Math.round(p.a * 100) +
+          '% of her income on X: X* = ' + num(p.a, 2) + ' x ' + num(p.I) + ' / ' + num(p.Px) + ' = <b>' + num(s.xs, 2) + '</b>, Y* = <b>' + num(s.ys, 2) + '</b>.' +
+          (amanda(p) && p.a === 0.5 ? ' That is point C = (25, 20) in Figure 2.3: $100 on food and $100 on clothing.' : '') + where
       };
     },
     explore: {
       init: function (f) { f.ex.x = f.sol.xs; },
-      hint: 'Drag the black bundle along the line: the dashed curve through it cuts the line unless MRS equals the price ratio. Or change ' + PX + '.',
+      hint: 'Drag the black bundle along the line: the dashed curve through it cuts the line unless |MRS| equals the price ratio. Or change ' + PX + '.',
       controls: [{ kind: 'stepper', label: 'P_X', get: function (f) { return f.p.Px; },
         set: function (f, v) { var old = f.p.I / f.p.Px; f.p.Px = v; f.ex.x = clamp(f.ex.x * (f.p.I / v) / old, 0, f.p.I / v); },
         step: 1, min: 1, max: 12, fmt: money, dur: 400 }],
@@ -413,7 +417,7 @@
         if (s.xI > f.dom.X) return 'At ' + PX + ' = ' + money(p.Px) + ' the line runs off the graph. X* = <b>' + num(s.xs, 2) + '</b>, Y* = <b>' + num(s.ys, 2) + '</b>.';
         var x = f.ex.x, y = (p.I - p.Px * x) / p.Py, m = M.optimum.mrs(p, x, y);
         var near = Math.abs(x - s.xs) < 0.02 * s.xI;
-        return 'Bundle ' + pt(x, y, 1) + ': MRS <b>' + num(m, 2) + '</b> vs price ratio <b>' + num(s.ratio, 3) + '</b>. ' +
+        return 'Bundle ' + pt(x, y, 1) + ': |MRS| <b>' + num(m, 2) + '</b> vs price ratio <b>' + num(s.ratio, 3) + '</b>. ' +
           (near ? '<span class="good">Tangent: the best she can do.</span>' : m > s.ratio ? 'She values X more than it costs: buy more X.' : 'X is worth less to her than it costs: buy more Y.');
       }
     }
@@ -440,14 +444,14 @@
     D.add('over', s);
   }
   var f26 = {
-    key: 'f26', num: '2.6', topic: 'Marginal utility per dollar', short: 'MU per dollar', model: M.mupd, axes: AX, aspect: 0.8,
+    key: 'f26', num: '2.6', topic: 'Bang for the buck', short: 'Bang for the buck', model: M.mupd, axes: AXA, aspect: 0.8,
     // Explore only: her curves are hidden in the question on purpose (the bars are the clue)
     hover: { when: function (f) { return f.exploring; }, snap: 0.1, value: function (f, x, y) { return M.util.cdU(f.p.a, x, y); }, label: 'U', dp: 2 },
     question: 'Which way should she move, and how far?',
     setup: function (f) {
       var p = f.p, s = f.sol, b0 = s.start;
-      return 'Income <b>' + money(p.I) + '</b>, ' + PX + ' = ' + money(p.Px) + ', ' + PY + ' = ' + money(p.Py) + ', U = ' + uCD(p.a) + '. Right now she spends <b>' + money(p.s0) +
-        ' on X</b>: bundle B. Her last dollar on X adds <b class="c-blue">' + num(b0.rx, 3) + '</b> utils, her last dollar on Y <b class="c-green">' + num(b0.ry, 3) + '</b>.';
+      return (amanda(p) && p.a === 0.5 && p.s0 === 160 ? 'Amanda (Example 2.2). ' : '') + 'Income <b>' + money(p.I) + '</b>, ' + PX + ' = ' + money(p.Px) + ', ' + PY + ' = ' + money(p.Py) + ', U = ' + uCD(p.a) + '. Right now she spends <b>' + money(p.s0) +
+        ' on X</b>: bundle B = ' + pt(b0.x, b0.y) + '. Her last dollar on X adds <b class="c-blue">' + num(b0.rx, 3) + '</b> utils, her last dollar on Y <b class="c-green">' + num(b0.ry, 3) + '</b>.';
     },
     steps: [{ kind: 'drag', label: 'Her best split', prompt: 'Slide the plum bundle along the budget line to where one more dollar buys the same extra utility on either good.',
       check: function (f) { return Math.abs(f.g.s - f.p.s0) >= 3 ? true : 'Slide it further: that is still bundle B.'; } }],
@@ -510,7 +514,7 @@
         rows: [['Dollars on X', money(g.s), money(s.ss)], ['Direction', g.s > p.s0 ? 'more X' : 'more Y', s.dir > 0 ? 'more X' : 'more Y'], ['Utility per $', '', num(s.star.rx, 3) + ' each']],
         why: 'At B a dollar on ' + more + ' buys more utility (' + num(Math.max(b0.rx, b0.ry), 3) + ' vs ' + num(Math.min(b0.rx, b0.ry), 3) + '), so moving dollars to ' + more + ' raises utility. ' +
           'As she does, that good\'s marginal utility falls and the other\'s rises, until MU<sub>X</sub>/' + PX + ' = MU<sub>Y</sub>/' + PY + ' = ' + num(s.star.rx, 3) +
-          ' at <b>' + money(s.ss) + ' on X</b>, X* = ' + num(s.xs, 2) + '. That is the tangency again, MRS = ' + PX + '/' + PY + ', written per dollar.' + (dirOK || f.skipped ? '' : ' You moved the other way.')
+          ' at <b>' + money(s.ss) + ' on X</b>, X* = ' + num(s.xs, 2) + '. That is the tangency again, |MRS| = ' + PX + '/' + PY + ', written per dollar.' + (dirOK || f.skipped ? '' : ' You moved the other way.')
       };
     },
     explore: {
@@ -530,7 +534,10 @@
   /* =====================================================================
      2.8  MRS along the curve
      ===================================================================== */
-  function mrsWords(m) { return m === 1 ? 'one Y for one X' : m === 2 ? 'two Y for one X' : 'half a Y for one X'; }
+  function mrsWords(m) { return m === 1 ? 'one Y for one X' : m === 2 ? 'two Y for one X' : m === 0.75 ? 'three quarters of a Y for one X' : 'half a Y for one X'; }
+  // the curve's name: XY = 12 for the chapter's square-root utility, else U = level
+  function uName(p) { return p.a === 0.5 ? 'XY = ' + num(p.U * p.U, 2) : 'U = ' + num(p.U, 2); }
+  function ch1(p) { return p.a === 0.5 && Math.abs(p.U * p.U - 12) < 1e-9; }
   function tanPts(x, y, m, L) { return [x - L, y + L * m, x + L, y - L * m]; }
   function snapM(m) { return m < 1 ? Math.round(m * 20) / 20 : m < 4 ? Math.round(m * 10) / 10 : Math.round(m * 4) / 4; }
   function triangle(D, S, x, y, m, op, col) {
@@ -543,21 +550,22 @@
   var f28 = {
     key: 'f28', num: '2.8', topic: 'The marginal rate of substitution', short: 'MRS along the curve', model: M.mrs, axes: AX, aspect: 0.8,
     // Explore only: in the question the MRS at a point is the answer
-    hover: { when: function (f) { return f.exploring; }, snap: 0.1, value: function (f, x, y) { return x > 0 ? f.p.a / (1 - f.p.a) * y / x : null; }, label: 'MRS', dp: 2 },
+    hover: { when: function (f) { return f.exploring; }, snap: 0.1, value: function (f, x, y) { return x > 0 ? -f.p.a / (1 - f.p.a) * y / x : null; }, label: 'MRS', dp: 2 },
     question: function (f) { return 'How steep is the curve at P, and where would she trade ' + mrsWords(f.p.m) + '?'; },
     setup: function (f) {
       var p = f.p;
-      return 'Her tastes: U = ' + uCD(p.a) + '. The purple curve is every bundle with U = ' + p.U + '. The MRS is how many Y she would give up for one more X: the steepness of the curve.';
+      return 'Her tastes: U = ' + uCD(p.a) + '. The purple curve is every bundle with ' + uName(p) + (ch1(p) ? ', the curve of Chapter 1, Figure 1.12; P is its bundle A = (2, 6)' : '') +
+        '. The MRS is the slope of the curve, so it is negative; |MRS| is how many Y she would give up for one more X.';
     },
     steps: [
       { kind: 'drag', label: 'The tangent at P', prompt: 'Turn the plum line by its handle until it just touches the curve at P.',
         check: function (f) { return f.g.mm; } },
-      { kind: 'drag', label: function (f) { return 'Where the MRS is ' + num(f.p.m, 2); }, prompt: function (f) { return 'Slide the plum point Q along the curve to where she would trade ' + mrsWords(f.p.m) + ' (MRS = ' + num(f.p.m, 2) + ').'; },
+      { kind: 'drag', label: function (f) { return 'Where |MRS| is ' + num(f.p.m, 2); }, prompt: function (f) { return 'Slide the plum point Q along the curve to where she would trade ' + mrsWords(f.p.m) + ' (|MRS| = ' + num(f.p.m, 2) + ').'; },
         check: function (f) { return f.g.qm; } }
     ],
     kbdHint: 'Keyboard: up and down arrows turn the line, Enter confirms. Then left and right slide Q, Enter confirms.',
     initGuess: function (f) {
-      var s = f.sol, p = f.p, q0 = s.xt > 9 ? xTop(function (x) { return M.mrs.y(p, x); }, 17, 0.2, 20) : 16;
+      var s = f.sol, p = f.p, W = f.dom.X, q0 = s.xt > 0.45 * W ? xTop(function (x) { return M.mrs.y(p, x); }, 0.85 * W, 0.01 * W, W) : M.mrs.QSTART * W;
       return { m: 1, mm: false, q: q0, qm: false };
     },
     tanHandle: function (f, S, x0, y0, m, col, step, act) {
@@ -586,7 +594,7 @@
     render: function (f, S, D) {
       var p = f.p, s = f.sol, g = f.g, b = f.base(), yf = function (x) { return M.mrs.y(p, x); };
       D.fn(yf, 0.02, S.X, { c: IC, w: 5, pr: b });
-      if (b > 0.9) D.curveLabel('U = ' + p.U, yf, [0.86, 0.78, 0.94, 0.66], { c: ICT });
+      if (b > 0.9) D.curveLabel(uName(p), yf, [0.86, 0.78, 0.94, 0.66], { c: ICT });
       if (!f.exploring) {
         D.dot(p.x0, s.y0, { c: C.ink, r: 9, pr: b });
         if (b > 0.5) D.label('P', D.around(p.x0, s.y0, 18).slice(1).concat(D.around(p.x0, s.y0, 18).slice(0, 1)), { c: C.ink, size: S.fs });
@@ -612,29 +620,30 @@
         }
         if (tr > 0) {
           triangle(D, S, p.x0, s.y0, s.mrs0, tr);
-          D.label('MRS = ' + num(s.mrs0, 2), D.around(p.x0, s.y0, 26).slice(1, 2).concat(D.around(p.x0, s.y0, 26)), { c: C.tGold, op: tr });
+          D.label('MRS = -' + num(s.mrs0, 2), D.around(p.x0, s.y0, 26).slice(1, 2).concat(D.around(p.x0, s.y0, 26)), { c: C.tGold, op: tr });
         }
         if (sl > 0) {
           var xs = Math.exp(lerp(Math.log(p.x0), Math.log(s.xt), sl)), ys = yf(xs), ms = M.mrs.at(p, xs), at = tanPts(xs, ys, ms, 40);
           D.line(at[0], at[1], at[2], at[3], { c: C.gold, w: 3, op: 0.8 });
           D.dot(xs, ys, { c: C.ink, r: 9 });
-          D.near(xs, ys, 'MRS = ' + num(ms, 2), { c: C.tGold, d: 22 });
+          D.near(xs, ys, 'MRS = -' + num(ms, 2), { c: C.tGold, d: 22 });
         }
       }
       if (f.exploring && f.ex.touched) {
         var x = f.ex.x, y = yf(x), m = M.mrs.at(p, x), e = tanPts(x, y, m, 40);
         D.line(e[0], e[1], e[2], e[3], { c: C.gold, w: 4 });
         triangle(D, S, x, y, m, 1);
-        D.near(x, y, 'MRS = ' + num(m, 2), { c: C.tGold, d: 24 });
+        D.near(x, y, 'MRS = -' + num(m, 2), { c: C.tGold, d: 24 });
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['tan', 300, 900], ['tri', 1150, 600], ['slide', 1900, 1500]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g;
       return {
-        rows: [['Slope at P', '-' + num(g.m, 2), '-' + num(s.mrs0, 2)], ['X where MRS = ' + num(p.m, 2), num(g.q, 2), num(s.xt, 2)]],
-        why: 'For U = ' + uCD(p.a) + ' the MRS is MU<sub>X</sub>/MU<sub>Y</sub> = (' + num(p.a, 2) + '/' + num(1 - p.a, 2) + ') x Y/X. At P that is <b>' + num(s.mrs0, 2) + '</b>: she would give up ' + num(s.mrs0, 2) +
-          ' Y for one more X, so the tangent has slope -' + num(s.mrs0, 2) + '. Moving right, X gets plentiful and Y scarce, so the MRS falls: it reaches ' + num(p.m, 2) + ' at X = <b>' + num(s.xt, 2) + '</b>, Y = ' + num(s.yt, 2) + '.'
+        rows: [['Slope at P (the MRS)', '-' + num(g.m, 2), '-' + num(s.mrs0, 2)], ['X where |MRS| = ' + num(p.m, 2), num(g.q, 2), num(s.xt, 2)]],
+        why: 'For U = ' + uCD(p.a) + ' the MRS is -MU<sub>X</sub>/MU<sub>Y</sub> = -(' + num(p.a, 2) + '/' + num(1 - p.a, 2) + ') x Y/X. At P that is <b>-' + num(s.mrs0, 2) + '</b>, the slope of the tangent: she would give up ' + num(s.mrs0, 2) +
+          ' Y for one more X. Moving right, X gets plentiful and Y scarce, so |MRS| falls: it reaches ' + num(p.m, 2) + ' at X = <b>' + num(s.xt, 2) + '</b>, Y = ' + num(s.yt, 2) + '.' +
+          (ch1(p) && p.x0 === 2 && p.m === 0.75 ? ' These are bundles A = (2, 6) and C = (4, 3) of Chapter 1, Example 1.12, where MRS = -Y/X is -3 and then -3/4.' : '')
       };
     },
     explore: {
@@ -643,7 +652,7 @@
       controls: [{ kind: 'stepper', label: 'Taste for X, a', get: function (f) { return f.p.a; }, set: function (f, v) { f.p.a = v; }, step: 0.1, min: 0.3, max: 0.7, fmt: function (v) { return num(v, 2); }, dur: 400 }],
       readout: function (f) {
         var p = f.p, x = f.ex.x, y = M.mrs.y(p, x), m = M.mrs.at(p, x);
-        return 'At ' + pt(x, y, 2) + ' the MRS is <b>' + num(m, 2) + '</b>: she would give up ' + num(m, 2) + ' Y for one more X. ' + (m > 1 ? 'Steep: Y is plentiful here.' : m < 1 ? 'Flat: Y is scarce here.' : 'One for one.');
+        return 'At ' + pt(x, y, 2) + ' the MRS is <b>-' + num(m, 2) + '</b>: she would give up ' + num(m, 2) + ' Y for one more X. ' + (m > 1 ? 'Steep: Y is plentiful here.' : m < 1 ? 'Flat: Y is scarce here.' : 'One for one.');
       }
     }
   };
@@ -727,9 +736,9 @@
     hover: { snap: 0.1, value: function (f, x, y) { return 'U = ' + fixed(f.p.a * x + f.p.b * y, 1) + ', costs ' + money(f.p.Px * x + f.p.Py * y); } },
     question: 'Which bundle does she buy?',
     setup: function (f) {
-      var p = f.p, dflt = p.I === 80 && p.Px === 6 && p.Py === 4 && p.a === 3 && p.b === 3;
-      return 'To her X and Y are <b>perfect substitutes</b>: U = ' + p.a + 'X + ' + p.b + 'Y, so MU<sub>X</sub> = ' + p.a + ' and MU<sub>Y</sub> = ' + p.b + '. Income <b>' + money(p.I) + '</b>, ' +
-        PY + ' = <b>' + money(p.Py) + '</b>, ' + PX + (dflt ? ' has just risen from $4 to <b>$6</b>' : ' = <b>' + money(p.Px) + '</b>') + '. The faint lines are her indifference curves; pull the dashed one out by its knob.';
+      var p = f.p, tom = p.I === 60 && p.Px === 3 && p.Py === 6 && p.a === 2 && p.b === 1, u = 'U = ' + (p.a === 1 ? '' : p.a) + 'X + ' + (p.b === 1 ? '' : p.b) + 'Y';
+      return (tom ? 'Tom (Example 2.5) treats' : 'To this consumer') + ' X and Y ' + (tom ? 'as' : 'are') + ' <b>perfect substitutes</b>: ' + u + ', so MU<sub>X</sub> = ' + p.a + ' and MU<sub>Y</sub> = ' + p.b + '. Income <b>' + money(p.I) + '</b>, ' +
+        PX + ' = <b>' + money(p.Px) + '</b>, ' + PY + ' = <b>' + money(p.Py) + '</b>. The faint lines are indifference curves; pull the dashed one out by its knob.';
     },
     steps: [{ kind: 'place', key: 'pt', snap: 0.1, label: 'Her best bundle', prompt: 'Pull the dashed line out as far as it goes while it still touches what she can afford, then tap the bundle she buys.',
       kstart: function (f) { return { x: f.sol.xI * 0.5, y: f.sol.yI * 0.5 }; } }],
@@ -777,8 +786,8 @@
       return {
         rows: [['X', num(q.x, 1), num(s.xs, 2)], ['Y', num(q.y, 1), num(s.ys, 2)], ['Utility', num(p.a * q.x + p.b * q.y, 1), num(s.U, 2)]],
         why: 'A dollar on X buys ' + p.a + '/' + num(p.Px, 2) + ' = ' + num(s.rX, 3) + ' utils, a dollar on Y ' + p.b + '/' + num(p.Py, 2) + ' = ' + num(s.rY, 3) + '. ' + good + ' wins every time, so every dollar goes to ' + good +
-          ': the corner ' + pt(s.xs, s.ys, 2) + '. Her straight indifference curves are ' + (s.mrs > s.ratio ? 'steeper' : 'flatter') + ' than the budget line (MRS ' + num(s.mrs, 2) + ' vs ' + PX + '/' + PY + ' = ' + num(s.ratio, 3) +
-          '), so no tangency exists. Note it is not always the cheaper good: it is the one with more utility per dollar.'
+          ': the corner ' + pt(s.xs, s.ys, 2) + '. Her straight indifference curves are ' + (s.mrs > s.ratio ? 'steeper' : 'flatter') + ' than the budget line (|MRS| = ' + num(s.mrs, 2) + ' vs ' + PX + '/' + PY + ' = ' + num(s.ratio, 3) +
+          '), so no tangency exists. The other corner ' + pt(s.side === 'x' ? 0 : s.xI, s.side === 'x' ? s.yI : 0, 2) + ' gives only U = ' + num(s.side === 'x' ? p.b * s.yI : p.a * s.xI, 2) + '. Note it is not always the cheaper good: it is the one with more utility per dollar.'
       };
     },
     explore: {

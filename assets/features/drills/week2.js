@@ -1,7 +1,9 @@
 /* Week 2 practice problems: the budget constraint and the consumer optimum
  * (textbook chapter 2). Budget line PX X + PY Y = I, slope -PX/PY; Cobb-Douglas
  * spending shares alpha/(alpha+beta); perfect substitutes go to a corner by the
- * MU per dollar rule; perfect complements min(aX, bY) sit at the kink aX = bY. */
+ * MU per dollar rule; perfect complements sit at the kink. The complements drill writes the utility with
+ * numbers, min(2X, 3Y), as the chapter does in CYU 2.6 Q3 (its general form is min(X/a, Y/b), kink X/a = Y/b),
+ * so the code's a, b are multipliers here, not the chapter's a, b. */
 (function (root) {
   'use strict';
   var D = root.Drills, U = D.util, N = U.n, T = String.raw;
@@ -185,6 +187,47 @@
           T`Budget: \(${px}X + ${py}(${N(ratio, 4)}X) = ${I}\), so \(${N(px + py * ratio, 4)}X = ${I}\) and \(X^* = ${X}\).`,
           T`\(Y^* = ${N(ratio, 4)} \times ${X} = ${Y}\). Check: \(${px}(${X}) + ${py}(${Y}) = ${I}\).`,
           T`\(U = \min(${a * X}, ${b * Y}) = ${a * X}\).`
+        ]
+      };
+    }
+  });
+  /* ---- 5. Working backward: recover a price, then check tangency (Example 2.4, Practice Question 19) ---- */
+  D.add(2, {
+    id: 'backward',
+    title: 'Working backward',
+    gen: function (g) {
+      var px = g.pick([1, 2, 4, 5]), py = g.pick([2, 4, 5, 10]);
+      while (py === px) py = g.pick([2, 4, 5, 10]);
+      var k = g.int(2, 6), I = 2 * px * py * k;
+      var X = I / (2 * px), Y = I / (2 * py);        // the optimum at these prices: half of income on each good
+      var fits = g.chance(0.6);
+      if (!fits) {                                   // slide along the same budget line, so the price still comes out the same
+        var j = g.pick([-1, 1]) * g.int(1, Math.max(1, Math.floor((Y - 1) / px)));
+        if (Y - px * j <= 0 || X + py * j <= 0) j = -j;
+        X = X + py * j; Y = Y - px * j;
+      }
+      var mrs = Y / X, ratio = px / py, ok = Math.abs(mrs - ratio) < 1e-9;
+      return {
+        data: { I: I, px: px, py: py, X: X, Y: Y },
+        text: T`A consumer has \(U = X^{1/2}Y^{1/2}\), income \(I = \$${I}\) and \(P_Y = \$${py}\). We observe her buying \((X, Y) = (${X}, ${Y})\), but we do not know the price of \(X\).`,
+        steps: [
+          D.num('px', T`Assume she spends her whole income. What must \(P_X\) be?`, px, {
+            pre: '$', hint: T`Budget exhaustion: \(P_X(${X}) + ${py}(${Y}) = ${I}\). Solve for \(P_X\).`,
+            mistakes: [[I / X, T`That gives all of her income to \(X\). Subtract what she spends on \(Y\) first: \(${py} \times ${Y} = ${py * Y}\).`]] }),
+          D.num('mrs', T`What is \(|MRS|\) at her bundle?`, mrs, {
+            hint: T`For \(U = X^{1/2}Y^{1/2}\), \(MRS = -Y/X\), so \(|MRS| = Y/X\).`,
+            mistakes: [[X / Y, T`Upside down: \(|MRS| = MU_X/MU_Y = Y/X\).`], [-mrs, 'This step asks for the size of the MRS, |MRS|, which is positive.']] }),
+          D.pick('opt', T`Is \((${X}, ${Y})\) her optimum at that price?`, [['yes', 'Yes: both conditions hold'], ['no', 'No: the bundle exhausts her budget, but tangency fails']], ok ? 'yes' : 'no', {
+            uses: ['px', 'mrs'],
+            hint: T`Compare \(|MRS|\) with \(P_X/P_Y\). Budget exhaustion alone always produces some price; only if tangency also holds is the bundle her best choice.`,
+            mistakes: ok ? [['no', T`Check again: \(|MRS| = ${N(mrs, 3)}\) and \(P_X/P_Y = ${px}/${py} = ${N(ratio, 3)}\) are equal.`]]
+              : [['yes', T`Budget exhaustion holds, but \(|MRS| = ${N(mrs, 3)}\) is not equal to \(P_X/P_Y = ${N(ratio, 3)}\), so a better bundle on the same line exists.`]] })
+        ],
+        solution: [
+          T`Budget exhaustion: \(${X}P_X + ${py}(${Y}) = ${I}\), so \(${X}P_X = ${I - py * Y}\) and \(P_X = \$${px}\).`,
+          T`Tangency check: \(|MRS| = Y/X = ${Y}/${X} = ${N(mrs, 3)}\), while \(P_X/P_Y = ${px}/${py} = ${N(ratio, 3)}\).`,
+          ok ? T`The two are equal, so \((${X}, ${Y})\) is her optimum at \(P_X = \$${px}\). (She spends half her income on each good, as Cobb-Douglas with equal exponents says.)`
+            : T`They differ, so \((${X}, ${Y})\) cannot be her best choice at this price: she should buy ${mrs > ratio ? 'more X and less Y' : 'less X and more Y'}. Her optimum is \((${I / (2 * px)}, ${I / (2 * py)})\).`
         ]
       };
     }

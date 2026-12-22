@@ -1,16 +1,21 @@
 /* Week 2 economics for "Predict, then see". Pure functions, no DOM. Loaded by the page and by
  * verify.js in node (module.exports), so every number the page shows is a number the script checked.
  *
- * Defaults match week2-viz.html:
- *   2.1  Cobb-Douglas a = 0.5, U0 = 2 (P = (2, 2)); plus perfect substitutes / complements / neutral / bad
- *   2.3  I = 100, PX = 5, PY = 4        -> intercepts 20 and 25, slope -1.25
- *   2.4  base I = 100, PX = 5, PY = 4; Income up 30% -> intercepts 26 and 32.5
- *   2.5  I = 80, PX = 5, PY = 4, a = 0.5 -> X* = 8, Y* = 10 (the film)
- *   2.6  I = 100, PX = 5, PY = 4, a = 0.5 -> $50 on X, X* = 10, Y* = 12.5 (start at $20 on X)
- *   2.8  a = 0.5, U = 5                  -> P = (2.5, 10) with MRS 4; MRS = 1 at X = 5
- *   2.9  IC through A: X^0.5 Y^0.5 = 7 (A = (7, 7)); B = (3, 4)
- *   2.10 I = 80, PY = 4, MU_X = a = 3, MU_Y = b = 3. The site's default PX = 4 is the knife edge
- *        (every bundle on the line is optimal), so the first question uses PX = 6 -> all on Y, (0, 20).
+ * Defaults (the first round of every figure) follow the textbook, Chapter 2 (Amanda and Tom) and
+ * Chapter 1 (the curve XY = 12 through A, B, C, D):
+ *   2.1  Cobb-Douglas a = 0.5, U0 = 2, P = (2, 2), the bundle A of Ch 2 Figs 2.4 to 2.7; plus perfect
+ *        substitutes / complements / neutral / bad
+ *   2.3  Amanda, Ex 2.1: I = 200, PX = 4, PY = 5  -> 4X + 5Y = 200, intercepts 50 and 40, slope -0.8
+ *   2.4  Amanda, Sec 2.2: base 4X + 5Y = 200; income up 50% to $300 -> intercepts 75 and 60
+ *        (the other chapter case, PX falls 50% to $2 -> X end 100, slope -0.4, is in the random rounds)
+ *   2.5  Amanda, Ex 2.3: I = 200, PX = 4, PY = 5, U = X^(1/2) Y^(1/2) -> X* = 25, Y* = 20 (point C)
+ *   2.6  Amanda, Ex 2.2: same line, start at B = (40, 8), i.e. $160 on X -> best $100 on X, (25, 20)
+ *   2.8  Ch 1 Ex 1.12: U = X^(1/2) Y^(1/2) = sqrt(12) (XY = 12), P = A = (2, 6) with MRS -3;
+ *        |MRS| = 3/4 at C = (4, 3)
+ *   2.9  IC through A: X^0.5 Y^0.5 = 7 (A = (7, 7)); B = (3, 4), on XY = 12 (Ch 1 Fig 1.12)
+ *   2.10 Tom, Ex 2.5: I = 60, PX = 3, PY = 6, U = 2X + Y -> corner (20, 0), U = 40.
+ *        The knife edge (every bundle on the line optimal) is PX = 12, reachable in Explore.
+ * The MRS is a slope, so it is negative (MRS = -MU_X/MU_Y); functions named mrs return |MRS|.
  */
 (function (root) {
   'use strict';
@@ -112,7 +117,7 @@
 
   /* ---------- 2.3 The budget line ---------- */
   var budget = {
-    defaults: function () { return { I: 100, Px: 5, Py: 4 }; },
+    defaults: function () { return { I: 200, Px: 4, Py: 5 }; },
     gen: function (rng) { return { I: pick(rng, range(40, 200, 10)), Px: pick(rng, range(2, 12, 1)), Py: pick(rng, range(2, 12, 1)) }; },
     valid: function (p) {
       var s = budget.solve(p);
@@ -136,12 +141,12 @@
     yu: { what: 'Py', dir: 1, name: 'The price of Y rises' }, yd: { what: 'Py', dir: -1, name: 'The price of Y falls' }
   };
   var shift = {
-    CHANGES: CHANGES, I0: 100, Px0: 5, Py0: 4,
-    defaults: function () { return { type: 'iu', m: 30 }; },
+    CHANGES: CHANGES, I0: 200, Px0: 4, Py0: 5,
+    defaults: function () { return { type: 'iu', m: 50 }; },
     gen: function (rng) { return { type: pick(rng, ['iu', 'id', 'xu', 'xd', 'yu', 'yd']), m: pick(rng, [10, 20, 25, 30, 40, 50]) }; },
     valid: function (p) {
       var s = shift.solve(p);
-      return isMult(s.xI1, 0.5) && isMult(s.yI1, 0.5) && s.xI1 <= 46 && s.yI1 <= 46 && s.xI1 >= 6 && s.yI1 >= 6;
+      return isMult(s.xI1, 0.5) && isMult(s.yI1, 0.5) && s.xI1 <= 100 && s.yI1 <= 100 && s.xI1 >= 12 && s.yI1 >= 12;
     },
     random: function (rng, prev) { return draw(shift.gen, shift.valid, prev, rng); },
     solve: function (p) {
@@ -153,7 +158,7 @@
         kind: c.what === 'I' ? 'shift' : 'pivot'
       };
     },
-    domain: function (p) { var s = shift.solve(p); return sq(niceCeil(Math.max(25, s.xI1, s.yI1) * 1.2, 10)); },
+    domain: function (p) { var s = shift.solve(p); return sq(niceCeil(Math.max(s.xI0, s.yI0, s.xI1, s.yI1) * 1.2, 10)); },
     score: function (p, g) {
       var s = shift.solve(p);
       var sx = lin((g.x - s.xI1) / s.xI1, 0.025, 0.3), sy = lin((g.y - s.yI1) / s.yI1, 0.025, 0.3);
@@ -163,7 +168,7 @@
 
   /* ---------- 2.5 The consumer optimum (Cobb-Douglas) ---------- */
   var optimum = {
-    defaults: function () { return { I: 80, Px: 5, Py: 4, a: 0.5 }; },
+    defaults: function () { return { I: 200, Px: 4, Py: 5, a: 0.5 }; },
     gen: function (rng) { return { I: pick(rng, range(40, 200, 10)), Px: pick(rng, range(1, 12, 1)), Py: pick(rng, range(1, 12, 1)), a: pick(rng, [0.3, 0.4, 0.5, 0.6, 0.7]) }; },
     valid: function (p) {
       var s = optimum.solve(p);
@@ -176,7 +181,7 @@
     },
     domain: function (p) { var D = niceCeil(Math.max(p.I / p.Px, p.I / p.Py) * 1.18, 5); return sq(D); },
     ic: function (p, U, x) { return cd(p.a, U, x); },
-    mrs: function (p, x, y) { return p.a / (1 - p.a) * y / x; },
+    mrs: function (p, x, y) { return p.a / (1 - p.a) * y / x; },   // |MRS|
     score: function (p, g) {
       var s = optimum.solve(p); if (!g.pt) return { total: 0 };
       var d = Math.hypot((g.pt.x - s.xs) / s.xI, (g.pt.y - s.ys) / s.yI);
@@ -186,11 +191,11 @@
 
   /* ---------- 2.6 Marginal utility per dollar ---------- */
   var mupd = {
-    defaults: function () { return { I: 100, Px: 5, Py: 4, a: 0.5, s0: 20 }; },
-    gen: function (rng) { return { I: 100, Px: pick(rng, range(2, 10, 1)), Py: pick(rng, range(2, 10, 1)), a: pick(rng, [0.3, 0.4, 0.5, 0.6, 0.7]), s0: pick(rng, range(10, 90, 10)) }; },
+    defaults: function () { return { I: 200, Px: 4, Py: 5, a: 0.5, s0: 160 }; },
+    gen: function (rng) { return { I: 200, Px: pick(rng, range(2, 10, 1)), Py: pick(rng, range(2, 10, 1)), a: pick(rng, [0.3, 0.4, 0.5, 0.6, 0.7]), s0: pick(rng, range(20, 180, 20)) }; },
     valid: function (p) {
       var s = mupd.solve(p);
-      return isMult(s.xs, 0.5) && isMult(s.ys, 0.5) && Math.abs(p.s0 - s.ss) >= 20 && s.xI <= 50 && s.yI <= 50 && Math.max(s.xI, s.yI) / Math.min(s.xI, s.yI) <= 2.5;
+      return isMult(s.xs, 0.5) && isMult(s.ys, 0.5) && Math.abs(p.s0 - s.ss) >= 40 && s.xI <= 100 && s.yI <= 100 && Math.max(s.xI, s.yI) / Math.min(s.xI, s.yI) <= 2.5;
     },
     random: function (rng, prev) { return draw(mupd.gen, mupd.valid, prev, rng); },
     at: function (p, s) {   // the bundle when $s goes to X, and its marginal utility per dollar
@@ -205,14 +210,14 @@
     domain: function (p) { var D = niceCeil(Math.max(p.I / p.Px, p.I / p.Py) * 1.15, 5); return sq(D); },
     score: function (p, g) {
       var s = mupd.solve(p), moved = g.s - p.s0;
-      var sd = Math.sign(moved) === s.dir ? 1 : 0, sc = lin(g.s - s.ss, 1.5, 30);
+      var sd = Math.sign(moved) === s.dir ? 1 : 0, sc = lin(g.s - s.ss, 0.015 * p.I, 0.3 * p.I);
       return { total: Math.round(100 * (0.3 * sd + 0.7 * sc)), parts: [sd, sc] };
     }
   };
 
   /* ---------- 2.8 MRS along the curve ---------- */
   var mrs = {
-    defaults: function () { return { a: 0.5, U: 5, x0: 2.5, m: 1 }; },
+    defaults: function () { return { a: 0.5, U: Math.sqrt(12), x0: 2, m: 0.75 }; },
     gen: function (rng) { return { a: pick(rng, [0.4, 0.5, 0.6]), U: pick(rng, range(4, 8, 1)), x0: pick(rng, range(1.5, 14, 0.5)), m: pick(rng, [0.5, 1, 2]) }; },
     valid: function (p) {
       var s = mrs.solve(p);
@@ -221,15 +226,16 @@
     },
     random: function (rng, prev) { return draw(mrs.gen, mrs.valid, prev, rng); },
     y: function (p, x) { return cd(p.a, p.U, x); },
-    at: function (p, x) { return p.a / (1 - p.a) * mrs.y(p, x) / x; },
+    at: function (p, x) { return p.a / (1 - p.a) * mrs.y(p, x) / x; },   // |MRS| at X (the MRS itself is minus this)
     // MRS = (a/b) U^(1/b) x^(-1/b)  ->  x = ((a/b) U^(1/b) / m)^b
     xFor: function (p, m) { var b = 1 - p.a; return Math.pow(p.a / b * Math.pow(p.U, 1 / b) / m, b); },
     solve: function (p) {
       var y0 = mrs.y(p, p.x0), xt = mrs.xFor(p, p.m);
       return { y0: y0, mrs0: mrs.at(p, p.x0), xt: xt, yt: mrs.y(p, xt) };
     },
-    domain: function () { return { X: 20, Y: 20, xs: 5, ys: 5 }; },
-    QSTART: 16,
+    // the chapter's curve XY = 12 sits in a 10 x 10 frame; the random rounds (U 4 to 8) need 20 x 20
+    domain: function (p) { return p && p.U < 4 ? { X: 10, Y: 10, xs: 2, ys: 2 } : { X: 20, Y: 20, xs: 5, ys: 5 }; },
+    QSTART: 0.8,   // Q starts at this fraction of the frame width
     score: function (p, g) {
       var s = mrs.solve(p);
       var s1 = g.m > 0 ? lin(Math.log(g.m / s.mrs0), Math.log(1.06), Math.log(2)) : 0;
@@ -292,7 +298,7 @@
 
   /* ---------- 2.10 Corner solutions with perfect substitutes ---------- */
   var corner = {
-    defaults: function () { return { I: 80, Px: 6, Py: 4, a: 3, b: 3 }; },
+    defaults: function () { return { I: 60, Px: 3, Py: 6, a: 2, b: 1 }; },
     gen: function (rng) { return { I: pick(rng, range(40, 120, 10)), Px: pick(rng, range(2, 10, 1)), Py: pick(rng, range(2, 10, 1)), a: pick(rng, range(1, 6, 1)), b: pick(rng, range(1, 6, 1)) }; },
     valid: function (p) {
       var s = corner.solve(p);
@@ -303,7 +309,7 @@
     solve: function (p) {
       var rX = p.a / p.Px, rY = p.b / p.Py, xI = p.I / p.Px, yI = p.I / p.Py, knife = Math.abs(rX - rY) < 1e-9;
       var xs = knife ? xI / 2 : rX > rY ? xI : 0, ys = knife ? yI / 2 : rX > rY ? 0 : yI;
-      return { rX: rX, rY: rY, xI: xI, yI: yI, knife: knife, side: knife ? 'both' : rX > rY ? 'x' : 'y', xs: xs, ys: ys, U: p.a * xs + p.b * ys, mrs: p.a / p.b, ratio: p.Px / p.Py };
+      return { rX: rX, rY: rY, xI: xI, yI: yI, knife: knife, side: knife ? 'both' : rX > rY ? 'x' : 'y', xs: xs, ys: ys, U: p.a * xs + p.b * ys, mrs: p.a / p.b, ratio: p.Px / p.Py };   // mrs = |MRS| = a/b
     },
     domain: function (p) { var D = niceCeil(Math.max(p.I / p.Px, p.I / p.Py) * 1.2, 5); return sq(D); },
     score: function (p, g) {

@@ -8,14 +8,14 @@ draws per figure, 5,000 for the brute-force ones; all pass).
 
 | Fig | Question | Input | Default answer |
 | --- | --- | --- | --- |
-| 2.1 | Which other bundles does she like exactly as much as P? Preference type is randomized: Cobb-Douglas, perfect substitutes, perfect complements, neutral Y, Y a bad | tap three bundles (taps on P or on top of each other are refused with a message) | IC through P = (2, 2), U0 = 2, XY = 4 |
-| 2.3 | Where does her budget line hit each axis? | drag the two intercept handles | 20 X, 25 Y (I 100, PX 5, PY 4) |
-| 2.4 | Income rises 30% (or a price rises / falls). Where does the new line go? | drag the intercepts from the original line; leave the fixed one | 26, 32.5 |
-| 2.5 | Which bundle is her best choice? (film on top) | tap the optimum among four background ICs | (8, 10) |
-| 2.6 | Which way should she move, and how far? MU per dollar at B is given, ICs are hidden | slide B along the budget line (snaps to $1) | $50 on X |
-| 2.8 | How steep is the curve at P, and where would she trade one Y for one X? | turn a tangent line on its handle, then slide Q along the IC | slope -4 at (2.5, 10); MRS 1 at (5, 5) |
+| 2.1 | Which other bundles does she like exactly as much as P? Preference type is randomized: Cobb-Douglas, perfect substitutes, perfect complements, neutral Y, Y a bad | tap three bundles (taps on P or on top of each other are refused with a message) | IC through P = (2, 2), U0 = 2, XY = 4 (P is the A of Ch 2 Figs 2.4 to 2.7) |
+| 2.3 | Where does her budget line hit each axis? | drag the two intercept handles | Amanda, Ex 2.1: 50 X, 40 Y (I 200, PX 4, PY 5), slope -0.8 |
+| 2.4 | Income rises 50% (or a price rises / falls). Where does the new line go? | drag the intercepts from the original line; leave the fixed one | Amanda, Sec 2.2: income $200 to $300, 75 and 60 (PX $4 to $2 is a random round) |
+| 2.5 | Which bundle is her best choice? | tap the optimum among four background ICs | Amanda, Ex 2.3: C = (25, 20) |
+| 2.6 | Which way should she move, and how far? MU per dollar at B is given, ICs are hidden | slide B along the budget line (snaps to $1) | Amanda, Ex 2.2: from B = (40, 8), $160 on X, to $100 on X |
+| 2.8 | How steep is the curve at P, and where would she trade three quarters of a Y for one X? | turn a tangent line on its handle, then slide Q along the IC | Ch 1 Ex 1.12 on XY = 12: slope (MRS) -3 at A = (2, 6); \|MRS\| = 3/4 at C = (4, 3); 10 x 10 frame |
 | 2.9 | Draw her indifference curve through B (A's curve is shown) | freehand draw; a drawing that crosses A's curve is flagged and the reveal circles the crossing | XY = 12 through (3, 4), below A's XY = 49 |
-| 2.10 | Which bundle does she buy? (perfect substitutes) | tap the corner | (0, 20) |
+| 2.10 | Which bundle does she buy? (perfect substitutes) | tap the corner | Tom, Ex 2.5: U = 2X + Y, 3X + 6Y = 60, corner (20, 0), U = 40 |
 
 Explore per figure: 2.1 drag P + taste chips; 2.3 drag either intercept (sets that price) + income
 stepper; 2.4 change chips + size stepper; 2.5 drag the bundle along the line (dashed IC through
@@ -24,11 +24,13 @@ the curve with tangent and triangle + taste stepper; 2.9 drag B + taste stepper;
 end of the line (PX) + MU_X stepper, including the knife edge.
 
 ## Decisions to know about
-- 2.10: the site's default PX = 4 with a = b = 3 is the knife edge (every bundle on the line is
-  optimal), so the first question says PX has just risen from $4 to $6. Everything else is the
-  site default (I 80, PY 4, a = b = 3). The knife edge is reachable in Explore.
-- 2.6: the site's "starting dollars on X" default of $50 is already the optimum, so the question
-  starts at $20 on X. I, prices and a are the site defaults.
+- Textbook alignment (Dec 21, 2026): every first round now uses the chapter's own example (Amanda
+  for 2.3 to 2.6, Tom for 2.10, Chapter 1's XY = 12 for 2.8); random rounds still vary parameters.
+  The MRS is reported negative (MRS = -MU_X/MU_Y) and its size as |MRS|; model functions named
+  `mrs` return |MRS|. Axes for the Amanda figures read "Food, X" and "Clothing, Y". verify.js checks
+  every chapter number (Ex 2.1 to 2.6, Fig 2.3 points, Ex 1.12 point values).
+- 2.10: Tom's knife edge is PX = 12 (MU_X/PX = MU_Y/PY), reachable in Explore.
+- 2.6: starts at the chapter's B = (40, 8), $160 on X; the answer is $100 on X.
 - 2.9: the site drags a differently shaped inner IC until it crosses. Here the student draws the
   IC through B for the same person, so the lesson is "it can never cross"; a crossing drawing gets
   the transitivity contradiction drawn on it. The site's IC2 (X^0.5 Y^0.5 = 7) is A's curve.

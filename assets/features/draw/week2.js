@@ -1,7 +1,7 @@
 /* Draw It, week 2: moving the budget line, the Cobb-Douglas optimum, corners and kinks.
  * Textbook chapter 2 (2.1, 2.2, 2.5, 2.6). Budget line P_X X + P_Y Y = I; intercepts I/P_X and I/P_Y.
- * Cobb-Douglas U = X^a Y^b spends the share a/(a+b) on X. Perfect substitutes U = aX + bY go to a corner;
- * perfect complements U = min(...) sit at the kink. */
+ * Cobb-Douglas U = X^alpha Y^beta spends the share alpha/(alpha+beta) on X (p.a, p.b hold alpha, beta). Perfect
+ * substitutes go to a corner; perfect complements sit at the kink (shown as min(mX, nY) with numbers). */
 (function () {
   'use strict';
   var DI = window.DrawIt, C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp;
@@ -124,8 +124,8 @@
       var cost = p.Px * g.x + p.Py * g.y, share = p.Px * g.x / p.I;
       var msg = k > 0.8 ? 'Right: she spends ' + Math.round(100 * p.a / (p.a + p.b)) + '% of her income on X.' :
         Math.abs(cost - p.I) / p.I > 0.08 ? 'That bundle is ' + (cost > p.I ? 'not affordable' : 'inside the line, so she would leave money unspent') + ' (it costs ' + money(cost) + '). The optimum is on the line.' :
-          'On the line, but she spends ' + Math.round(100 * share) + '% on X there. Cobb-Douglas spends the share a/(a + b) = ' + Math.round(100 * p.a / (p.a + p.b)) + '% on X.';
-      function why() { return 'For U = X<sup>a</sup>Y<sup>b</sup> she spends the fixed share a/(a + b) on X: X = (a/(a + b)) &times; I/P<sub>X</sub> = ' + frac(p.a / (p.a + p.b)) + ' &times; ' + num(p.I) + '/' + num(p.Px) + ' = ' + num(s.x, 2) + ', and Y = ' + frac(p.b / (p.a + p.b)) + ' &times; ' + num(p.I) + '/' + num(p.Py) + ' = ' + num(s.y, 2) + '. There the indifference curve (purple) is tangent to the budget line: |MRS| = P<sub>X</sub>/P<sub>Y</sub> = ' + num(p.Px / p.Py, 2) + '.'; }
+          'On the line, but she spends ' + Math.round(100 * share) + '% on X there. Cobb-Douglas spends the share &alpha;/(&alpha; + &beta;) = ' + Math.round(100 * p.a / (p.a + p.b)) + '% on X.';
+      function why() { return 'For U = X<sup>&alpha;</sup>Y<sup>&beta;</sup> she spends the fixed share &alpha;/(&alpha; + &beta;) on X: X = (&alpha;/(&alpha; + &beta;)) &times; I/P<sub>X</sub> = ' + frac(p.a / (p.a + p.b)) + ' &times; ' + num(p.I) + '/' + num(p.Px) + ' = ' + num(s.x, 2) + ', and Y = ' + frac(p.b / (p.a + p.b)) + ' &times; ' + num(p.I) + '/' + num(p.Py) + ' = ' + num(s.y, 2) + '. There the indifference curve (purple) is tangent to the budget line: |MRS| = P<sub>X</sub>/P<sub>Y</sub> = ' + num(p.Px / p.Py, 2) + '.'; }
       return { total: 100 * k, msg: msg, rows: [['X', num(g.x, 1), num(s.x, 2)], ['Y', num(g.y, 1), num(s.y, 2)], ['Cost', money(cost), money(p.I)]], why: why() };
     }
   });

@@ -1,6 +1,7 @@
 /* Week 1 practice problems: math review, utility and the MRS (textbook chapter 1).
  * Conventions from the chapter: MRS = -MUX/MUY (negative), Cobb-Douglas
- * MRS = -(alpha/beta)(Y/X); a maximum is where the derivative is zero (1.1.3). */
+ * MRS = -(alpha/beta)(Y/X); a maximum is where the derivative is zero (1.1.3); keep only the root that
+ * makes economic sense (1.1.5); a percentage change is measured from its base (1.1.6). */
 (function (root) {
   'use strict';
   var D = root.Drills, U = D.util, N = U.n, T = String.raw;
@@ -203,6 +204,73 @@
           T`Rectangle: \(${Q1} \times ${N(P1)} = ${N(rect)}\).`,
           T`Triangle: \(\tfrac12 \times ${Q1} \times (${A} - ${N(P1)}) = ${N(tri)}\).`,
           T`Total: \(${N(rect)} + ${N(tri)} = ${N(tot)}\).`
+        ]
+      };
+    }
+  });
+  /* ---- 5. A quadratic equilibrium: which root to keep (1.1.5, Example 1.6) ---- */
+  D.add(1, {
+    id: 'quadratic',
+    title: 'Quadratic equations: which root?',
+    gen: function (g) {
+      var q = g.int(3, 9), b = g.int(1, 4), c = g.int(1, 5);
+      var r = -b - q;                        // the other root, always negative
+      var a = c - q * r;                     // demand intercept: Q^2 + bQ + (c - a) = 0 has roots q and r
+      var k = c - a, P = c + q * q;
+      var good = g.pick(['a specialty coffee bean', 'a craft beer', 'a rare houseplant', 'a vintage guitar part']);
+      return {
+        data: { a: a, b: b, c: c, q: q },
+        text: T`In the market for ${good}, demand is \(P = ${U.poly(a, [-b, 'Q'])}\) and supply is \(P = ${U.poly(c, [1, 'Q^2'])}\).`,
+        steps: [
+          D.num('k', T`Set the two prices equal and move everything to one side: \(Q^2 + ${b === 1 ? '' : b}Q + k = 0\). What is \(k\)?`, k, {
+            hint: T`\(${U.poly(c, [1, 'Q^2'])} = ${U.poly(a, [-b, 'Q'])}\). Subtract \(${a}\) from both sides and add \(${b === 1 ? '' : b}Q\).`,
+            mistakes: [[a - c, 'The sign is flipped: with Q^2 on the left, the constant is ' + c + ' - ' + a + '.'], [c + a, T`Moving \(${a}\) to the left side subtracts it: \(k = ${c} - ${a}\).`]] }),
+          D.num('q', T`Solve for the equilibrium quantity \(Q^*\).`, q, {
+            post: 'units', hint: T`Factor (two numbers that multiply to \(${k}\) and add to \(${b}\)) or use \(Q = \dfrac{-b \pm \sqrt{b^2 - 4ac}}{2a}\). Keep the root that makes economic sense.`,
+            mistakes: [[r, 'That root is negative, and a quantity cannot be negative. Throw it out and keep the other root.'], [-q, 'Check the signs: the factors are (Q - ' + q + ')(Q + ' + (-r) + ').']] }),
+          D.num('p', T`What is the equilibrium price \(P^*\)?`, P, {
+            pre: '$', uses: ['q'], carry: function (v) { return a - b * v.q; },
+            hint: T`Put \(Q^*\) into the demand curve, then check it with the supply curve.`,
+            mistakes: [[a, 'That is the demand intercept. Put Q* into the demand curve.']] })
+        ],
+        solution: [
+          T`\(${U.poly(c, [1, 'Q^2'])} = ${U.poly(a, [-b, 'Q'])}\) gives \(Q^2 + ${b === 1 ? '' : b}Q ${k < 0 ? '-' : '+'} ${Math.abs(k)} = 0\), so \(k = ${k}\).`,
+          T`Factoring: \(${q} \times (${r}) = ${k}\) and \(${q} + (${r}) = ${b}\), so \((Q - ${q})(Q + ${-r}) = 0\) and \(Q = ${q}\) or \(Q = ${r}\). A quantity cannot be negative, so \(Q^* = ${q}\).`,
+          T`\(P^* = ${a} - ${b}(${q}) = \$${P}\). Check with supply: \(${c} + ${q}^2 = ${P}\).`
+        ]
+      };
+    }
+  });
+
+  /* ---- 6. Percentage change: the base matters (1.1.6) ---- */
+  D.add(1, {
+    id: 'pct-change',
+    title: 'Percentage change and the base',
+    gen: function (g) {
+      var pr = g.pick([[8, 10], [20, 25], [40, 50], [12, 15], [16, 20], [4, 5], [24, 30]]);
+      var p0 = pr[0], p1 = pr[1];
+      var up = 100 * (p1 - p0) / p0, down = 100 * (p0 - p1) / p1;
+      var P = g.pick([10, 20, 50, 100]), x = g.pick([10, 20, 25, 50]);
+      var end = P * (1 - x / 100) * (1 + x / 100);
+      var item = g.pick(['A lunch special', 'A movie ticket', 'A bus pass', 'A gym day pass']);
+      return {
+        data: { p0: p0, p1: p1, P: P, x: x },
+        text: T`${item} rises from $${p0} to $${p1}, then falls back to $${p0}.`,
+        steps: [
+          D.num('up', 'By what percentage did the price rise?', up, {
+            post: '%', hint: T`\(\%\Delta = \dfrac{\text{new} - \text{old}}{\text{old}} \times 100\%\). The old price, $${p0}, is the base.`,
+            mistakes: [[-down, T`That divides by the new price. The base is the starting value, $${p0}.`]] }),
+          D.num('down', 'By what percentage did it then fall? (Enter a negative number.)', down, {
+            post: '%', hint: T`Now the starting value is $${p1}, so $${p1} is the base.`,
+            mistakes: [[-up, T`The dollar change is the same, but the base is now $${p1}, not $${p0}.`]] }),
+          D.num('end', T`A different price of $${P} is cut by ${x}% and then raised by ${x}%. Where does it end up?`, end, {
+            pre: '$', hint: T`Apply the cut to $${P}, then apply the rise to the new, lower price.`,
+            mistakes: [[P, T`A ${x}% rise on the lower price adds back less than the ${x}% cut took away, because the base is smaller.`]] })
+        ],
+        solution: [
+          T`Rise: \(\dfrac{${p1} - ${p0}}{${p0}} \times 100\% = ${N(up)}\%\).`,
+          T`Fall: \(\dfrac{${p0} - ${p1}}{${p1}} \times 100\% = ${N(down)}\%\). The change is $${p1 - p0} both times; the percentages differ because the base differs.`,
+          T`$${P} cut by ${x}% is ${U.usd(P * (1 - x / 100))}; a ${x}% rise on that base gives ${U.usd(end)}, not $${P}.`
         ]
       };
     }

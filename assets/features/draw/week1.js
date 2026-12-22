@@ -1,6 +1,6 @@
 /* Draw It, week 1: supply and demand shifts, a price held away from equilibrium, the MRS on an
- * indifference curve. Textbook chapter 1 (1.2.3, 1.6). Curve names follow Figure 1.9: D_0 / S_0 move
- * to D_1 / S_1 and the equilibrium moves from E_0 to E_1. The MRS is negative (1.6 sign convention). */
+ * indifference curve. Textbook chapter 1 (1.2.3, 1.6). Curve names follow Figure 1.9: D / S move
+ * to D′ / S′ and the equilibrium moves from E_0 to E_1. The MRS is negative (1.6 sign convention). */
 (function () {
   'use strict';
   var DI = window.DrawIt, C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp, lerp = Kit.lerp, seg = Kit.seg;
@@ -20,15 +20,15 @@
   function mDom(p) { var Y = Math.ceil((p.a + 2) / 4) * 4; return { X: 20, Y: Math.max(Y, 20), xs: 4, ys: 4 }; }
   function eqn(l, nm) { var b = Math.abs(l.b), s = b === 1 ? 'Q' : b === 0.5 ? 'Q/2' : num(b) + 'Q'; return nm + ': P = ' + num(l.a) + (l.b < 0 ? ' - ' : ' + ') + s; }
 
-  // draw D_0 and S_0 with names and E_0
+  // draw D and S with names and E_0
   function baseMarket(f, S, D, o) {
     o = o || {};
     var p = f.p, b = f.base(), d = Dl(p), s = Sl(p);
     DI.drawLine(D, S, d, { c: DEM, w: 5, pr: b });
     DI.drawLine(D, S, s, { c: SUP, w: 5, pr: b });
     if (b > 0.9) {
-      DI.nameLine(D, S, o.dName || 'D_0', d, [0.12, 0.2, 0.06], { c: C.tBlue, pref: 'aboveOnly' });
-      DI.nameLine(D, S, o.sName || 'S_0', s, [0.85, 0.75, 0.92, 0.65], { c: C.tGreen });
+      DI.nameLine(D, S, o.dName || 'D', d, [0.12, 0.2, 0.06], { c: C.tBlue, pref: 'aboveOnly' });
+      DI.nameLine(D, S, o.sName || 'S', s, [0.85, 0.75, 0.92, 0.65], { c: C.tGreen });
     }
     if (o.eq !== false) {
       D.dot(p.Qe, p.Pe, { c: C.ink, r: 7, pr: b });
@@ -87,7 +87,7 @@
     },
     domain: mDom,
     question: function (f) { return 'In the market for ' + f.sol.ev.m + ': ' + f.sol.ev.t + ' Show the effect on the graph.'; },
-    setup: function (f) { return 'The market starts at E<sub>0</sub>, where demand D<sub>0</sub> crosses supply S<sub>0</sub>. Drag the curve that shifts (grab its round plum handle) in the direction it moves; the size of the shift is up to you. Then tap the new equilibrium E<sub>1</sub>.'; },
+    setup: function (f) { return 'The market starts at E<sub>0</sub>, where demand D crosses supply S. Drag the curve that shifts (grab its round plum handle) in the direction it moves; the size of the shift is up to you. Then tap the new equilibrium E<sub>1</sub>.'; },
     steps: [
       { kind: 'drag', label: 'Shift the curve that moves', prompt: 'Drag the round plum handle on the curve that shifts. Only one curve moves.', check: function (f) { return f.g.kD.moved || f.g.kS.moved || 'Drag one of the round plum handles to move its curve.'; } },
       { kind: 'place', key: 'pt', label: 'The new equilibrium E_1', prompt: 'Tap where your new curve crosses the curve that did not move.' }
@@ -104,13 +104,13 @@
     render: function (f, S, D) {
       var p = f.p, s = f.sol, g = f.g, ev = s.ev, t = f.t('ans');
       baseMarket(f, S, D);
-      youCurve(f, S, D, Dl(p), g.kD, 'D_1');
-      youCurve(f, S, D, Sl(p), g.kS, 'S_1');
+      youCurve(f, S, D, Dl(p), g.kD, 'D′');
+      youCurve(f, S, D, Sl(p), g.kS, 'S′');
       if (f.ghostOn() && g.pt) { D.ghost(g.pt.x, g.pt.y, { op: f.gOp() }); DI.youTag(f, D, g.pt.x, g.pt.y); }
       if (t > 0) {
         var col = ev.c === 'D' ? DEM : SUP;
         DI.drawLine(D, S, s.l1, { c: col, w: 5, pr: t });
-        DI.nameLine(D, S, ev.c === 'D' ? 'D_1' : 'S_1', s.l1, ev.c === 'D' ? [0.12, 0.2, 0.3] : [0.85, 0.75, 0.65], { c: ev.c === 'D' ? C.tBlue : C.tGreen, op: t });
+        DI.nameLine(D, S, ev.c === 'D' ? 'D′' : 'S′', s.l1, ev.c === 'D' ? [0.12, 0.2, 0.3] : [0.85, 0.75, 0.65], { c: ev.c === 'D' ? C.tBlue : C.tGreen, op: t });
         // shift arrow at a price between the two curves
         var base = ev.c === 'D' ? Dl(p) : Sl(p), P = ev.c === 'D' ? p.Pe + 0.35 * (p.a - p.Pe) : p.Pe + 0.35 * (S.Y - p.Pe);
         var q0 = qAt(base, P), q1 = qAt(s.l1, P);
@@ -191,7 +191,7 @@
     },
     setup: function (f) {
       var p = f.p;
-      return 'Demand is <b>' + eqn(Dl(p), 'D_0').replace('D_0', 'D<sub>0</sub>') + '</b> and supply is <b>' + eqn(Sl(p), 'S_0').replace('S_0', 'S<sub>0</sub>') + '</b>. They cross at E<sub>0</sub>: P = ' + money(p.Pe) + ', Q = ' + p.Qe + '.';
+      return 'Demand is <b>' + eqn(Dl(p), 'D') + '</b> and supply is <b>' + eqn(Sl(p), 'S') + '</b>. They cross at E<sub>0</sub>: P = ' + money(p.Pe) + ', Q = ' + p.Qe + '.';
     },
     steps: [
       { kind: 'drag', label: function (f) { return 'Shift ' + curveWord(f.p.c2) + ' by the right amount'; }, prompt: 'Drag the round plum handle. The curve moves parallel to itself.', check: function (f) { return f.g.k.moved || 'Drag the round plum handle first.'; } },
@@ -207,11 +207,11 @@
     render: function (f, S, D) {
       var p = f.p, s = f.sol, g = f.g, t = f.t('ans');
       baseMarket(f, S, D);
-      youCurve(f, S, D, p.c2 === 'D' ? Dl(p) : Sl(p), g.k, p.c2 === 'D' ? 'D_1' : 'S_1');
+      youCurve(f, S, D, p.c2 === 'D' ? Dl(p) : Sl(p), g.k, p.c2 === 'D' ? 'D′' : 'S′');
       if (f.ghostOn() && g.pt) { D.ghost(g.pt.x, g.pt.y, { op: f.gOp() }); DI.youTag(f, D, g.pt.x, g.pt.y); }
       if (t > 0) {
         DI.drawLine(D, S, s.l1, { c: p.c2 === 'D' ? DEM : SUP, w: 5, pr: t });
-        DI.nameLine(D, S, p.c2 === 'D' ? 'D_1' : 'S_1', s.l1, p.c2 === 'D' ? [0.12, 0.2, 0.3] : [0.85, 0.75, 0.65], { c: p.c2 === 'D' ? C.tBlue : C.tGreen, op: t });
+        DI.nameLine(D, S, p.c2 === 'D' ? 'D′' : 'S′', s.l1, p.c2 === 'D' ? [0.12, 0.2, 0.3] : [0.85, 0.75, 0.65], { c: p.c2 === 'D' ? C.tBlue : C.tGreen, op: t });
         var l = f.t('lab');
         if (l > 0) {
           D.drop(s.E1.q, s.E1.P, { op: l, c: C.soft, reg: false });
@@ -242,7 +242,7 @@
         total: total, msg: msg, rows: rows,
         why: (p.kind === 'h' ? 'A change of ' + p.amt + ' units at every price moves the curve sideways by ' + p.amt + '; on a line with slope ' + num(l.b, 2) + ' that is the same as moving it ' + (s.off > 0 ? 'up' : 'down') + ' by ' + money(Math.abs(s.off)) + '. '
           : 'A change of ' + money(p.amt) + ' per unit moves every point of the curve ' + (s.off > 0 ? 'up' : 'down') + ' by ' + money(p.amt) + '. ') +
-          'The new curve is <b>' + eqn(s.l1, p.c2 === 'D' ? 'D_1' : 'S_1').replace(/_1/, '<sub>1</sub>') + '</b>. Setting it equal to ' + eqn(other, p.c2 === 'D' ? 'S' : 'D') + ' gives Q = ' + num(s.E1.q, 2) + ' and P = ' + money(s.E1.P) + '.'
+          'The new curve is <b>' + eqn(s.l1, p.c2 === 'D' ? 'D′' : 'S′') + '</b>. Setting it equal to ' + eqn(other, p.c2 === 'D' ? 'S' : 'D') + ' gives Q = ' + num(s.E1.q, 2) + ' and P = ' + money(s.E1.P) + '.'
       };
     }
   });
