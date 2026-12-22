@@ -1,15 +1,15 @@
 /* "Marginal cost is a slope": a continuous, film-style animation in the
-   spirit of 3Blue1Brown. Course firm: TC = q^3/3 - 2q^2 + 7q + 5,
-   MC = q^2 - 4q + 7. Act 1: the secant through q = 3 shrinks into the
-   tangent (slope -> MC(3) = 4). Act 2: the tangent slides along TC while its
+   spirit of 3Blue1Brown. Textbook benchmark firm (Ch 6-7): STC = 64 + 10q - 4q^2 + q^3,
+   SMC = 10 - 8q + 3q^2. Act 1: the secant through q = 4 shrinks into the
+   tangent (slope -> SMC(4) = 26). Act 2: the tangent slides along TC while its
    slope traces the MC curve below. Window.Tangent.mount(el). */
 (function () {
   var NS = 'http://www.w3.org/2000/svg', uid = 0;
-  var TC = function (q) { return q * q * q / 3 - 2 * q * q + 7 * q + 5; };
-  var MC = function (q) { return q * q - 4 * q + 7; };
+  var TC = function (q) { return 64 + 10 * q - 4 * q * q + q * q * q; };
+  var MC = function (q) { return 10 - 8 * q + 3 * q * q; };
   var C = { bg: '#16191d', axis: '#8a9399', ink: '#eef0ec', soft: '#a9b1b5', tc: '#6cb4ee', sec: '#f2b84b', mc: '#e8637a', dim: '#3a4046' };
   var W = 800, H = 680, X0 = 80, X1 = 760, Q1 = 5.6;
-  var top = { y0: 300, y1: 30, v1: 46 }, bot = { y0: 610, y1: 370, v1: 16 };
+  var top = { y0: 300, y1: 30, v1: 180 }, bot = { y0: 610, y1: 370, v1: 60 };
   var sx = function (q) { return X0 + (X1 - X0) * q / Q1; };
   var sy = function (p, v) { return p.y0 + (p.y1 - p.y0) * v / p.v1; };
   var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
@@ -40,8 +40,8 @@
     });
     for (var q = 1; q <= 5; q++) { var tk = el('text', { x: sx(q), y: bot.y0 + 8 + fs(17), fill: C.soft, 'font-size': fs(17), 'text-anchor': 'middle' }, svg); tk.textContent = q; }
     var ql = el('text', { x: X1, y: bot.y0 + 14 + fs(17) * 2.1, fill: C.soft, 'font-size': fs(18), 'text-anchor': 'end' }, svg); ql.textContent = 'quantity, q';
-    var lt = el('text', { x: X0 + 10, y: top.y1 + 4, fill: C.tc, 'font-size': fs(22), 'font-weight': 700 }, svg); lt.textContent = 'Total cost';
-    var lb = el('text', { x: X0 + 10, y: bot.y1 + 4, fill: C.mc, 'font-size': fs(22), 'font-weight': 700 }, svg); lb.textContent = 'Marginal cost = slope of total cost';
+    var lt = el('text', { x: X0 + 10, y: top.y1 + 4, fill: C.tc, 'font-size': fs(22), 'font-weight': 700 }, svg); lt.textContent = 'Total cost, STC';
+    var lb = el('text', { x: X0 + 10, y: bot.y1 + 4, fill: C.mc, 'font-size': fs(22), 'font-weight': 700 }, svg); lb.textContent = 'Marginal cost, SMC = slope of STC';
     el('path', { d: path(TC, 0, Q1, top), fill: 'none', stroke: C.tc, 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
     var mcGhost = el('path', { d: path(MC, 0.3, 5.4, bot), fill: 'none', stroke: C.dim, 'stroke-width': 3, 'stroke-dasharray': '6 8', opacity: 0 }, svg);
     var mcTrace = el('path', { fill: 'none', stroke: C.mc, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, svg);
@@ -76,36 +76,36 @@
       var t = now - t0, m;
       if (t < T2) { // act 1: shrink the secant
         var u = ease(Math.max(0, Math.min(1, (t - T1) / (T2 - T1))));
-        var dq = 2 * Math.pow(0.004, u); // 2 down to 0.008
-        m = secant(3, dq);
+        var dq = 1.5 * Math.pow(0.004, u); // 1.5 down to 0.006
+        m = secant(4, dq);
         read.textContent = 'slope = ' + m.toFixed(2);
         read2.textContent = '\u0394q = ' + (dq < 0.01 ? dq.toFixed(3) : dq.toFixed(2));
-        cap.textContent = t < T1 ? 'Start at q = 3 and make one more unit. The cost of that unit is the rise over the run.'
-          : 'Now make the extra step smaller and smaller. The line settles into the tangent, and its slope settles at $4.';
+        cap.textContent = t < T1 ? 'The textbook\u2019s benchmark firm, at q = 4. Make more output: the extra cost per unit is the rise over the run.'
+          : 'Now make the extra step smaller and smaller. The line settles into the tangent, and its slope settles at $26.';
       } else if (t < T3) { // pause on the tangent, drop to MC
-        m = secant(3, 0.0001);
-        read.textContent = 'slope = 4.00'; read2.textContent = 'MC(3) = 4';
+        m = secant(4, 0.0001);
+        read.textContent = 'slope = 26.00'; read2.textContent = 'SMC(4) = 26';
         var v = (t - T2) / (T3 - T2);
-        M.setAttribute('opacity', 1); M.setAttribute('cx', sx(3)); M.setAttribute('cy', sy(bot, 4) + (1 - ease(v)) * -40);
-        drop.setAttribute('x1', sx(3)); drop.setAttribute('y1', sy(top, TC(3))); drop.setAttribute('x2', sx(3)); drop.setAttribute('y2', sy(bot, 4));
-        cap.textContent = 'That slope is marginal cost: at q = 3, the next unit costs $4. Plot it below.';
+        M.setAttribute('opacity', 1); M.setAttribute('cx', sx(4)); M.setAttribute('cy', sy(bot, 26) + (1 - ease(v)) * -40);
+        drop.setAttribute('x1', sx(4)); drop.setAttribute('y1', sy(top, TC(4))); drop.setAttribute('x2', sx(4)); drop.setAttribute('y2', sy(bot, 26));
+        cap.textContent = 'That slope is marginal cost: at q = 4, the next unit costs $26. Plot it below.';
       } else { // act 2: slide the tangent, trace MC
         var w = ease(Math.min(1, (t - T3) / (T4 - T3)));
-        var q = 3 + (w < 0.25 ? -w / 0.25 * 2.6 : -2.6 + (w - 0.25) / 0.75 * 5.0); // 3 -> 0.4 -> 5.4
+        var q = 4 + (w < 0.25 ? -w / 0.25 * 3.6 : -3.6 + (w - 0.25) / 0.75 * 5.0); // 4 -> 0.4 -> 5.4
         m = secant(q, 0.0001);
-        var lo = w < 0.25 ? q : 0.4, hi = w < 0.25 ? 3 : q;
+        var lo = w < 0.25 ? q : 0.4, hi = w < 0.25 ? 4 : q;
         mcTrace.setAttribute('d', path(MC, lo, Math.max(lo + 0.001, hi), bot));
         mcGhost.setAttribute('opacity', 0.6);
         M.setAttribute('cx', sx(q)); M.setAttribute('cy', sy(bot, MC(q)));
         drop.setAttribute('x1', sx(q)); drop.setAttribute('y1', sy(top, TC(q))); drop.setAttribute('x2', sx(q)); drop.setAttribute('y2', sy(bot, MC(q)));
         read.textContent = 'slope = ' + m.toFixed(2); read2.textContent = 'q = ' + q.toFixed(2);
-        cap.textContent = q < 2.2 && w > 0.2 ? 'Where total cost flattens out, the slope is smallest: marginal cost bottoms out at $3 when q = 2.'
+        cap.textContent = q < 1.9 && w > 0.2 ? 'Where total cost flattens out, the slope is smallest: marginal cost bottoms out at about $4.67, near q = 1.33.'
           : w < 0.25 ? 'Slide the tangent along total cost. Wherever it goes, its slope is the height of marginal cost.'
-          : 'Where total cost bends upward, the slope climbs, and so does marginal cost. Every point on MC is a slope on TC.';
+          : 'Where total cost bends upward, the slope climbs, and so does marginal cost. Every point on SMC is a slope on STC.';
       }
       if (t < T4 + 400) raf = requestAnimationFrame(frame); else { btn.textContent = 'Replay'; btn.disabled = false; }
     }
-    function reset() { cancelAnimationFrame(raf); mcTrace.setAttribute('d', ''); mcGhost.setAttribute('opacity', 0); M.setAttribute('opacity', 0); drop.setAttribute('x1', 0); drop.setAttribute('x2', 0); drop.setAttribute('y1', 0); drop.setAttribute('y2', 0); var m = secant(3, 2); read.textContent = 'slope = ' + m.toFixed(2); read2.textContent = '\u0394q = 2.00'; cap.textContent = 'How does a curve have a slope at a single point? Press play.'; }
+    function reset() { cancelAnimationFrame(raf); mcTrace.setAttribute('d', ''); mcGhost.setAttribute('opacity', 0); M.setAttribute('opacity', 0); drop.setAttribute('x1', 0); drop.setAttribute('x2', 0); drop.setAttribute('y1', 0); drop.setAttribute('y2', 0); var m = secant(4, 1.5); read.textContent = 'slope = ' + m.toFixed(2); read2.textContent = '\u0394q = 1.50'; cap.textContent = 'How does a curve have a slope at a single point? Press play.'; }
     btn.addEventListener('click', function () { reset(); btn.textContent = 'Playing'; btn.disabled = true; t0 = performance.now(); raf = requestAnimationFrame(frame); });
     reset();
   }
