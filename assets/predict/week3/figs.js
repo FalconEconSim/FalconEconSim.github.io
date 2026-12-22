@@ -117,8 +117,8 @@
   var f31 = stackSpec({
     key: 'f31', num: '3.2', book: 'Textbook Fig 3.1', topic: 'Two-panel demand derivation', short: 'Deriving demand', model: M.derive,
     axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' },
-    film: { name: 'fig31-demand', label: 'Animation: building a demand curve', title: 'Watch first, 40 seconds',
-      caption: 'The price of X falls from $6 to $1. Each time the budget line pivots outward, her best bundle moves, and that bundle drops straight down onto the demand curve below.' },
+    film: { name: 'fig31-demand', label: 'Animation: building a demand curve', title: 'Watch first, 36 seconds',
+      caption: 'The price of a ride falls from $3 to $2 to $1. Each time the budget line pivots outward, Maria\'s best bundle moves right (10, 15, then 30 rides), and that bundle drops straight down onto her demand curve below.' },
     question: function (f) { return PX + ' ' + f31Words(f.p) + ' from ' + money(f.p.P0) + ' to ' + money(f.p.P1) + '. Where does she end up, on both graphs?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -280,7 +280,7 @@
       var p = f.p; return 'U = ' + fixed(M.util.cdU(p.a, x, y), 2) + (f.exploring ? ', costs ' + money(p.P1 * x + p.Py * y) + ' at ' + money(p.P1) : '');
     } },
     film: { name: 'fig32-slutsky', label: 'Animation: Hicks decomposition', title: 'Watch first, 39 seconds',
-      caption: 'The price of X falls from $3 to $1.50 and her best bundle moves from A to B. A compensated budget line at the new prices, tangent to the original indifference curve at C, splits the move into a substitution effect (A to C) and an income effect (C to B).' },
+      caption: 'The price of a ride falls from $2 to $1 and Maria\'s best bundle moves from A = (15, 10) to B = (30, 10). A compensated budget line at the new prices, tangent to the original indifference curve at C = (21.21, 7.07), splits the move into a substitution effect (A to C, +6.21) and an income effect (C to B, +8.79).' },
     question: 'Split her move from A to B into a substitution effect and an income effect.',
     setup: function (f) {
       var p = f.p, s = f.sol;

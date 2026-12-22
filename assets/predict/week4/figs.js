@@ -236,8 +236,8 @@
   }
   var f43 = {
     key: 'f43', num: '4.3', book: 'Textbook Fig 4.3', topic: 'Elasticity and total revenue', short: 'Revenue rectangle', model: M.revenue, axes: AX,
-    film: { name: 'fig43-elasticity-revenue', label: 'Animation: elasticity and revenue', title: 'Watch first, 43 seconds',
-      caption: 'An earlier example demand, Q = 100 - 2P: the revenue rectangle P x Q grows while demand is elastic, peaks at $1,250 at the unit-elastic midpoint, and shrinks once demand turns inelastic. Then find the peak yourself on the textbook\'s Q = 100 - 10P.' },
+    film: { name: 'fig43-elasticity-revenue', label: 'Animation: elasticity and revenue', title: 'Watch first, 42 seconds',
+      caption: 'Along Q = 100 - 10P the revenue rectangle P x Q grows while demand is elastic, peaks at $250 at the unit-elastic midpoint (P = $5, Q = 50), and shrinks once demand turns inelastic. Then find the peak yourself.' },
     question: function (f) { return 'The price is ' + money(f.p.P0) + '. Would a cut raise or lower revenue? Drag the price to where revenue is highest.'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -642,8 +642,8 @@
   }
   var f48 = {
     key: 'f48', num: '4.7', book: 'Textbook Fig 4.7, Examples 4.5 and 4.6', topic: 'Market demand', short: 'Market demand', model: M.market, axes: AX,
-    film: { name: 'fig48-market-demand', label: 'Animation: market demand, horizontal summation', title: 'Watch first, 40 seconds',
-      caption: 'A price line sweeps down. At each price the two buyers\' quantities are laid end to end, and the market curve kinks at $12, where the second buyer starts to buy (an earlier example: Q = 30 - P and Q = 24 - 2P). Then build the textbook\'s Example 4.5 yourself.' },
+    film: { name: 'fig48-market-demand', label: 'Animation: market demand, horizontal summation', title: 'Watch first, 39 seconds',
+      caption: 'A price line sweeps down. At each price the two buyers\' quantities, Q1 = 10 - 2P and Q2 = 8 - P, are laid end to end, and the market curve kinks at $5, where Buyer 1 starts to buy (at $4: 2 + 4 = 6). Then build it yourself.' },
     question: 'Build the market demand curve: where does it start, where does it kink, and where does it end?',
     setup: function (f) {
       var p = f.p;

@@ -89,8 +89,8 @@
     axes: { xtitle: 'Cooks L', ytitle: 'TP (hundreds of meals)', xname: 'L', yname: 'TP' }, aspect: 0.5, narrowAspect: 0.92, extraBottom: EXB,
     // rule 2: coordinates while asking; in Explore also MPL at that L (in the question MPL is what is asked)
     hover: { value: function (f, x) { return f.exploring && x > 0 ? TPM.MPL(f.p, x) : null; }, label: 'MP_L', dp: 2 },
-    film: { name: 'fig51-product-curves', label: 'Animation: total, marginal and average product (a general S-shaped TP)', title: 'Watch first, 46 seconds',
-      caption: 'Made before the course moved to the textbook\'s example: a general S-shaped TP = 1.5L&sup2; &minus; 0.1L&sup3;, not Maria\'s kitchen. A tangent slides along TP while its slope traces marginal product below; MP peaks at L = 5, falls, and reaches zero at L = 10 (the crowded workplace of &sect;5.3.3). The average product part is beyond the chapter.' },
+    film: { name: 'fig51-product-curves', label: 'Animation: marginal product', title: 'Watch first, 37 seconds',
+      caption: 'Maria\'s kitchen with 8 oven-hours: a tangent slides along total product q = &radic;(8L) while its slope, MP<sub>L</sub> = &radic;(2/L), traces out below. It is 1 at 2 cooks and 0.5 at 8: diminishing marginal product, though MP<sub>L</sub> never reaches zero.' },
     question: function (f) { var p = f.p; return 'Where is the slope of TP, the marginal product MP<sub>L</sub>, equal to ' + num(p.m1, 2) + ', and where is it ' + num(p.m2, 2) + '?'; },
     setup: function (f) {
       var p = f.p;

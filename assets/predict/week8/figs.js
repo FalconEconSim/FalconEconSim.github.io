@@ -413,7 +413,7 @@
   var f84 = {
     key: 'f84', num: '8.4', book: 'Textbook Figs 8.5 and 8.6, Example 8.5', topic: 'Monopoly two-step rule', short: 'Monopoly two-step', model: M.mono, axes: AX, aspect: 0.8,
     film: { name: 'fig84-monopoly', label: 'Animation: Monopoly in two steps', title: 'Watch first, 41 seconds',
-      caption: 'With demand P = 10 - Q and marginal cost $2, the monopolist sets MR = MC to choose Q = 4, then reads the price, $6, off the demand curve. The film predates the textbook; the figure below uses its benchmark, MC = $4.' },
+      caption: 'With demand P = 10 - Q and marginal cost $4, the monopolist sets MR = MC to choose Q = 3, then reads the price, $7, off the demand curve: profit $9 and a deadweight loss of $4.50.' },
     question: 'Find the monopoly outcome: draw MR, set MR = MC, then read the price.',
     setup: function (f) {
       var p = f.p, s = f.sol;

@@ -241,7 +241,7 @@
     key: 'f24', num: '2.4', book: 'Textbook Fig 2.2', topic: 'Income and price changes', short: 'Shift or pivot', model: M.shift, axes: AXA, aspect: 0.8,
     hover: { when: function (f) { return f.exploring; }, snap: 0.5, value: function (f, x, y) { var s = f.sol; return costText(s.Px * x + s.Py * y, s.I); } },
     film: { name: 'fig24-budget-shifts', label: 'Animation: shift or pivot', title: 'Watch first, 44 seconds',
-      caption: 'An income change slides the budget line out without changing its slope. A price change swings it around the other good\'s intercept. Then try one yourself.' },
+      caption: 'Amanda\'s budget line is 4X + 5Y = 200. An income rise to $300 slides it out without changing its slope, -0.8. A fall in the price of food to $2 swings it around the clothing intercept and flattens it to -0.4. Then try one yourself.' },
     question: function (f) { return M.shift.CHANGES[f.p.type].name + ' ' + f.p.m + '%. Where does her new budget line go?'; },
     setup: function (f) {
       var s = f.sol, t = changeText(f.p, s);
@@ -334,7 +334,7 @@
     key: 'f25', num: '2.5', book: 'Textbook Fig 2.3', topic: 'The consumer optimum', short: 'Consumer optimum', model: M.optimum, axes: AXA, aspect: 0.8,
     hover: { snap: 0.1, value: function (f, x, y) { return 'U = ' + fixed(M.util.cdU(f.p.a, x, y), 2) + ', costs ' + money(f.p.Px * x + f.p.Py * y); } },
     film: { name: 'fig25-consumer-optimum', label: 'Animation: finding the best bundle', title: 'Watch first, 36 seconds',
-      caption: 'She walks along her budget line, reaching higher indifference curves, until the curve just touches the line. Then find the best bundle yourself.' },
+      caption: 'Amanda walks along her budget line from D = (10, 32) and from B = (40, 8), reaching higher indifference curves, until the curve just touches the line at C = (25, 20), where |MRS| = PX / PY = 0.8. Then find the best bundle yourself.' },
     question: 'Which bundle is her best choice?',
     setup: function (f) {
       var p = f.p;

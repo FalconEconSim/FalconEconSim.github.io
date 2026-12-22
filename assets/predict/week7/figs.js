@@ -518,8 +518,8 @@
       if (!f.exploring || x < 0.05) return t;
       return t + '\nSMC ' + d2(F.smc(f.p, x)) + ', AVC ' + d2(F.avc(f.p, x));
     } },
-    film: { name: 'fig75-supply-emergence', label: 'Animation: where supply comes from', title: 'Watch first, 44 seconds',
-      caption: 'A price line rises across the firm\'s cost curves. Below the $4 shutdown price the firm supplies nothing; above it, it produces where P = SMC, and each (q, P) pair traces the supply curve. Then build it yourself.' },
+    film: { name: 'fig75-supply-emergence', label: 'Animation: where supply comes from', title: 'Watch first, 45 seconds',
+      caption: 'A price line rises across the benchmark firm\'s cost curves. Below the $6 shutdown price (minimum AVC) the firm supplies nothing; above it, it produces where P = SMC, and each (q, P) pair traces the supply curve. Then build it yourself.' },
     question: function (f) { return 'Where does this firm\'s supply curve start, and how much does it supply at ' + money(f.p.Pt) + '?'; },
     setup: function (f) {
       var p = f.p;
@@ -970,8 +970,8 @@
     } },
     key: 'f79', num: '7.7', book: 'Textbook Fig 7.6, Example 7.4', topic: 'Long-run entry and exit', short: 'Entry and exit', model: LR,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.95, maxH: 640,
-    film: { name: 'fig79-entry-exit', label: 'Animation: long-run entry and exit', title: 'Watch first, 35 seconds',
-      caption: 'Demand rises in a competitive industry in long-run equilibrium. Price jumps to $6.40 and each firm earns a profit; new firms enter and push supply right until price is back at the $5.51 minimum of average cost. Then predict it yourself.' },
+    film: { name: 'fig79-entry-exit', label: 'Animation: long-run entry and exit', title: 'Watch first, 39 seconds',
+      caption: 'Demand for honey rises in a market of 100 farms in long-run equilibrium at $26. Price jumps to $45 and each farm earns $86; new farms enter and push supply right until price is back at min LAC, $26, with 144 farms. Then predict it yourself.' },
     question: function (f) { return 'Demand has ' + (f.sol.rise ? 'risen' : 'fallen') + ' to D′. Where does the market end up in the long run, and with how many firms?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;

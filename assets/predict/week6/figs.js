@@ -485,8 +485,8 @@
     axes: function (f) { var u = unit66(f.p); return { xtitle: u === 'dozen' ? 'q (thousands of dozens a week)' : u === 'meal' ? 'q (hundreds of meals)' : 'q (output)', ytitle: '$ per ' + u, yname: 'AC' }; },
     // rule 2: the pointer's q and LAC; LAC is the drawing's answer, so it shows only in Explore
     hover: { snap: { x: 0.1, y: 0.1 }, value: function (f, x) { if (!f.exploring || x < f.sol.qa) return null; return 'LAC = ' + m2(E.LAC(f.p, x)); } },
-    film: { name: 'fig66-lrac-envelope', label: 'Animation: long-run average cost', title: 'Watch first, 50 seconds',
-      caption: 'Six plant sizes give six U-shaped short-run cost curves. As output grows, the marker always sits on the cheapest plant and traces the lower envelope: the long-run average cost curve. The film\'s plants all bottom out at the same cost, the constant-returns case of textbook Fig 6.5; the figure below uses the bakery chain of textbook Fig 6.6, whose LAC is U-shaped. Then draw one yourself.' },
+    film: { name: 'fig66-lrac-envelope', label: 'Animation: long-run average cost', title: 'Watch first, 52 seconds',
+      caption: 'Four bakery plants give four U-shaped ATC curves. As output grows, the marker sits on the cheapest plant and traces the lower envelope, the U-shaped LAC, lowest at $9 at q = 8. Left of q = 8 each ATC touches LAC on its falling part, right of it on its rising part. Then draw it yourself.' },
     question: 'The firm can build a plant of any size; four are drawn. Draw its long-run average cost curve.',
     setup: function (f) {
       var p = f.p;
