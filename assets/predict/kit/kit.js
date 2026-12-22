@@ -733,6 +733,7 @@
     root.innerHTML = film +
       '<header class="fig-head">' +
       '<p class="fig-num">Figure ' + esc(spec.num) + '<span>' + esc(spec.topic || '') + '</span></p>' +
+      (spec.book ? '<p class="fig-book">' + esc(spec.book) + '</p>' : '') +   // the matching textbook figure / example (spec.book)
       '<h2 class="q" id="q-' + f.id + '"></h2>' +
       '<p class="setup"></p>' +
       '</header>' +

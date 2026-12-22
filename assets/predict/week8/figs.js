@@ -89,7 +89,7 @@
      8.1  CS / PS triangle anatomy: a price held away from P*
      ===================================================================== */
   var f81 = {
-    key: 'f81', num: '8.1', topic: 'CS/PS triangle anatomy', short: 'CS, PS and DWL', model: M.welfare, axes: AX,
+    key: 'f81', num: '8.1', book: 'Textbook Figs 8.1 and 8.2, Examples 8.1 and 8.2', topic: 'CS/PS triangle anatomy', short: 'CS, PS and DWL', model: M.welfare, axes: AX,
     question: function (f) { return 'The price is held at ' + money(f.p.P) + '. How many units actually change hands?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -182,7 +182,7 @@
      8.2  Transfer vs destruction
      ===================================================================== */
   var f82 = {
-    key: 'f82', num: '8.2', topic: 'Transfer vs. destruction: the DWL decomposition', short: 'Transfer vs DWL', model: M.transfer, axes: AX,
+    key: 'f82', num: '8.2', book: 'Textbook Fig 8.7', topic: 'Transfer vs. destruction: the DWL decomposition', short: 'Transfer vs DWL', model: M.transfer, axes: AX,
     question: function (f) { return 'Output is held at Q = ' + num(f.p.Q, 2) + '. Split what consumers lose: the transfer, and the value destroyed.'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -274,7 +274,7 @@
      8.3  Trade and tariffs
      ===================================================================== */
   var f83 = {
-    key: 'f83', num: '8.3', topic: 'Trade and tariffs: welfare effects', short: 'Trade and tariffs', model: M.tariff, axes: AX, aspect: 0.82, narrowAspect: 1.25,
+    key: 'f83', num: '8.3', book: 'Textbook Figs 8.3 and 8.4, Examples 8.3 and 8.4', topic: 'Trade and tariffs: welfare effects', short: 'Trade and tariffs', model: M.tariff, axes: AX, aspect: 0.82, narrowAspect: 1.25,
     question: function (f) { return 'The country trades at a world price of ' + money(f.p.Pw) + '. Add a ' + money(f.p.t) + ' tariff: where do the domestic price, production and consumption go?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -411,7 +411,7 @@
       ': MR = ' + money(u.mr) + (u.mr < p.c ? ', below its ' + money(p.c) + ' cost' : '') + '.';
   }
   var f84 = {
-    key: 'f84', num: '8.4', topic: 'Monopoly two-step rule', short: 'Monopoly two-step', model: M.mono, axes: AX, aspect: 0.8,
+    key: 'f84', num: '8.4', book: 'Textbook Figs 8.5 and 8.6, Example 8.5', topic: 'Monopoly two-step rule', short: 'Monopoly two-step', model: M.mono, axes: AX, aspect: 0.8,
     film: { name: 'fig84-monopoly', label: 'Animation: Monopoly in two steps', title: 'Watch first, 41 seconds',
       caption: 'With demand P = 10 - Q and marginal cost $2, the monopolist sets MR = MC to choose Q = 4, then reads the price, $6, off the demand curve. The film predates the textbook; the figure below uses its benchmark, MC = $4.' },
     question: 'Find the monopoly outcome: draw MR, set MR = MC, then read the price.',
@@ -517,7 +517,7 @@
     },
     explore: {
       init: function (f) { f.ex.mode = 'demand'; f.ex.unit = 'off'; },
-      hint: 'Step the demand intercept a and the cost c. Flip to the common mistake to see how reading the price from MR understates it, or show the gain and loss from selling one more unit (Fig 8.5).',
+      hint: 'Step the demand intercept a and the cost c. Flip to the common mistake to see how reading the price from MR understates it, or show the gain and loss from selling one more unit (textbook Fig 8.5).',
       controls: function (f) {
         var amax = Math.min(16, Math.floor(f.dom.Y * 0.95));
         return [
@@ -541,7 +541,7 @@
   // rule 3: every point on this curve earns the same profit (P - MC)Q; the one that just touches demand is the best
   var pull85 = isoPull('pi', M.compare, function () { return 0; }, { ray: function (f) { return [0.2 * f.sol.Qc, f.p.c + 0.7 * (f.p.a - f.p.c)]; } });
   var f85 = {
-    key: 'f85', num: '8.5', topic: 'Competition vs. monopoly welfare comparator', short: 'Competition vs monopoly', model: M.compare, axes: AX,
+    key: 'f85', num: '8.5', book: 'Textbook Table 8.2', topic: 'Competition vs. monopoly welfare comparator', short: 'Competition vs monopoly', model: M.compare, axes: AX,
     question: 'A monopolist takes over this competitive market. Without MR: drag the price to where its profit rectangle is biggest.',
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -644,7 +644,7 @@
     }
   }
   var f87 = {
-    key: 'f87', num: '8.7', topic: 'Perfect price discrimination: anatomy', short: 'Perfect price discrimination', model: M.ppd, axes: AX,
+    key: 'f87', num: '8.6', book: 'Textbook Fig 8.8', topic: 'Perfect price discrimination: anatomy', short: 'Perfect price discrimination', model: M.ppd, axes: AX,
     question: 'The monopolist can now charge every buyer exactly their willingness to pay. How far down demand does it sell?',
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -733,7 +733,7 @@
     qs.forEach(function (q) { var P = p.a - q; if (P > p.c && q > prev) D.area(box(prev, p.c, q, P), o); prev = q; });
   }
   var f88 = {
-    key: 'f88', num: '8.8', topic: 'Block pricing: a quantity-discount schedule (beyond the chapter)', short: 'Block pricing', model: M.blocks, axes: AX,
+    key: 'f88', num: '8.7', topic: 'Block pricing: a quantity-discount schedule (beyond the chapter)', short: 'Block pricing', model: M.blocks, axes: AX,
     question: function (f) { return 'The firm sells in ' + f.p.n + ' price blocks. Where should each block end?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -824,7 +824,7 @@
   // it touches group 1's demand at that group's best profit and group 2's demand at its own
   var pull89 = isoPull('pi', M.separate, function () { return 0; }, { ray: function (f) { return [0.3 * f.dom.X, f.p.c + 0.18 * (f.p.a2 - f.p.c)]; } });
   var f89 = {
-    key: 'f89', num: '8.9', topic: 'Third-degree price discrimination: two groups', short: 'Third degree', model: M.separate, axes: AX, narrowAspect: 1.3,
+    key: 'f89', num: '8.8', book: 'Textbook Figs 8.9 and 8.10, Examples 8.6 and 8.7', topic: 'Third-degree price discrimination: two groups', short: 'Third degree', model: M.separate, axes: AX, narrowAspect: 1.3,
     question: 'The firm can tell two groups apart and stop resale. Set the profit-maximizing price for each group.',
     setup: function (f) {
       var p = f.p, s = f.sol;

@@ -198,7 +198,7 @@
     origin: function (f) { return [0.5 * f.dom.X, -60 * f.dom.Y]; },
     ray: function (f) { return [0.8 * f.dom.X, 0.4 * f.dom.Y]; } });
   var f71 = {
-    key: 'f71', num: '7.1', topic: 'Profit landscape (TR vs TC)', short: 'TR vs TC', model: L71,
+    key: 'f71', num: '7.1', book: 'Textbook Fig 7.1, Example 7.1', topic: 'Profit landscape (TR vs TC)', short: 'TR vs TC', model: L71,
     axes: { xtitle: 'Quantity, q', ytitle: 'Revenue and cost ($)', xname: 'q', yname: null }, aspect: 0.7,
     // rule 2: profit at the output under the pointer. It is the gap TR - TC a student would measure by hand
     // (the plum bar already shows it), so it shows while guessing too.
@@ -314,7 +314,7 @@
      ===================================================================== */
   var R72 = M.rect;
   var f72 = {
-    key: 'f72', num: '7.2', topic: 'Profit rectangle anatomy', short: 'Profit rectangle', model: R72, axes: AXQ,
+    key: 'f72', num: '7.2', book: 'Textbook Fig 7.2', topic: 'Profit rectangle anatomy', short: 'Profit rectangle', model: R72, axes: AXQ,
     // rule 2: coordinates while guessing (SAC at q would be the bottom edge itself); in Explore also the
     // cost per unit and the profit the firm would make at the hovered output
     hover: { snap: 0.05, text: function (f, x, y) {
@@ -411,7 +411,7 @@
       set: function (f, X, Y) { f.g[key] = clamp(Y, 0.5, f.dom.Y - 0.5); f.g[flag] = true; } };
   }
   var f73 = {
-    key: 'f73', num: '7.3', topic: 'Shutdown decision zone map', short: 'Shutdown zones', model: Z73, axes: AXQ,
+    key: 'f73', num: '7.3', book: 'Textbook §7.3.3 and §7.4', topic: 'Shutdown decision zone map', short: 'Shutdown zones', model: Z73, axes: AXQ,
     // rule 2: coordinates while guessing (AVC or ATC under the pointer would read the minimums off: the
     // answer); in Explore the average costs at the hovered output too
     hover: { snap: 0.05, text: function (f, x, y) {
@@ -509,7 +509,7 @@
      ===================================================================== */
   var S75 = M.supply;
   var f75 = {
-    key: 'f75', num: '7.5', topic: 'Supply curve emergence', short: 'Firm supply', model: S75,
+    key: 'f75', num: '7.4', book: 'Textbook Fig 7.3, Example 7.3', topic: 'Supply curve emergence', short: 'Firm supply', model: S75,
     axes: { xtitle: 'Quantity supplied, q', ytitle: 'Price and cost ($)' },
     // rule 2: coordinates while guessing (SMC under the pointer would read the answer off); in Explore SMC
     // and AVC at the hovered output too
@@ -652,7 +652,7 @@
       var pf = f.predicting || CH.SC[f.p.sc].dem ? PF0 : CH.pf(f.sol.a1);
       return 'q = ' + fixed(l[0], 2) + ', ' + d2(l[1]) + '\nSMC ' + d2(F.smc(pf, l[0])) + ', ATC ' + d2(F.atc(pf, l[0]));
     } },
-    key: 'f77', num: '7.7', topic: 'Three-panel demand shock', short: 'Three panels', model: CH,
+    key: 'f77', num: '7.6', book: 'Textbook Fig 7.5', topic: 'Three-panel demand shock', short: 'Three panels', model: CH,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.56, narrowAspect: 2.3, maxH: 560,
     question: function (f) { return CH.SC[f.p.sc].name + '. Trace it through all three panels.'; },
     setup: function (f) {
@@ -841,7 +841,7 @@
      ===================================================================== */
   var M78 = M.market;
   var f78 = {
-    key: 'f78', num: '7.8', topic: 'Market supply builder', short: 'Market supply', model: M78,
+    key: 'f78', num: '7.5', book: 'Textbook Fig 7.4', topic: 'Market supply builder', short: 'Market supply', model: M78,
     axes: { xtitle: 'Market quantity, Q', ytitle: 'Price ($)' },
     // rule 2: coordinates while guessing (market supply at the hovered price is the answer); in Explore the
     // market quantity supplied at the hovered price too
@@ -968,7 +968,7 @@
       var p = f.p, st = LR.at(p, f.exploring ? Math.round(f.ex.n) : p.n0, p.A1), q = l[0];
       return 'q = ' + fixed(q, 2) + ', ' + d2(l[1]) + '\nprofit at ' + money(st.P) + ': ' + d2(q * st.P - F.tc(p, q)) + '\nATC ' + d2(F.atc(p, q)) + ', LAC ' + d2(F.lac(p, q));
     } },
-    key: 'f79', num: '7.9', topic: 'Long-run entry and exit', short: 'Entry and exit', model: LR,
+    key: 'f79', num: '7.7', book: 'Textbook Fig 7.6, Example 7.4', topic: 'Long-run entry and exit', short: 'Entry and exit', model: LR,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.95, maxH: 640,
     film: { name: 'fig79-entry-exit', label: 'Animation: long-run entry and exit', title: 'Watch first, 35 seconds',
       caption: 'Demand rises in a competitive industry in long-run equilibrium. Price jumps to $6.40 and each firm earns a profit; new firms enter and push supply right until price is back at the $5.51 minimum of average cost. Then predict it yourself.' },
@@ -1102,5 +1102,5 @@
     }
   };
 
-  window.W7FIGS = [f71, f72, f73, f75, f77, f78, f79];
+  window.W7FIGS = [f71, f72, f73, f75, f78, f77, f79];
 })();

@@ -115,7 +115,7 @@
     step: function (f) { return uStep(f.sol.U1); } });
   function f31Top(f, x, y) { var p = f.p; return topText(x, y) + '\nU = ' + fixed(M.util.cdU(p.a, x, y), 2) + ', costs ' + money(p.P1 * x + p.Py * y); }
   var f31 = stackSpec({
-    key: 'f31', num: '3.1', topic: 'Two-panel demand derivation', short: 'Deriving demand', model: M.derive,
+    key: 'f31', num: '3.2', book: 'Textbook Fig 3.1', topic: 'Two-panel demand derivation', short: 'Deriving demand', model: M.derive,
     axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' },
     film: { name: 'fig31-demand', label: 'Animation: building a demand curve', title: 'Watch first, 40 seconds',
       caption: 'The price of X falls from $6 to $1. Each time the budget line pivots outward, her best bundle moves, and that bundle drops straight down onto the demand curve below.' },
@@ -273,7 +273,7 @@
     }
   }
   var f32 = {
-    key: 'f32', num: '3.2', topic: 'Hicks decomposition explorer', short: 'Hicks decomposition', model: M.slutsky, axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' }, aspect: 0.86,
+    key: 'f32', num: '3.5', book: 'Textbook Fig 3.5, Example 3.2', topic: 'Hicks decomposition explorer', short: 'Hicks decomposition', model: M.slutsky, axes: { xtitle: 'Rides, X', ytitle: 'Coffees, Y' }, aspect: 0.86,
     // rule 2: U at the point always (which curve it is on); its cost at the new prices only in Explore,
     // since the cheapest point of U1 at the new prices IS the compensated income the question asks for
     hover: { snap: 0.1, value: function (f, x, y) {
@@ -422,7 +422,7 @@
     step: 1, label: function (f, L) { return 'costs at least ' + money(L); },
     ray: function (f) { return [0.9 * f.dom.X, 0.3 * f.dom.Yt]; } });   // knob low on the right, away from the plum point above A
   var f33 = stackSpec({
-    key: 'f33', num: '3.3', topic: 'Income effects and demand shifts', short: 'Normal or inferior', model: M.income,
+    key: 'f33', num: '3.3', book: 'Textbook Figs 3.2 to 3.4', topic: 'Income effects and demand shifts', short: 'Normal or inferior', model: M.income,
     axes: function (f) { return f33Ax(f.p); },
     question: function (f) { return who(f.p) + '\'s budget ' + (f.sol.rise ? 'rises' : 'falls') + ' to ' + money(f.p.I1) + '. Where do ' + (f.p.type === 'normal' ? 'her' : 'his') + ' bundle and demand curve go?'; },
     setup: function (f) {
@@ -581,7 +581,7 @@
   function dLine(dq) { return function (q) { return (DRL.A + (dq || 0) - q) / DRL.B; }; }   // P as a function of Q
   function f34Psh(s) { return s.P0 >= 7 ? 2 : 9; }   // where the curve's own handle sits, away from the dot
   var f34 = {
-    key: 'f34', num: '3.4', topic: 'Shift vs. movement drill', short: 'Shift or movement', model: DRL,
+    key: 'f34', num: '3.1', book: 'Textbook §3.1.2', topic: 'Shift vs. movement drill', short: 'Shift or movement', model: DRL,
     axes: { xtitle: 'Quantity of X', ytitle: 'Price of X ($)' }, aspect: 0.74,
     question: function (f) { return f.sol.sc.t + ' Show it on the graph.'; },
     setup: function (f) {
@@ -705,7 +705,7 @@
   }
   function shareEq(p) { return '<span class="nw">s = 0.5 ' + (p.rel === 'sub' ? '+' : '-') + ' 0.06 (' + PY + ' - 4)</span>'; }
   var f35 = {
-    key: 'f35', num: '3.5', topic: 'Cross-price and demand function explorer', short: 'Substitutes or complements', model: CR,
+    key: 'f35', num: '3.4', topic: 'Cross-price and demand function explorer', short: 'Substitutes or complements', model: CR,
     axes: { xtitle: 'Quantity of X', ytitle: 'Price of X ($)' }, aspect: 0.74,
     question: function (f) { var p = f.p; return PY + ' ' + (p.Py1 > p.Py0 ? 'rises' : 'falls') + ' from ' + money(p.Py0) + ' to ' + money(p.Py1) + '. Where does her demand curve for X go?'; },
     setup: function (f) {
@@ -821,7 +821,7 @@
     return 'The income effect works against the substitution effect and is larger (|IE| &gt; |SE|): ' + sg(s.SE) + ' ' + sg(s.IE) + ' = ' + sg(s.TE) + ' lb. Rice is a Giffen good for this family: it buys less rice at the lower price, so its demand curve slopes up. That needs a strongly inferior good that takes a large share of a poor household\'s budget (rice was ' + money(k.P0 * k.A[0]) + ' of ' + money(k.I) + ').';
   }
   var f36 = {
-    key: 'f36', num: '3.6', topic: 'Normal, inferior and Giffen goods', short: 'Normal, inferior, Giffen', model: FU,
+    key: 'f36', num: '3.6', book: 'Textbook Figs 3.5 to 3.7', topic: 'Normal, inferior and Giffen goods', short: 'Normal, inferior, Giffen', model: FU,
     axes: function (f) { var k = FU.FULL[f.p.c]; return { xtitle: k.xtitle, ytitle: k.ytitle }; }, aspect: 0.86,
     exploreFirst: true,
     question: 'A price falls. How do the substitution and income effects add up for a normal, an ordinary inferior and a Giffen good?',
@@ -887,5 +887,5 @@
     }
   };
 
-  window.W3FIGS = [f31, f32, f33, f34, f35, f36];
+  window.W3FIGS = [f34, f31, f33, f35, f32, f36];
 })();

@@ -106,3 +106,26 @@ horizontal overflow.
 ## Kit-fix round (Nov 2026, after the switchover)
 
 Nothing to remove here. The rebuild drops two dead CSS rules (`.kw`, `.nm`, kept before by substring matching) and some empty comments; the page is otherwise unchanged. The builder now reports the text of each dropped bay: 2.3 ("What moves the line", the relative-price insight), 2.4 (the fuel-tax vs lump-sum real-world example and the "Quick test"), 2.8 ("What the triangle shows") and 2.9 (the full transitivity contradiction) lived in bays; most of it is said in the prose too, the fuel-tax example is not on the live page.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 2.1, 2.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-mrs-slider, sec-ic-cross, sec-budget, sec-shifts, sec-optimum, sec-mupd, sec-cobb, sec-ic-intro, sec-corner). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 2.8 | 2.1 | f28 | sec-mrs-slider | Textbook Ch 1, Fig 1.12, Example 1.12 |
+| 2.9 | 2.2 | f29 | sec-ic-cross | Textbook Ch 1, §1.4 |
+| 2.3 | 2.3 | f23 | sec-budget | Textbook Fig 2.1, Example 2.1 |
+| 2.4 | 2.4 | f24 | sec-shifts | Textbook Fig 2.2 |
+| 2.5 | 2.5 | f25 | sec-optimum | Textbook Fig 2.3 |
+| 2.6 | 2.6 | f26 | sec-mupd | Textbook Example 2.2 |
+| 2.1 | 2.7 | f21 | sec-ic-intro | Textbook Figs 2.4 to 2.7, Table 2.1 |
+| 2.10 | 2.8 | f210 | sec-corner | Textbook Fig 2.8, Examples 2.5 and 2.6 |
+
+The renumbering is a block of edits at the end of `lab/predict/week2/live-edits.json`, so this command rebuilds the live page exactly as it is (the block also carries the Dec 21 textbook-alignment changes, which had been made on the page directly and were missing from the edits):
+
+```
+node lab/predict/tools/build-live.js 2 sec-ic-intro=f21 sec-budget=f23 sec-shifts=f24 sec-optimum=f25 sec-mupd=f26 \
+  sec-mrs-slider=f28 sec-ic-cross=f29 sec-corner=f210 --keep-id sec-ic-types=f21 --keep-id sec-budget-viz=f23 \
+  --keep-id sec-optimum-viz=f25 --edits lab/predict/week2/live-edits.json --lede "Each figure asks one question. Answer it on the graph by tapping, dragging or drawing (your guess shows in plum), then press Reveal and watch the answer draw itself in. Point at a graph to read the numbers under the pointer; a dragged point always shows where it is."
+```

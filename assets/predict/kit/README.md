@@ -65,6 +65,7 @@ film player). `Kit.mount(specs, opts)` options: `store` (localStorage key for ta
 ```js
 {
   key: 'f23', num: '2.3', topic: 'The budget constraint', short: 'Budget line',   // short = index label
+  book: 'Textbook Fig 2.1, Example 2.1',   // optional: the matching textbook item, printed under 'Figure N.M' (num is display only; key is the stable id)
   model: M.budget,                 // see "Model" below
   axes: { xtitle: 'Good X', ytitle: 'Good Y' },  // or fn(f); also xfmt / yfmt (v => string), zero: false
   aspect: 0.8,                     // plot H/W on desktop (default 0.74); narrowAspect (1.02), maxH (640), extraBottom (px)

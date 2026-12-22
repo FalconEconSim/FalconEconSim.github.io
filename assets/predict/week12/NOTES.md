@@ -139,3 +139,19 @@ Aligned to the final Chapter 12 (naveen-chapters-2026-12-21/ch12_student.pdf).
   12.2), credit rationing, screening (Example 12.3), certification; new section 12.3 added through
   live-edits (not a classic-page section).
 - Film fig121 still says "Separating: only lemons trade" in its last narration line (not edited).
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 12.1, 12.2, ... in the order they appear on the page, and the page follows the chapter's section order (the order was already right). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 12.1 | 12.1 | f121 | sec-121 | Textbook Fig 12.1, Example 12.1 |
+| 12.2 | 12.2 | f122 | sec-122 | Textbook Fig 12.3 |
+| 12.3 | 12.3 | f123 | sec-123 | Textbook Fig 12.4, Table 12.1 |
+
+No edits were needed here: the numbers did not change. Rebuild command:
+
+```
+node lab/predict/tools/build-live.js 12 sec-121=f121 sec-122=f122 --edits lab/predict/week12/live-edits.json
+```

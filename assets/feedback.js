@@ -86,8 +86,17 @@
     }
     return {
       figure: number, figureTitle: topic, question: text(fig.querySelector(".q")),
-      section: text(h), anchor: fig.id || (sec && sec.id) || "",
+      section: text(h), anchor: fig.id || (sec && sec.id) || "", key: stableLabel(fig.id),
     };
+  }
+
+  // The GitHub label for a figure stays the number it had when the labels were made, read from the
+  // figure's stable id (f114 on the Week 11 page is "11.4"), even though the page now shows the figure
+  // under its chapter-order number (Figure 11.1). Returns "" when the id does not fit that pattern.
+  function stableLabel(id) {
+    var w = (location.pathname.match(/week(\d+)/) || [])[1], m = /^f(\d+)$/.exec(id || "");
+    if (!w || !m || m[1].indexOf(w) !== 0 || m[1].length <= w.length) return "";
+    return w + "." + m[1].slice(w.length);
   }
 
   function pageContext() {
@@ -265,7 +274,7 @@
     ensureCss();
     if (window.EC224Ask && window.EC224Ask.isOpen && window.EC224Ask.isOpen()) window.EC224Ask.close();
     var c = o.figure != null || o.question != null ? o : pageContext();
-    ctx = { figure: c.figure || "", figureTitle: c.figureTitle || "", question: c.question || "", section: c.section || "", anchor: c.anchor || "" };
+    ctx = { figure: c.figure || "", figureTitle: c.figureTitle || "", question: c.question || "", section: c.section || "", anchor: c.anchor || "", key: c.key || "" };
     opener = o.opener || document.activeElement;
     // a fresh form, unless the last attempt failed and its text is still there
     if (!els.done.hidden) reset(true); else if (!sending) { setStatus("", ""); setSending(false); }
@@ -294,7 +303,9 @@
       message: els.msg.value.trim(),
       role: "",
       page: location.origin + location.pathname + anchor,
-      section: ctx.section, figure: ctx.figure, figureTitle: ctx.figureTitle, question: ctx.question,
+      section: ctx.section, figure: ctx.key || ctx.figure,
+      figureTitle: ctx.key && ctx.figure && ctx.key !== ctx.figure ? "shown as Figure " + ctx.figure + (ctx.figureTitle ? ", " + ctx.figureTitle : "") : ctx.figureTitle,
+      question: ctx.question,
       viewport: window.innerWidth + "x" + window.innerHeight,
       ua: navigator.userAgent,
       hp: els.hp.value,

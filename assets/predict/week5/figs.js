@@ -85,7 +85,7 @@
   function tpHTML(p) { return 'TP = &radic;(' + num(p.K, 0) + 'L)'; }
   function maria51(p) { return p.K === 8 && p.m1 === 1 && p.m2 === 0.5; }
   var f51 = {
-    key: 'f51', num: '5.1', topic: 'Total product and marginal product', short: 'TP and MP_L', model: TPM,
+    key: 'f51', num: '5.1', book: 'Textbook Fig 5.1, Example 5.2', topic: 'Total product and marginal product', short: 'TP and MP_L', model: TPM,
     axes: { xtitle: 'Cooks L', ytitle: 'TP (hundreds of meals)', xname: 'L', yname: 'TP' }, aspect: 0.5, narrowAspect: 0.92, extraBottom: EXB,
     // rule 2: coordinates while asking; in Explore also MPL at that L (in the question MPL is what is asked)
     hover: { value: function (f, x) { return f.exploring && x > 0 ? TPM.MPL(f.p, x) : null; }, label: 'MP_L', dp: 2 },
@@ -223,7 +223,7 @@
   function placeB(key) { return function (f, X, Y) { f.g[key] = { x: r1(X), y: r1(Y) }; }; }
   function farFrom(a, b) { return !a || !b || Math.hypot(a.x - b.x, a.y - b.y) >= 0.4; }
   var f52 = {
-    key: 'f52', num: '5.2', topic: 'Isoquants', short: 'Isoquant explorer', model: ISO,
+    key: 'f52', num: '5.3', book: 'Textbook Fig 5.2', topic: 'Isoquants', short: 'Isoquant explorer', model: ISO,
     axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : f.p.type === 'cd' ? AXM : AXLK; }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2, the isoquant twin of Naveen's 2.1 request: output Q(L, K) at the bundle under the pointer, always
     // (U in the consumer reading); snapped to 0.1 like the taps
@@ -324,7 +324,7 @@
       key: function (f, dx, dy) { put(f, clamp(Math.round((L + (dx - dy) * 0.05) * 20) / 20, lo, hi)); if (f.exploring) { f.ex.touched = true; f.resolve(); } } };
   }
   var f53 = {
-    key: 'f53', num: '5.3', topic: 'The marginal rate of technical substitution', short: 'MRTS calculator', model: MR,
+    key: 'f53', num: '5.5', book: 'Textbook Fig 5.4, Example 5.3', topic: 'The marginal rate of technical substitution', short: 'MRTS calculator', model: MR,
     axes: { xtitle: 'Cooks L', ytitle: 'Oven-hours K' }, aspect: 0.86, narrowAspect: 1.02,
     // SWITCHOVER rule 4: the page's "MRTS live calculator" is a read-off (slide, read MRTS), like 4.2's elasticity
     // along demand, and with rule 1's coordinate tag the old question "where is MRTS = 4?" was only K/L read off
@@ -389,7 +389,7 @@
       set: function (f, X, y) { put(f, clamp(r2(y), o.lo == null ? 0.05 : o.lo, Y)); } };
   }
   var f54 = {
-    key: 'f54', num: '5.4', topic: 'Diminishing marginal product vs returns to scale', short: 'MP vs scale', model: DR,
+    key: 'f54', num: '5.9', book: 'Textbook §5.7.3', topic: 'Diminishing marginal product vs returns to scale', short: 'MP vs scale', model: DR,
     axes: { xtitle: 'Scale factor λ', ytitle: 'Output q', xfmt: function (v) { return num(v, 1); } }, aspect: 0.8, narrowAspect: 1.05,
     // rule 2: coordinates only (output against the scale factor: no function of the point beyond its own Q)
     hover: { snap: { x: 0.05, y: 0.1 } },
@@ -490,7 +490,7 @@
   }
   function isoQ(p, q) { return function (L) { return Math.pow(q / Math.pow(L, p.b), 1 / p.a); }; }
   var f55 = {
-    key: 'f55', num: '5.5', topic: 'Returns to scale and isoquant spacing', short: 'Isoquant spacing', model: SP,
+    key: 'f55', num: '5.8', book: 'Textbook Fig 5.6', topic: 'Returns to scale and isoquant spacing', short: 'Isoquant spacing', model: SP,
     axes: AXLK, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: coordinates always; output at the bundle in Explore only: in the question Q at a point on the ray
     // IS the test (slide until q = 2), and the q = 2 and q = 3 isoquants are hidden on purpose (like week 2's 2.6)
@@ -575,7 +575,7 @@
   function aTxt(A) { return Math.abs(A - 4 / 3) < 1e-9 ? '4/3' : num(A, 2); }
   function maria56(p) { return p.L1 === 3 && Math.abs(p.A - 4 / 3) < 1e-9; }
   var f56 = {
-    key: 'f56', num: '5.6', topic: 'Input substitution vs technological change', short: 'Substitution vs tech', model: TC,
+    key: 'f56', num: '5.7', book: 'Textbook Fig 5.5', topic: 'Input substitution vs technological change', short: 'Substitution vs tech', model: TC,
     axes: AXM, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: coordinates always; output A K^0.5 L^0.5 in Explore only (in the question "the K that makes q = 4"
     // would be read off the hover)
@@ -695,7 +695,7 @@
     step: 1,
     label: function (f, C) { return 'C = ' + cst(C); } });
   var f57 = {
-    key: 'f57', num: '5.7', topic: 'The consumer and the firm, side by side (a Chapter 6 preview)', short: 'Consumer-firm analogy', model: AN,
+    key: 'f57', num: '5.10', book: 'Textbook Table 5.1, Fig 6.2b', topic: 'The consumer and the firm, side by side (a Chapter 6 preview)', short: 'Consumer-firm analogy', model: AN,
     axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : AXM; }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: output and cost at the bundle under the pointer, always: computing both is what a student does by
     // hand here (week 2's 2.5 shows U and cost the same way)
@@ -798,7 +798,7 @@
       key: function (f, dx, dy) { f.g.m = clamp(f.g.m * Math.pow(1.04, dy - dx), 0.03, 30); } };
   }
   var f58 = {
-    key: 'f58', num: '5.8', topic: 'Cobb-Douglas production lab', short: 'Cobb-Douglas lab', model: LB,
+    key: 'f58', num: '5.6', book: 'Textbook §5.5 and §5.7.1', topic: 'Cobb-Douglas production lab', short: 'Cobb-Douglas lab', model: LB,
     axes: AXLK, aspect: 0.86, narrowAspect: 1.02,
     // rule 4 considered: not a read-off (the isoquant is hidden; the skill is MRTS = (b/a)(K/L) with general
     // exponents), so it stays a question. The default is Maria at A = (2, 8) (textbook Example 5.3: MRTS = -4). Rule 3: no pull, a pullable isoquant would draw the hidden answer.
@@ -880,7 +880,7 @@
   function hrs(K) { return K + ' oven-hour' + (K === 1 ? '' : 's'); }
   function ord(n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
   var f59 = {
-    key: 'f59', num: '5.9', topic: 'More capital helps labor: the TP curve shifts', short: 'Kitchen simulator', model: BK,
+    key: 'f59', num: '5.2', book: 'Textbook §5.3.3', topic: 'More capital helps labor: the TP curve shifts', short: 'Kitchen simulator', model: BK,
     axes: { xtitle: 'Cooks L', ytitle: 'TP (hundreds of meals)', xname: 'L', yname: 'TP' }, aspect: 0.74, narrowAspect: 1.0,
     // rule 2: coordinates (on touch they ride on the pen while drawing); a point of this plot has no value of its own
     hover: { snap: 0.1 },
@@ -968,7 +968,7 @@
     return out;
   }
   var f510 = {
-    key: 'f510', num: '5.10', topic: 'Isoquant shapes', short: 'Shape identifier', model: SH,
+    key: 'f510', num: '5.4', book: 'Textbook Fig 5.3', topic: 'Isoquant shapes', short: 'Shape identifier', model: SH,
     axes: { xtitle: 'L', ytitle: 'K' }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: output Q(L, K) at the bundle under the pointer, always, like week 2's 2.9 (draw the IC through B,
     // U always): checking a few bundles' output is the honest way to find the shape; on touch it rides on the pen
@@ -1021,5 +1021,5 @@
     }
   };
 
-  window.W5FIGS = [f51, f52, f53, f54, f55, f56, f57, f58, f59, f510];
+  window.W5FIGS = [f51, f59, f52, f510, f53, f58, f56, f55, f54, f57];
 })();

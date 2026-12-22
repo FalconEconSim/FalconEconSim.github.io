@@ -68,7 +68,7 @@
      4.1  Point vs arc elasticity
      ===================================================================== */
   var f41 = {
-    key: 'f41', num: '4.1', topic: 'Point vs arc elasticity', short: 'Point vs arc', model: M.arc, axes: AX,
+    key: 'f41', num: '4.1', book: 'Textbook §4.1.3 to §4.1.4', topic: 'Point vs arc elasticity', short: 'Point vs arc', model: M.arc, axes: AX,
     question: 'Where on the curve does the point elasticity equal the arc elasticity from A to C?',
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -157,7 +157,7 @@
   // the curve; sliding it shows the elasticity at every point, live, in its tag and in the readout.
   function exStart(f) { var c = f.p.a / f.p.b; return Math.round(0.8 * c * 10) / 10; }
   var f42 = {
-    key: 'f42', num: '4.2', topic: 'Elasticity along a demand curve', short: 'Elasticity heatmap', model: M.heat, axes: AX,
+    key: 'f42', num: '4.2', book: 'Textbook Fig 4.1', topic: 'Elasticity along a demand curve', short: 'Elasticity heatmap', model: M.heat, axes: AX,
     exploreFirst: true,
     question: 'Slide the point along the demand curve: where is demand elastic, unit elastic and inelastic?',
     setup: function (f) {
@@ -235,7 +235,7 @@
     }
   }
   var f43 = {
-    key: 'f43', num: '4.3', topic: 'Elasticity and total revenue', short: 'Revenue rectangle', model: M.revenue, axes: AX,
+    key: 'f43', num: '4.3', book: 'Textbook Fig 4.3', topic: 'Elasticity and total revenue', short: 'Revenue rectangle', model: M.revenue, axes: AX,
     film: { name: 'fig43-elasticity-revenue', label: 'Animation: elasticity and revenue', title: 'Watch first, 43 seconds',
       caption: 'An earlier example demand, Q = 100 - 2P: the revenue rectangle P x Q grows while demand is elastic, peaks at $1,250 at the unit-elastic midpoint, and shrinks once demand turns inelastic. Then find the peak yourself on the textbook\'s Q = 100 - 10P.' },
     question: function (f) { return 'The price is ' + money(f.p.P0) + '. Would a cut raise or lower revenue? Drag the price to where revenue is highest.'; },
@@ -337,7 +337,7 @@
       set: function (f, X, Y) { setv(f, clamp(Y - OFF, -OFF, OFF)); } };
   }
   var f44 = {
-    key: 'f44', num: '4.4', topic: 'Percentage changes in revenue', short: 'Revenue in percent', model: M.pricing,
+    key: 'f44', num: '4.4', book: 'Textbook Example 4.2', topic: 'Percentage changes in revenue', short: 'Revenue in percent', model: M.pricing,
     axes: function (f) { var H = f.dom.Y / 2; return { xtitle: '', ytitle: '% change', zero: false, yfmt: function (v) { return pct(v - H, 0); } }; },
     question: function (f) { var i = M.pricing.ind(f.p.ind); return i.name + ': the price ' + (f.p.dp > 0 ? 'rises' : 'falls') + ' ' + Math.abs(f.p.dp) + '%. What happens to quantity and to total revenue?'; },
     setup: function (f) {
@@ -437,7 +437,7 @@
       set: function (f, X) { setx(f, clamp(X, 0, f.dom.X)); } };
   }
   var f46 = {
-    key: 'f46', num: '4.6', topic: 'Consumer surplus', short: 'Consumer surplus', model: M.surplus, axes: AX,
+    key: 'f46', num: '4.5', book: 'Textbook Figs 4.5 and 4.6, Examples 4.3 and 4.4', topic: 'Consumer surplus', short: 'Consumer surplus', model: M.surplus, axes: AX,
     question: function (f) { var p = f.p; return p.P1 > p.P0 ? 'The price rises from ' + money(p.P0) + ' to ' + money(p.P1) + '. Shade the consumer surplus buyers lose.' : 'The price falls from ' + money(p.P0) + ' to ' + money(p.P1) + '. Shade the consumer surplus buyers gain.'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -518,7 +518,7 @@
      4.7  Surge pricing
      ===================================================================== */
   var f47 = {
-    key: 'f47', num: '4.7', topic: 'Surge pricing (an application, CYU 4.5 Q3)', short: 'Surge pricing', model: M.surge, axes: { xtitle: 'Rides', ytitle: 'Fare ($ per ride)' },
+    key: 'f47', num: '4.6', topic: 'Surge pricing (an application, CYU 4.5 Q3)', short: 'Surge pricing', model: M.surge, axes: { xtitle: 'Rides', ytitle: 'Fare ($ per ride)' },
     question: function (f) { return 'At what surge fare does revenue peak, and where does it fall back to ' + money(f.sol.TRn) + '?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -641,7 +641,7 @@
       hit: function (pt) { return Math.abs(pt.x - S.x0) < 30 ? Math.abs(pt.y - S.y(P)) : 1e9; }, set: function (f, X, Y) { setP(f, Y); } };
   }
   var f48 = {
-    key: 'f48', num: '4.8', topic: 'Market demand', short: 'Market demand', model: M.market, axes: AX,
+    key: 'f48', num: '4.7', book: 'Textbook Fig 4.7, Examples 4.5 and 4.6', topic: 'Market demand', short: 'Market demand', model: M.market, axes: AX,
     film: { name: 'fig48-market-demand', label: 'Animation: market demand, horizontal summation', title: 'Watch first, 40 seconds',
       caption: 'A price line sweeps down. At each price the two buyers\' quantities are laid end to end, and the market curve kinks at $12, where the second buyer starts to buy (an earlier example: Q = 30 - P and Q = 24 - 2P). Then build the textbook\'s Example 4.5 yourself.' },
     question: 'Build the market demand curve: where does it start, where does it kink, and where does it end?',

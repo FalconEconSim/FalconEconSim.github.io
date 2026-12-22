@@ -25,14 +25,16 @@
     var topic = text(topicEl);
     var number = text(num).replace(topic, "").replace(/^Figure\s*/i, "").trim();   // "8.1"
     var q = text(fig.querySelector(".q"));
+    var book = text(fig.querySelector(".fig-book"));   // e.g. "Textbook Fig 11.1, Example 11.1" (site and textbook numbers differ)
     var weekM = location.pathname.match(/week(\d+)/);
-    return { number: number, topic: topic, question: q, week: weekM ? weekM[1] : "" };
+    return { number: number, topic: topic, book: book, question: q, week: weekM ? weekM[1] : "" };
   }
 
   function contextFor(fig) {
     var f = figureInfo(fig);
     var label = "Figure " + f.number + (f.topic ? ", " + f.topic : "");
     var prompt = "I am working on Figure " + f.number + (f.topic ? " (" + f.topic + ")" : "") +
+      (f.book ? ", which matches the textbook: " + f.book.replace(/^Textbook\s*/i, "") : "") +
       (f.week ? " on the Week " + f.week + " visualizations page" : "") + " of EC224." +
       (f.question ? " The figure asks: \"" + f.question + "\"" : "");
     return { label: label, prompt: prompt, placeholder: "What is unclear here?" };

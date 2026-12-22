@@ -39,7 +39,7 @@
   function eqTxt(p) { return num(p.WL) + ' + ' + num(p.WH - p.WL) + 'p'; }
   function isKnife(f) { return Math.abs(f.ex.p - f.sol.ps) < 1e-9; }
   var f121 = {
-    key: 'f121', num: '12.1', topic: 'The market for lemons', short: 'Lemons', model: L,
+    key: 'f121', num: '12.1', book: 'Textbook Fig 12.1, Example 12.1', topic: 'The market for lemons', short: 'Lemons', model: L,
     axes: function (f) { var Y0 = f.dom.Y0; return { xtitle: 'Fraction of peaches p', ytitle: 'Dollars', zero: false, xfmt: function (v) { return num(v, 1); }, yfmt: function (v) { return kfmt(v + Y0); } }; },
     // the frame's y is dollars minus the frame bottom Y0: map back to dollars for tags and the hover readout
     coords: function (f, x, y, o) {
@@ -232,7 +232,7 @@
     D.label(s, right ? [{ x: px + 10, y: y, anchor: 'start' }, { x: px - 10, y: y, anchor: 'end' }] : [{ x: px - 10, y: y, anchor: 'end' }, { x: px + 10, y: y, anchor: 'start' }], { c: c, op: op, size: S.ls, prio: 0, ring: 40 });
   }
   var f122 = {
-    key: 'f122', num: '12.2', topic: 'Spence signaling', short: 'Spence signaling', model: SP,
+    key: 'f122', num: '12.2', book: 'Textbook Fig 12.3', topic: 'Spence signaling', short: 'Spence signaling', model: SP,
     axes: { xtitle: 'Education required, s* (years)', ytitle: 'Net pay ($000)', yfmt: function (v) { return '$' + num(v) + 'k'; } },
     coords: function (f, x, y, o) { var sx = 's* = ' + num(Math.round(x)); return o.only === 'x' ? sx : o.only === 'y' ? kv(Math.round(y)) : sx + ', ' + kv(Math.round(y)); },
     // hover: in Explore also what each type nets with education s* (in the question these lines are hidden: they give the edges away)
@@ -376,7 +376,7 @@
       tag: o.tag };
   }
   var f123 = {
-    key: 'f123', num: '12.3', topic: 'Moral hazard: pay and effort', short: 'Moral hazard', model: AG,
+    key: 'f123', num: '12.3', book: 'Textbook Fig 12.4, Table 12.1', topic: 'Moral hazard: pay and effort', short: 'Moral hazard', model: AG,
     axes: function (f) { var Y0 = f.dom.Y0; return { xtitle: 'Profit π ($ millions)', ytitle: 'CEO pay w ($ millions)', zero: false, yfmt: function (v) { return num(v + Y0); } }; },
     coords: function (f, x, y, o) { var Y0 = f.dom.Y0; return o.only === 'x' ? 'π = ' + num(Math.round(x)) : o.only === 'y' ? 'w = ' + num(Math.round(y + Y0)) : 'π = ' + num(Math.round(x)) + ', w = ' + num(Math.round(y + Y0)); },
     question: 'How hard does the CEO work under each pay scheme, and which one do the shareholders pick?',

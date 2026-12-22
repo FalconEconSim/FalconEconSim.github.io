@@ -67,3 +67,28 @@ keyboard pull (Space then arrows), revealed, explore, explore-first 5.3, new rou
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The 5.3 `explore.init` draw-in workaround is gone (kit). live-edits.json lost the 5.1 heading edit; the 5.10 edit puts the section heading inside the new prose.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 5.1, 5.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-5-1, sec-5-9, sec-5-2, sec-5-10, sec-5-3, sec-5-8, sec-5-6, sec-5-5, sec-5-4, sec-5-7). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 5.1 | 5.1 | f51 | sec-5-1 | Textbook Fig 5.1, Example 5.2 |
+| 5.9 | 5.2 | f59 | sec-5-9 | Textbook §5.3.3 |
+| 5.2 | 5.3 | f52 | sec-5-2 | Textbook Fig 5.2 |
+| 5.10 | 5.4 | f510 | sec-5-10 | Textbook Fig 5.3 |
+| 5.3 | 5.5 | f53 | sec-5-3 | Textbook Fig 5.4, Example 5.3 |
+| 5.8 | 5.6 | f58 | sec-5-8 | Textbook §5.5 and §5.7.1 |
+| 5.6 | 5.7 | f56 | sec-5-6 | Textbook Fig 5.5 |
+| 5.5 | 5.8 | f55 | sec-5-5 | Textbook Fig 5.6 |
+| 5.4 | 5.9 | f54 | sec-5-4 | Textbook §5.7.3 |
+| 5.7 | 5.10 | f57 | sec-5-7 | Textbook Table 5.1, Fig 6.2b |
+
+The renumbering is a block of edits at the end of `lab/predict/week5/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 5 sec-5-1=f51 sec-5-2=f52 sec-5-3=f53 sec-5-4=f54 sec-5-5=f55 sec-5-6=f56 \
+  sec-5-7=f57 sec-5-8=f58 sec-5-9=f59 sec-5-10=f510 --edits lab/predict/week5/live-edits.json \
+  --lede "Each figure asks one question. Answer it on the graph by tapping, dragging or drawing (your guess shows in plum), then press Reveal and watch the answer draw itself in. Point at a graph to read the numbers under the pointer; a dragged point always shows where it is."
+```

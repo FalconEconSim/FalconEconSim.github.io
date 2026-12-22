@@ -81,7 +81,7 @@
   // rule 1: the point on the isoquant shows its bundle and what it costs
   function tag61(L) { return function (f) { var K = f.p.q * f.p.q / L; return lk(L, K, 2) + '\n' + costQ(f.p.w, f.p.r, L, K); }; }
   var f61 = {
-    key: 'f61', num: '6.1', topic: 'Cost minimization', short: 'Cost minimization', model: M.costmin, axes: AXLK, aspect: 0.86,
+    key: 'f61', num: '6.1', book: 'Textbook Fig 6.2b, Examples 6.2 and 6.3', topic: 'Cost minimization', short: 'Cost minimization', model: M.costmin, axes: AXLK, aspect: 0.86,
     // rule 2: the cost of any bundle (and its output), the number a student would work out by hand
     hover: { snap: 0.1, value: function (f, x, y) { return costQ(f.p.w, f.p.r, x, y, Math.sqrt(x * y)); } },
     question: function (f) { return 'What is the cheapest way to make ' + num(f.p.q * 100) + ' meals (q = ' + num(f.p.q) + ')?'; },
@@ -246,7 +246,7 @@
       var T = stack(f, f.S), K = clamp(snapTo(T.iy(y), 0.1), 0, f.dom.Yt);
       return c + '\n' + costQ(f.p.w, f.p.r, x, K, M.deriv.Q(f.p, x, K));
     } },
-    key: 'f62', num: '6.2', topic: 'From isoquants to total cost', short: 'Isoquants to TC', model: M.deriv, axes: { xtitle: 'q (hundreds of meals)', ytitle: 'Oven-hours K' },
+    key: 'f62', num: '6.2', book: 'Textbook Fig 6.3, Example 6.4', topic: 'From isoquants to total cost', short: 'Isoquants to TC', model: M.deriv, axes: { xtitle: 'q (hundreds of meals)', ytitle: 'Oven-hours K' },
     aspect: 1.1, maxH: 820, narrowAspect: 1.8,
     question: function (f) { return 'What is the cheapest way to make q = ' + num(f.p.q0) + ' (' + num(f.p.q0 * 100) + ' meals), and what does it cost?'; },
     setup: function (f) {
@@ -365,7 +365,7 @@
         rows: [['Bundle (L, K)', g.b ? pt(gb.x, gb.y, 1) : '', s.tie ? 'any with 2K + L = ' + num(p.q0) : pt(s.L, s.K, 2)], ['Total cost of q = ' + num(p.q0), hc(g.tc), hc(s.TC)], ['TC curve', '', tcEq(p)]],
         why: how + ' Its cost is wL + rK = ' + hc(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + hc(p.r) + ' &times; ' + num(s.K, 2) + ' = <b>' + hc(s.TC) + '</b> (' + dol(s.TC) + ').' +
           (p.form === 'cd' ? ' At q = ' + num(lv[1]) + ' and ' + num(lv[2]) + ' the cheapest bundles are ' + pt(b2.L, b2.K, 2) + ' and ' + pt(b3.L, b3.K, 2) + ', all on the expansion path K = ' + num(p.w / p.r, 2) + 'L, costing ' + hc(b2.TC) + ' and ' + hc(b3.TC) + '.' : '') +
-          ' Reading the cost at every output traces the total cost function; with constant returns and no fixed cost it is a straight line, <b>' + tcEq(p) + '</b>' + (p.form === 'cd' && p.w === 4 && p.r === 1 ? ' (Fig 6.3, Example 6.4)' : '') + '.'
+          ' Reading the cost at every output traces the total cost function; with constant returns and no fixed cost it is a straight line, <b>' + tcEq(p) + '</b>' + (p.form === 'cd' && p.w === 4 && p.r === 1 ? ' (textbook Fig 6.3, Example 6.4)' : '') + '.'
       };
     },
     explore: {
@@ -386,14 +386,14 @@
   var SMC = C.orange, SMCT = C.tOrange, ATC = C.blue, ATCT = C.tBlue, AVC = C.green, AVCT = C.tGreen, AFC = C.soft;
   var SR = M.srcost, smc = function (q) { return SR.SMC(q); }, avc = function (q) { return SR.AVC(q); };
   var f65 = {
-    key: 'f65', num: '6.5', topic: 'Short-run cost curves', short: 'SR cost curves', model: M.srcost, aspect: 0.8,
+    key: 'f65', num: '6.4', book: 'Textbook Fig 6.4', topic: 'Short-run cost curves', short: 'SR cost curves', model: M.srcost, aspect: 0.8,
     axes: { xtitle: 'q (output)', ytitle: '$ per unit', xname: 'q', yname: 'ATC' },   // the placed point is the new ATC minimum: 'q = 5.0, ATC = $45.00'
     // rule 2: the drawn curves' values at the pointer's q (the curves on screen, so the old TFC while predicting: no leak)
     hover: { snap: { x: 0.1, y: 0.1 }, text: function (f, x) { var F = f.exploring ? f.p.F1 : f.p.F0; return 'q = ' + fixed(x, 1) + (x > 0 ? '\nATC ' + m2(SR.ATC(F, x)) + ', SMC ' + m2(SR.SMC(x)) + (f.S.narrow ? '\n' : ', ') + 'AVC ' + m2(SR.AVC(x)) + ', AFC ' + m2(SR.AFC(F, x)) : ''); } },
     question: function (f) { return 'Total fixed cost ' + (f.p.F1 > f.p.F0 ? 'rises' : 'falls') + ' from ' + money(f.p.F0) + ' to ' + money(f.p.F1) + '. Where is the new minimum of ATC?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'This is the textbook\'s benchmark firm (Fig 6.4): <b>STC = TFC + 10q - 4q<sup>2</sup> + q<sup>3</sup></b>, so AVC = 10 - 4q + q<sup>2</sup>, SMC = 10 - 8q + 3q<sup>2</sup>, AFC = TFC/q and ATC = AVC + AFC. Right now TFC = ' + money(p.F0) +
+      return 'This is the textbook\'s benchmark firm (its Fig 6.4): <b>STC = TFC + 10q - 4q<sup>2</sup> + q<sup>3</sup></b>, so AVC = 10 - 4q + q<sup>2</sup>, SMC = 10 - 8q + 3q<sup>2</sup>, AFC = TFC/q and ATC = AVC + AFC. Right now TFC = ' + money(p.F0) +
         ': AVC bottoms out at $6 (q = 2) and ATC at <b>' + money(s.a0) + '</b> (q = ' + num(s.q0, 2) + ').';
     },
     steps: [{ kind: 'place', key: 'pt', snap: 0.1, label: 'The new minimum of ATC', prompt: 'Tap where the lowest point of the new ATC curve will be. Drag it to adjust.',
@@ -481,17 +481,17 @@
   function plantName(p, s) { return p.kind === 'flat' ? 'K̄ = ' + num(2 * s) : 'plant ' + num(s); }
   function plantList(p) { var a = p.plants.map(function (s) { return num(s); }); return a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   var f66 = {
-    key: 'f66', num: '6.6', topic: 'Long-run average cost: the envelope', short: 'LAC envelope', model: M.env, aspect: 0.8,
+    key: 'f66', num: '6.5', book: 'Textbook Figs 6.5 and 6.6, Table 6.1', topic: 'Long-run average cost: the envelope', short: 'LAC envelope', model: M.env, aspect: 0.8,
     axes: function (f) { var u = unit66(f.p); return { xtitle: u === 'dozen' ? 'q (thousands of dozens a week)' : u === 'meal' ? 'q (hundreds of meals)' : 'q (output)', ytitle: '$ per ' + u, yname: 'AC' }; },
     // rule 2: the pointer's q and LAC; LAC is the drawing's answer, so it shows only in Explore
     hover: { snap: { x: 0.1, y: 0.1 }, value: function (f, x) { if (!f.exploring || x < f.sol.qa) return null; return 'LAC = ' + m2(E.LAC(f.p, x)); } },
     film: { name: 'fig66-lrac-envelope', label: 'Animation: long-run average cost', title: 'Watch first, 50 seconds',
-      caption: 'Six plant sizes give six U-shaped short-run cost curves. As output grows, the marker always sits on the cheapest plant and traces the lower envelope: the long-run average cost curve. The film\'s plants all bottom out at the same cost, the constant-returns case of Fig 6.5; the figure below uses the bakery chain of Fig 6.6, whose LAC is U-shaped. Then draw one yourself.' },
+      caption: 'Six plant sizes give six U-shaped short-run cost curves. As output grows, the marker always sits on the cheapest plant and traces the lower envelope: the long-run average cost curve. The film\'s plants all bottom out at the same cost, the constant-returns case of textbook Fig 6.5; the figure below uses the bakery chain of textbook Fig 6.6, whose LAC is U-shaped. Then draw one yourself.' },
     question: 'The firm can build a plant of any size; four are drawn. Draw its long-run average cost curve.',
     setup: function (f) {
       var p = f.p;
-      if (p.key === 'bakery') return 'The textbook\'s bakery chain (Fig 6.6). Each plant size has its own U-shaped short-run <b>ATC</b> curve; the four drawn are the plants whose ATC touches LAC at q = 3, 4, 8 and 12. Plant s has <b>ATC = LAC(s) + (0.5s - 4)(q - s) + 1.25(q - s)<sup>2</sup></b> dollars a dozen. In the long run the chain can build a bakery of any size.';
-      if (p.kind === 'flat') return 'Maria\'s kitchen (Fig 6.5), q = &radic;(KL) with w = 4 and r = 1. With K̄ oven-hours her short-run <b>ATC = K̄/q + 4q/K̄</b> dollars a meal; drawn are K̄ = 8, 16, 24 and 32. In the long run she can sign up for any number of oven-hours.';
+      if (p.key === 'bakery') return 'The textbook\'s bakery chain (its Fig 6.6). Each plant size has its own U-shaped short-run <b>ATC</b> curve; the four drawn are the plants whose ATC touches LAC at q = 3, 4, 8 and 12. Plant s has <b>ATC = LAC(s) + (0.5s - 4)(q - s) + 1.25(q - s)<sup>2</sup></b> dollars a dozen. In the long run the chain can build a bakery of any size.';
+      if (p.kind === 'flat') return 'Maria\'s kitchen (textbook Fig 6.5), q = &radic;(KL) with w = 4 and r = 1. With K̄ oven-hours her short-run <b>ATC = K̄/q + 4q/K̄</b> dollars a meal; drawn are K̄ = 8, 16, 24 and 32. In the long run she can sign up for any number of oven-hours.';
       return 'A firm with ' + (p.key === 'q17' ? 'the long-run cost of Practice Q17' : 'the long-run cost of Check your understanding 6.8') + '. The four U-shaped short-run ATC curves are illustrative plants that touch LAC at q = ' + plantList(p) + '. In the long run the firm can build a plant of any size.';
     },
     steps: [{ kind: 'draw', key: 'lrac', bins: 48, label: 'The LAC curve', prompt: 'Draw it with your finger or mouse, across the whole graph. You can redraw any part.',
@@ -554,7 +554,7 @@
       for (var i = dr.length - 1; i >= 0; i--) if (dr[i] && dr[i].x >= d.X * 0.9) { mine = dr[i].y; break; }
       var rows = [['Typical miss', r.err == null || !r.cover ? '' : money(r.err * d.Y), 'on LAC'], ['LAC at q = ' + num(d.X), mine == null ? '' : money(mine), money(s.atX)], [s.qs == null ? 'Lowest LAC' : 'Efficient scale', '', s.qs == null ? money(s.acmin) + ' everywhere' : 'q* = ' + num(s.qs, 2) + ', ' + money(s.acmin)]];
       var head = 'At each output the firm builds whichever plant is cheapest, so LAC is the <b>lower envelope</b> of the short-run ATC curves: it never lies above any of them and touches each one once. ';
-      if (s.qs == null) return { rows: rows, why: head + 'Maria has constant returns, so LAC is flat at <b>' + money(s.acmin) + '</b> a meal and every plant\'s ATC touches it at the bottom of its U: K̄ = 16 oven-hours touches at q = 8 (Fig 6.5).' };
+      if (s.qs == null) return { rows: rows, why: head + 'Maria has constant returns, so LAC is flat at <b>' + money(s.acmin) + '</b> a meal and every plant\'s ATC touches it at the bottom of its U: K̄ = 16 oven-hours touches at q = 8 (textbook Fig 6.5).' };
       var lo = p.plants.filter(function (x) { return x < s.qs; }), pl = lo.length ? lo[lo.length - 1] : null, pm = pl != null ? E.plantMin(p, pl) : null;
       var t61 = p.key === 'bakery' ? ' Table 6.1: at q = 4, plant 4 ($13) beats plant 3, even though plant 3 is running at its own minimum ($14).' : '';
       return { rows: rows,
@@ -564,7 +564,7 @@
     explore: {
       init: function (f) { f.ex.q = Math.round(f.dom.X * 0.125 * 10) / 10; },
       hint: 'Drag the black point along LAC. The orange curve is the plant built for that output: it touches LAC there, and its own lowest point (black dot) sits somewhere else unless you are at the efficient scale.',
-      controls: [{ kind: 'seg', label: 'Cost curves', options: [['bakery', 'Bakery chain (Fig 6.6)'], ['maria', 'Maria (Fig 6.5)']],
+      controls: [{ kind: 'seg', label: 'Cost curves', options: [['bakery', 'Bakery chain (textbook Fig 6.6)'], ['maria', 'Maria (textbook Fig 6.5)']],
         get: function (f) { return f.p.key; },
         set: function (f, v) { f.p = M.env.of(v); f.dom = M.env.domain(f.p); f.ex.q = Math.round(f.dom.X * 0.125 * 10) / 10; } }],
       readout: function (f) {
@@ -584,7 +584,7 @@
   var f68 = {
     // rule 2: cost of a bundle at the prices now in force (the new wage) and the output it makes
     hover: { snap: 0.1, value: function (f, x, y) { return costQ(f.p.w1, f.p.r, x, y, Math.sqrt(x * y)); } },
-    key: 'f68', num: '6.8', topic: 'A wage rise and automation', short: 'Wage rise', model: M.minwage, axes: AXLK, aspect: 0.86,
+    key: 'f68', num: '6.3', book: 'Textbook Check Your Understanding 6.4', topic: 'A wage rise and automation', short: 'Wage rise', model: M.minwage, axes: AXLK, aspect: 0.86,
     question: function (f) { return 'The wage rises from ' + hc(f.p.w0) + ' to ' + hc(f.p.w1) + ' (' + dol(f.p.w0) + ' to ' + dol(f.p.w1) + ' a cook-day). What is the cheapest way to make the same ' + num(f.p.q * 100) + ' meals now, and what does it cost?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -711,7 +711,7 @@
   var MCC = C.orange, MCT = C.tOrange;
   function acLo(p, S) { var lo = 0.04 * S.X; while (M.scale.AC(p, lo) > 3 * S.Y && lo < S.X) lo += 0.01 * S.X; return lo; }
   var f610 = {
-    key: 'f610', num: '6.10', topic: 'Efficient scale', short: 'Efficient scale', model: M.scale, aspect: 0.8,
+    key: 'f610', num: '6.6', book: 'Textbook Example 6.9', topic: 'Efficient scale', short: 'Efficient scale', model: M.scale, aspect: 0.8,
     axes: { xtitle: 'q (output)', ytitle: '$ per unit', xname: 'q', yname: 'LAC' },
     // rule 2: LAC and LMC at the pointer's q, Explore only (in the question a scan of LAC values finds the answer)
     hover: { snap: { x: 0.1, y: 0.1 }, when: function (f) { return f.exploring; }, text: function (f, x) { return x > 0 ? 'q = ' + fixed(x, 1) + '\nLAC ' + m2(M.scale.AC(f.p, x)) + ', LMC ' + m2(M.scale.MC(f.p, x)) : null; } },
@@ -800,5 +800,5 @@
     }
   };
 
-  window.W6FIGS = [f61, f62, f65, f66, f68, f610];
+  window.W6FIGS = [f61, f62, f68, f65, f66, f610];
 })();

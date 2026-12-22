@@ -171,3 +171,21 @@ Rules: `C:\MicroSite\align-reports\DECISIONS.md`; audit `align-reports\week9.md`
 - Prose: Example 9.1 (gym, information rent $64), Table 9.2, Table 9.3, Example 9.3 (railroad, break-even
   $100, DWL $1,600) and Ramsey pricing (not AC pricing) are on the page and in flashcards 5, 9, 10, 23, 24.
 - Follow-up: a figure for Example 9.1's fee options A / B / C.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 9.1, 9.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-94, sec-91, sec-92, sec-95, sec-93). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 9.4 | 9.1 | f94 | sec-94 | Textbook §9.1.1 |
+| 9.1 | 9.2 | f91 | sec-91 | Textbook Fig 9.1, Table 9.1 |
+| 9.2 | 9.3 | f92 | sec-92 | Textbook Fig 9.2, Example 9.2 |
+| 9.5 | 9.4 | f95 | sec-95 | Textbook §9.3.3, Example 9.3 |
+| 9.3 | 9.5 | f93 | sec-93 | Textbook Example 9.4 |
+
+The renumbering is a block of edits at the end of `lab/predict/week9/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 9 sec-91=f91 sec-92=f92 sec-93=f93 sec-94=f94 --edits lab/predict/week9/live-edits.json
+```

@@ -173,3 +173,23 @@ The chapter (`naveen-chapters-2026-12-21/ch10_student.pdf`, the final textbook) 
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The 10.1 keyboard workaround (keyboard users got the pull knob alone in step 2) is gone: Space reaches the knob, arrows pull, Enter puts it down and hands the keys back (kit); kbdHint updated. 10.2 and 10.3 hovers use `hover.at` for the ring on the axis instead of a huge y snap. The preview style lost the phone-gutter rule (kit-site.css does it for every page). live-edits.json lost the 10.1 heading edit.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 10.1, 10.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-101, sec-103, sec-106, sec-105, sec-104, sec-102). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 10.1 | 10.1 | f101 | sec-101 | Textbook Figs 10.1 and 10.4, Example 10.1 |
+| 10.3 | 10.2 | f103 | sec-103 | Textbook §10.2.4 |
+| 10.6 | 10.3 | f106 | sec-106 | Textbook Figs 10.2 and 10.3 |
+| 10.5 | 10.4 | f105 | sec-105 | Textbook §10.5, Example 10.2 |
+| 10.4 | 10.5 | f104 | sec-104 | Textbook §10.1 and §10.5.2 tables |
+| 10.2 | 10.6 | f102 | sec-102 | Textbook Fig 10.5 |
+
+The renumbering is a block of edits at the end of `lab/predict/week10/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 10 sec-101=f101 sec-102=f102 sec-103=f103 sec-104=f104 sec-105=f105 \
+  --edits lab/predict/week10/live-edits.json
+```

@@ -203,3 +203,25 @@ Rules: `C:\MicroSite\align-reports\DECISIONS.md`; audit `align-reports\week8.md`
   its caption. Re-rendering it is a follow-up.
 - Follow-ups: a self-selection (ticket menu) figure for section 8.6.2; Fig 8.10's one-price kink (MR jumps
   from $0 to $33.33 at Q = 50) drawn in 8.9's uniform-price view.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 8.1, 8.2, ... in the order they appear on the page, and the page follows the chapter's section order (the order was already right). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 8.1 | 8.1 | f81 | sec-81 | Textbook Figs 8.1 and 8.2, Examples 8.1 and 8.2 |
+| 8.2 | 8.2 | f82 | sec-82 | Textbook Fig 8.7 |
+| 8.3 | 8.3 | f83 | sec-83 | Textbook Figs 8.3 and 8.4, Examples 8.3 and 8.4 |
+| 8.4 | 8.4 | f84 | sec-84 | Textbook Figs 8.5 and 8.6, Example 8.5 |
+| 8.5 | 8.5 | f85 | sec-85 | Textbook Table 8.2 |
+| 8.7 | 8.6 | f87 | sec-87 | Textbook Fig 8.8 |
+| 8.8 | 8.7 | f88 | sec-88 | (none: beyond the chapter) |
+| 8.9 | 8.8 | f89 | sec-89 | Textbook Figs 8.9 and 8.10, Examples 8.6 and 8.7 |
+
+The renumbering is a block of edits at the end of `lab/predict/week8/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 8 sec-81=f81 sec-82=f82 sec-83=f83 sec-84=f84 sec-85=f85 sec-87=f87 \
+  sec-88=f88 sec-89=f89 sec-810=f810 sec-811=f811 --edits lab/predict/week8/live-edits.json
+```

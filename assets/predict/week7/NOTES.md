@@ -155,3 +155,24 @@ while dragging, a misplaced else; and the 7.7 verdict overflow on the live page)
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The build command no longer passes `--lede` (the header has no p.lede, so it never did anything; the builder now warns): the lede is the first edit, after the byline, so the page has one like weeks 2 to 6. The 7.5 / 7.9 heading edits are gone. The preview style lost the 7.7 / 7.9 verdict-cell rule (kit.css wraps cells at every width now). 7.7 and 7.9 hover guides stop at the firm panel's axes (`hover.guides`), so the hover also works in the stacked narrow layout.
 
 Command now: `node lab/predict/tools/build-live.js 7 sec-71=f71 sec-72=f72 sec-73=f73 sec-75=f75 sec-77=f77 sec-78=f78 sec-79=f79 --edits lab/predict/week7/live-edits.json`
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 7.1, 7.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-71, sec-72, sec-73, sec-75, sec-78, sec-77, sec-79). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 7.1 | 7.1 | f71 | sec-71 | Textbook Fig 7.1, Example 7.1 |
+| 7.2 | 7.2 | f72 | sec-72 | Textbook Fig 7.2 |
+| 7.3 | 7.3 | f73 | sec-73 | Textbook §7.3.3 and §7.4 |
+| 7.5 | 7.4 | f75 | sec-75 | Textbook Fig 7.3, Example 7.3 |
+| 7.8 | 7.5 | f78 | sec-78 | Textbook Fig 7.4 |
+| 7.7 | 7.6 | f77 | sec-77 | Textbook Fig 7.5 |
+| 7.9 | 7.7 | f79 | sec-79 | Textbook Fig 7.6, Example 7.4 |
+
+The renumbering is a block of edits at the end of `lab/predict/week7/live-edits.json`, so this command rebuilds the live page exactly as it is (the block also carries the Dec 21 textbook-alignment changes, which had been made on the page directly and were missing from the edits):
+
+```
+node lab/predict/tools/build-live.js 7 sec-71=f71 sec-72=f72 sec-73=f73 sec-75=f75 sec-77=f77 sec-78=f78 sec-79=f79 \
+  --edits lab/predict/week7/live-edits.json
+```

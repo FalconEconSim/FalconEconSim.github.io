@@ -70,3 +70,23 @@ Space back, step flow to Reveal).
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). live-edits.json lost the 6.6 heading edit and the three CSS edits (`.two-col`, `.v61-steps`, `canvas`): the builder prunes CSS again after the edits. 6.2 hover guides stop at the hovered panel's axes (`hover.guides`), which removes the first known limit.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 6.1, 6.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-6-1, sec-6-2, sec-6-8, sec-6-5, sec-6-6, sec-6-10). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 6.1 | 6.1 | f61 | sec-6-1 | Textbook Fig 6.2b, Examples 6.2 and 6.3 |
+| 6.2 | 6.2 | f62 | sec-6-2 | Textbook Fig 6.3, Example 6.4 |
+| 6.8 | 6.3 | f68 | sec-6-8 | Textbook Check Your Understanding 6.4 |
+| 6.5 | 6.4 | f65 | sec-6-5 | Textbook Fig 6.4 |
+| 6.6 | 6.5 | f66 | sec-6-6 | Textbook Figs 6.5 and 6.6, Table 6.1 |
+| 6.10 | 6.6 | f610 | sec-6-10 | Textbook Example 6.9 |
+
+The renumbering is a block of edits at the end of `lab/predict/week6/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 6 sec-6-1=f61 sec-6-2=f62 sec-6-5=f65 sec-6-6=f66 sec-6-8=f68 sec-6-10=f610 \
+  --edits lab/predict/week6/live-edits.json
+```

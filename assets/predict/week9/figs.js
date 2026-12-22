@@ -116,7 +116,7 @@
   var pull91 = isoPull({ rayQ: 0.8, when: function (f) { return f.predicting && f.done[0]; } });
   function tpTag(f, P, total) { var t = 'p = ' + cents(P) + ', Q = ' + num(Qd(f.p, P), 2); return total ? t + '\ntotal profit ' + cents(TP.at(f.p, P).total) : t; }
   var f91 = {
-    key: 'f91', num: '9.1', topic: 'Two-part pricing benchmark', short: 'Two-part pricing', model: TP, axes: axesFor,
+    key: 'f91', num: '9.2', book: 'Textbook Fig 9.1, Table 9.1', topic: 'Two-part pricing benchmark', short: 'Two-part pricing', model: TP, axes: axesFor,
     // hover: Q and P anywhere (reading the graph); in Explore also the one-price profit of selling Q at P.
     // Not while predicting: total profit along demand would be the answer to both steps.
     hover: { snap: { x: 0.5, y: 0.05 }, value: function (f, x, y) {
@@ -253,7 +253,7 @@
   }
   var pull92 = isoPull({ rayQ: 0.75 });
   var f92 = {
-    key: 'f92', num: '9.2', topic: 'Natural monopoly: four regulatory regimes', short: 'Natural monopoly', model: NM, axes: axesFor,
+    key: 'f92', num: '9.3', book: 'Textbook Fig 9.2, Example 9.2', topic: 'Natural monopoly: four regulatory regimes', short: 'Natural monopoly', model: NM, axes: axesFor,
     // hover: Q and P while predicting; profit P x Q - TC only in Explore (left alone is the profit maximum
     // and P = AC is where profit is zero, so profit would answer both steps)
     hover: { snap: { x: 0.5, y: 0.5 }, value: function (f, x, y) {
@@ -461,7 +461,7 @@
   }
 
   var f93 = {
-    key: 'f93', num: '9.3', topic: 'Game theory: the underline (best-response) method', short: 'Underline method', model: GM,
+    key: 'f93', num: '9.5', book: 'Textbook Example 9.4', topic: 'Game theory: the underline (best-response) method', short: 'Underline method', model: GM,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.0, maxH: 520,
     // a payoff matrix, not an x-y plot: no coordinate tags and no kit hover readout (bindGame highlights the payoff under the mouse)
     coords: false,
@@ -622,7 +622,7 @@
     return last;
   }
   var f94 = {
-    key: 'f94', num: '9.4', topic: 'Block pricing: a staircase toward perfect discrimination', short: 'Block pricing', model: BK, axes: axesFor,
+    key: 'f94', num: '9.1', book: 'Textbook §9.1.1', topic: 'Block pricing: a staircase toward perfect discrimination', short: 'Block pricing', model: BK, axes: axesFor,
     // hover: Q and P while predicting (reading the demand price at a block's edge is the method);
     // in Explore also what the block under the pointer earns at that rate (in the question it would be the answer)
     hover: { snap: { x: 0.1, y: 0.05 }, value: function (f, x, y) {
@@ -737,7 +737,7 @@
   }
   function ttTag(f, h) { return 'Q_A = ' + num(h.x, 2) + ', P_A = ' + cents(h.y) + (f.exploring ? '\nnet profit ' + cents(TT.profit(f.p, h.y)) : ''); }
   var f95 = {
-    key: 'f95', num: '9.5', topic: 'Two-tier pricing and cross-subsidy', short: 'Two-tier pricing', model: TT, axes: axesFor, narrowAspect: 1.15,
+    key: 'f95', num: '9.4', book: 'Textbook §9.3.3, Example 9.3', topic: 'Two-tier pricing and cross-subsidy', short: 'Two-tier pricing', model: TT, axes: axesFor, narrowAspect: 1.15,
     question: function (f) { return 'Low-tier customers pay P_L = ' + money(f.p.PL) + '. How low can the high-tier price P_A go before the utility stops breaking even?'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
@@ -789,7 +789,7 @@
         rows: [['Lowest break-even P<sub>A</sub>', money(g.PA), money(s.PA)], ['Net profit there', money(mine), '$0'], ['Green = red', '', money(s.green)]],
         why: 'Net profit is P<sub>A</sub>Q<sub>A</sub> + P<sub>L</sub>(Q<sub>R</sub> - Q<sub>A</sub>) - TC(Q<sub>R</sub>), which equals green minus red. Setting it to zero: P<sub>A</sub>&sup2; - ' + num(p.a + p.PL, 2) + 'P<sub>A</sub> + ' + num(p.PL * p.PL + p.F + p.c * p.a - p.c * p.PL, 2) + ' = 0, and the smaller root is <b>P<sub>A</sub> = ' + money(s.PA) + '</b>. ' +
           'Above it the high tier\'s margin over AC covers the low tier\'s shortfall (' + money(p.PL) + ' is below AC = ' + money(s.ACR) + '); below it the utility runs a loss.' +
-          (p.PL === p.c ? ' With P<sub>L</sub> = MC the low tier only covers its own marginal cost, so the high tier carries the whole fixed cost and the answer equals the single P = AC price of Fig 9.2, as when Example 9.3\'s railroad charges leisure riders MC and lowers the business fare to break even.' : '')
+          (p.PL === p.c ? ' With P<sub>L</sub> = MC the low tier only covers its own marginal cost, so the high tier carries the whole fixed cost and the answer equals the single P = AC price of Fig 9.3 (textbook Fig 9.2), as when Example 9.3\'s railroad charges leisure riders MC and lowers the business fare to break even.' : '')
       };
     },
     explore: {
@@ -807,5 +807,5 @@
     }
   };
 
-  window.W9FIGS = [f91, f92, f93, f94, f95];
+  window.W9FIGS = [f94, f91, f92, f95, f93];
 })();

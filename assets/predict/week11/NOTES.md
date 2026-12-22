@@ -171,3 +171,22 @@ Aligned to the final Chapter 11 (naveen-chapters-2026-12-21/ch11_student.pdf).
   taxonomy with club goods, Table 11.2 funding rules, Example 11.4 (rising MEC, t* = $30, DWL $337.50),
   the Example 11.5 permit sale, free permits, tax or cap (Weitzman).
 - Follow-ups: Example 11.4 as a figure (prose and a card only); the film fig111 is unchanged and still fine.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 11.1, 11.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-114, sec-111, sec-113, sec-115, sec-112). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 11.4 | 11.1 | f114 | sec-114 | Textbook Fig 11.1, Example 11.1 |
+| 11.1 | 11.2 | f111 | sec-111 | Textbook Fig 11.2, Example 11.2 |
+| 11.3 | 11.3 | f113 | sec-113 | Textbook Fig 11.3 |
+| 11.5 | 11.4 | f115 | sec-115 | Textbook Example 11.3 |
+| 11.2 | 11.5 | f112 | sec-112 | Textbook Fig 11.5, Example 11.5 |
+
+The renumbering is a block of edits at the end of `lab/predict/week11/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 11 sec-111=f111 sec-112=f112 sec-113=f113 sec-114=f114 sec-115=f115 \
+  --edits lab/predict/week11/live-edits.json
+```

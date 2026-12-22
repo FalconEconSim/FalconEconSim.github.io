@@ -72,7 +72,7 @@
     ray: function (f) { return [f.sol.c * 0.22, f.sol.c * 0.7]; },
     label: function (f, L) { return 'π_A = ' + money(L); } });
   var f101 = {
-    key: 'f101', num: '10.1', topic: 'Cournot and Stackelberg best responses', short: 'Cournot &amp; Stackelberg', model: MC1,
+    key: 'f101', num: '10.1', book: 'Textbook Figs 10.1 and 10.4, Example 10.1', topic: 'Cournot and Stackelberg best responses', short: 'Cournot &amp; Stackelberg', model: MC1,
     axes: { xtitle: 'Firm A\'s output, q_A', ytitle: 'Firm B\'s output, q_B', xname: 'q_A', yname: 'q_B' }, aspect: 0.86, narrowAspect: 1.08,
     // rule 2: both firms' profits at the point (what a student computes by hand: P = a - bQ, profit = P q)
     hover: { snap: 0.5, value: function (f, x, y) { return profTxt(f, x, y); } },
@@ -227,7 +227,7 @@
     return { a: lerp(s.best, 0.5, t), b: lerp(p.b, 0.5, t), side: side };
   }
   var f102 = {
-    key: 'f102', num: '10.2', topic: 'The Hotelling beach', short: 'Hotelling beach', model: MB,
+    key: 'f102', num: '10.6', book: 'Textbook Fig 10.5', topic: 'The Hotelling beach', short: 'Hotelling beach', model: MB,
     axes: { xtitle: 'Location on the beach (miles)', ytitle: 'A\'s share of the beach', yfmt: function (v) { return num(v, 0) + '%'; }, xfmt: function (v) { return num(v, 2); } },
     aspect: 0.62, narrowAspect: 0.95,
     // rule 2: A's share if A stood at the spot under the pointer. Explore only: in the question it is the answer.
@@ -342,7 +342,7 @@
      ===================================================================== */
   var MN = M.nfirm;
   var f103 = {
-    key: 'f103', num: '10.3', topic: 'n-firm Cournot', short: 'n-firm Cournot', model: MN,
+    key: 'f103', num: '10.2', book: 'Textbook §10.2.4', topic: 'n-firm Cournot', short: 'n-firm Cournot', model: MN,
     axes: function (f) {
       var k = f.p.k;
       return { xtitle: 'Number of firms, n', ytitle: 'Market price ($)', yfmt: function (v) { return '$' + num(v, 2); },
@@ -476,7 +476,7 @@
     return function (f, X, Y) { var Q = projQ(f.S, f.p, X, Y); f.g[m] = { x: Q, y: f.p.a - f.p.b * Q }; };
   }
   var f104 = {
-    key: 'f104', num: '10.4', topic: 'Four models, one market', short: 'Four models', model: M4,
+    key: 'f104', num: '10.5', book: 'Textbook §10.1 and §10.5.2 tables', topic: 'Four models, one market', short: 'Four models', model: M4,
     axes: { xtitle: 'Total quantity, Q', ytitle: 'Price ($)', yfmt: function (v) { return '$' + num(v, 2); } }, aspect: 0.78,
     coords: { x: 'Q', y: 'P', xdp: 1, yfmt: function (v) { return money(v); } },
     // rule 2: on the demand curve, the price and the industry profit (P - MC) x Q there; off the curve, coordinates
@@ -580,7 +580,7 @@
      ===================================================================== */
   var MBT = M.bertrand;
   var f105 = {
-    key: 'f105', num: '10.5', topic: 'Bertrand: the incentive to undercut', short: 'Bertrand undercutting', model: MBT,
+    key: 'f105', num: '10.4', book: 'Textbook §10.5, Example 10.2', topic: 'Bertrand: the incentive to undercut', short: 'Bertrand undercutting', model: MBT,
     axes: { xtitle: 'Your price ($)', ytitle: 'Your profit ($)', xfmt: function (v) { return '$' + num(v); }, yfmt: function (v) { return v >= 1000 ? '$' + num(v / 1000, 1) + 'k' : '$' + num(v); } }, aspect: 0.72,
     coords: function (f, x, y, o) { return o.only === 'x' ? 'P = ' + money(Math.round(x)) : 'P = ' + money(Math.round(x)) + ', profit ' + money(Math.round(y / 10) * 10); },
     // rule 2: while drawing (and on hover) the pen's own position; in Explore, your true profit at that price
@@ -801,7 +801,7 @@
     return { kind: 'entry', fight: v === 'entry3' ? 3 : 0 };
   }
   var f106 = {
-    key: 'f106', num: '10.6', topic: 'Sequential games: backward induction', short: 'Backward induction', model: MT,
+    key: 'f106', num: '10.3', book: 'Textbook Figs 10.2 and 10.3', topic: 'Sequential games: backward induction', short: 'Backward induction', model: MT,
     axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.15, maxH: 520,
     // a game tree, not an x-y plot: no coordinate tags and no hover readout
     coords: false,
@@ -935,7 +935,7 @@
     explore: {
       init: function (f) { f.ex.game = 'round'; f.ex.plan = f.sol.bBR.slice(); },
       hint: 'Tap B\'s branches to change B\'s plan (what it says it will do at each node). A replies to the plan; red dashes mark a threat B would not carry out. Or load the chapter\'s games.',
-      controls: [{ kind: 'seg', label: 'Game', options: [['round', 'This round'], ['fig103', 'Fig 10.3 market'], ['entry', 'Fig 10.2 entry'], ['entry3', 'Entry, fight pays 3']],
+      controls: [{ kind: 'seg', label: 'Game', options: [['round', 'This round'], ['fig103', 'Textbook Fig 10.3'], ['entry', 'Textbook Fig 10.2 entry'], ['entry3', 'Entry, fight pays 3']],
         get: function (f) { return f.ex.game; },
         set: function (f, v) { f.ex.game = v; f.p = gameOf(f, v); f.resolve(); f.ex.plan = f.sol.bBR.slice(); } }],
       readout: function (f) {
@@ -951,5 +951,5 @@
     }
   };
 
-  window.W10FIGS = [f101, f102, f103, f104, f105, f106];
+  window.W10FIGS = [f101, f103, f106, f105, f104, f102];
 })();

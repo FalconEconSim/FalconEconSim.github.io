@@ -214,3 +214,25 @@ first:
   point, give it a Reset of its own. `figreset.js` will press it, but it cannot
   invent it.
 - Run the checks in section 3 before and after.
+
+---
+
+## 6. Figure numbers (since Dec 21, 2026)
+
+The live figures (weekN-viz.html, the Predict, then see kit) are numbered N.1, N.2, ... in the order they appear on the page, and every page follows its chapter's section order. Site numbers are not the textbook's: where a site figure matches a textbook figure, table or example, the figure says so under its number (`book` in assets/predict/weekN/figs.js, drawn by the kit as `.fig-book`, e.g. "Textbook Fig 11.1, Example 11.1"). In prose, "Fig N.M" is a site figure and "textbook Figure N.M" (or "the chapter's Figure") is the book's.
+
+Only the displayed number changed in the renumbering. Figure keys (f114), section ids (sec-114), film files (media/films/fig111-*.mp4) and the feedback widget's GitHub labels (assets/feedback.js sends the label from the key, so f114 still files as fig-11.4) are stable on purpose, so a key no longer spells the number on screen. To change a number, edit `num` in figs.js and the page through its live-edits.json; the per-week tables are in each assets/predict/weekN/NOTES.md.
+
+Old to new, by key:
+
+- Week 2: 2.8 to 2.1, 2.9 to 2.2, 2.3, 2.4, 2.5, 2.6, 2.1 to 2.7, 2.10 to 2.8
+- Week 3: 3.4 to 3.1, 3.1 to 3.2, 3.3, 3.5 to 3.4, 3.2 to 3.5, 3.6
+- Week 4: 4.1, 4.2, 4.3, 4.4, 4.6 to 4.5, 4.7 to 4.6, 4.8 to 4.7
+- Week 5: 5.1, 5.9 to 5.2, 5.2 to 5.3, 5.10 to 5.4, 5.3 to 5.5, 5.8 to 5.6, 5.6 to 5.7, 5.5 to 5.8, 5.4 to 5.9, 5.7 to 5.10
+- Week 6: 6.1, 6.2, 6.8 to 6.3, 6.5 to 6.4, 6.6 to 6.5, 6.10 to 6.6
+- Week 7: 7.1, 7.2, 7.3, 7.5 to 7.4, 7.8 to 7.5, 7.7 to 7.6, 7.9 to 7.7
+- Week 8: 8.1, 8.2, 8.3, 8.4, 8.5, 8.7 to 8.6, 8.8 to 8.7, 8.9 to 8.8
+- Week 9: 9.4 to 9.1, 9.1 to 9.2, 9.2 to 9.3, 9.5 to 9.4, 9.3 to 9.5
+- Week 10: 10.1, 10.3 to 10.2, 10.6 to 10.3, 10.5 to 10.4, 10.4 to 10.5, 10.2 to 10.6
+- Week 11: 11.4 to 11.1, 11.1 to 11.2, 11.3, 11.5 to 11.4, 11.2 to 11.5
+- Week 12: 12.1, 12.2, 12.3

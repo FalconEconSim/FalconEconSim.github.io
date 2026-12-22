@@ -32,7 +32,7 @@
      ===================================================================== */
   function taxNow(f) { return f.exploring ? f.ex.t : f.predicting ? 0 : f.p.m * f.t('tax'); }
   var f111 = {
-    key: 'f111', num: '11.1', topic: 'Negative externality & the Pigouvian tax', short: 'Pigouvian tax', model: M.pigou, axes: AXQ,
+    key: 'f111', num: '11.2', book: 'Textbook Fig 11.2, Example 11.2', topic: 'Negative externality & the Pigouvian tax', short: 'Pigouvian tax', model: M.pigou, axes: AXQ,
     film: { name: 'fig111-pigou', label: 'Animation: negative externality and the Pigouvian tax', title: 'Watch first, 35 seconds',
       caption: 'With MB = 100 - Q, PMC = 10 + Q and $20 of harm per unit, the market makes 45 units, 10 more than the efficient 35, and leaves a $100 deadweight loss. A $20 tax lifts private cost onto SMC, so the market lands on 35 by itself. Then try it below.' },
     question: 'Where will the market end up, and where should it be?',
@@ -185,7 +185,7 @@
     D.label(s, [{ x: S.x(cx), y: S.y(cy) + size * 0.35, anchor: 'middle' }, { x: S.x(cx), y: S.y(cy) + size * 1.3, anchor: 'middle' }], Object.assign({ prio: 0, ring: 1 }, o || {}));
   }
   var f112 = {
-    key: 'f112', num: '11.2', topic: 'Cap-and-trade: equalizing marginal abatement cost', short: 'Cap and trade', model: M.cap,
+    key: 'f112', num: '11.5', book: 'Textbook Fig 11.5, Example 11.5', topic: 'Cap-and-trade: equalizing marginal abatement cost', short: 'Cap and trade', model: M.cap,
     axes: function (f) { var n = f.S && f.S.narrow; return { xtitle: n ? 'A abates a_A, B the rest' : 'Tons plant A abates, a_A (plant B abates the rest)', ytitle: '$ per ton abated' }; },
     question: 'Which split of the cleanup is cheapest?',
     setup: function (f) {
@@ -295,7 +295,7 @@
   var NB = 40;
   function subNow(f) { return f.exploring ? f.ex.s : f.predicting ? 0 : f.p.m * f.t('sub'); }
   var f113 = {
-    key: 'f113', num: '11.3', topic: 'Positive externality & the Pigouvian subsidy', short: 'Pigouvian subsidy', model: M.pos, axes: AXQ,
+    key: 'f113', num: '11.3', book: 'Textbook Fig 11.3', topic: 'Positive externality & the Pigouvian subsidy', short: 'Pigouvian subsidy', model: M.pos, axes: AXQ,
     question: 'Draw the social benefit curve. Where should output be?',
     setup: function (f) {
       var p = f.p;
@@ -431,7 +431,7 @@
       tag: o.tag };
   }
   var f114 = {
-    key: 'f114', num: '11.4', topic: 'Public goods: vertical summation', short: 'Vertical summation', model: MV,
+    key: 'f114', num: '11.1', book: 'Textbook Fig 11.1, Example 11.1', topic: 'Public goods: vertical summation', short: 'Vertical summation', model: MV,
     axes: { xtitle: 'Minutes of fireworks, Q', ytitle: '$100s per minute', xname: 'Q' },
     coords: function (f, x, y, o) { return o.only === 'x' ? 'Q = ' + num(x, 1) : o.only === 'y' ? num(y, 1) : 'Q = ' + num(x, 1) + ', ' + num(y, 1); },
     question: 'How many minutes should the two businesses buy, and how many will they buy on their own?',
@@ -577,7 +577,7 @@
   function mecTxt(p) { return p.d ? (p.m ? p.m + ' + ' : '') + coef(p.d, 'Q') : money(p.m) + ' a ton'; }
   function rails(S) { return { l1: S.y0 + 84, r1: S.y0 + 106, l2: S.y0 + 142, r2: S.y0 + 164 }; }
   var f115 = {
-    key: 'f115', num: '11.5', topic: 'The Coase theorem: bargaining to efficiency', short: 'Coase theorem', model: M.coase,
+    key: 'f115', num: '11.4', book: 'Textbook Example 11.3', topic: 'The Coase theorem: bargaining to efficiency', short: 'Coase theorem', model: M.coase,
     axes: { xtitle: 'Steel, Q (tons a day)', ytitle: '$ per ton', xname: 'Q' }, extraBottom: 128,
     question: 'How much steel is made once the mill and the fishery bargain?',
     setup: function (f) {
@@ -697,5 +697,5 @@
     }
   };
 
-  window.W11FIGS = [f111, f112, f113, f114, f115];
+  window.W11FIGS = [f114, f111, f113, f115, f112];
 })();

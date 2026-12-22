@@ -157,3 +157,23 @@ so a rebuild keeps it.
   cross-price elasticity is Chapter 4, Section 4.8).
 - `verify.js` checks every chapter number above (3.1 table, Example 3.2, Maria's and Jordan's ICC and Engel curves,
   the three 3.6 cases). Films are unchanged: fig31 and fig32 use the old numbers (see the notes on the page).
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 3.1, 3.2, ... in the order they appear on the page, and the page follows the chapter's section order (sections moved: sec-drill, sec-demand, sec-income, sec-cross, sec-slutsky, sec-full). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 3.4 | 3.1 | f34 | sec-drill | Textbook §3.1.2 |
+| 3.1 | 3.2 | f31 | sec-demand | Textbook Fig 3.1 |
+| 3.3 | 3.3 | f33 | sec-income | Textbook Figs 3.2 to 3.4 |
+| 3.5 | 3.4 | f35 | sec-cross | (none: beyond the chapter) |
+| 3.2 | 3.5 | f32 | sec-slutsky | Textbook Fig 3.5, Example 3.2 |
+| 3.6 | 3.6 | f36 | sec-full | Textbook Figs 3.5 to 3.7 |
+
+The renumbering is a block of edits at the end of `lab/predict/week3/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 3 sec-demand=f31 sec-slutsky=f32 sec-income=f33 sec-drill=f34 sec-cross=f35 \
+  --edits lab/predict/week3/live-edits.json
+```

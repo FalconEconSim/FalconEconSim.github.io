@@ -155,3 +155,24 @@ Page text is in `lab/predict/week4/live-edits.json` (rebuild with the command in
   revenue is not profit (Section 4.4.2), Example 4.2 backward, "flatter, but not more elastic", CS on kinked demand.
 - Notation: e_I, e_XY, Q_M, Buyer 1 / Buyer 2, choke price, midpoint M (P*, Q* only for the market price and quantity).
 - Films fig43 (Q = 100 - 2P) and fig48 (30 - P, 24 - 2P) are unchanged; the page says so above each.
+
+## Renumbering to the chapter's order (Dec 21, 2026)
+
+Site figures are now numbered 4.1, 4.2, ... in the order they appear on the page, and the page follows the chapter's section order (the order was already right). Figure numbers earlier in this file are the old ones. Keys (`fNN`), section ids, film files and feedback labels did not change: `num` in figs.js is display only. The new `book` field names the matching textbook figure, table or example; the kit prints it under the figure number (`.fig-book`), and "Ask about this figure" passes it to the course AI.
+
+| Old | New | Key | Section | Textbook |
+| --- | --- | --- | --- | --- |
+| 4.1 | 4.1 | f41 | sec-4-1 | Textbook §4.1.3 to §4.1.4 |
+| 4.2 | 4.2 | f42 | sec-4-2 | Textbook Fig 4.1 |
+| 4.3 | 4.3 | f43 | sec-4-3 | Textbook Fig 4.3 |
+| 4.4 | 4.4 | f44 | sec-4-4 | Textbook Example 4.2 |
+| 4.6 | 4.5 | f46 | sec-4-6 | Textbook Figs 4.5 and 4.6, Examples 4.3 and 4.4 |
+| 4.7 | 4.6 | f47 | sec-4-7 | Check Your Understanding 4.5, Q3 (already in the topic, so no book tag) |
+| 4.8 | 4.7 | f48 | sec-4-8 | Textbook Fig 4.7, Examples 4.5 and 4.6 |
+
+The renumbering is a block of edits at the end of `lab/predict/week4/live-edits.json`, so this command rebuilds the live page exactly as it is:
+
+```
+node lab/predict/tools/build-live.js 4 sec-4-1=f41 sec-4-2=f42 sec-4-3=f43 sec-4-4=f44 sec-4-6=f46 sec-4-7=f47 \
+  sec-4-8=f48 --edits lab/predict/week4/live-edits.json --lede "Most figures ask one question. Answer it on the graph by dragging (your guess shows in plum), then press Reveal and watch the answer draw itself in; Fig 4.2 is for exploring, with no question. Point at a graph to read the numbers under the pointer; a dragged point always shows where it is."
+```

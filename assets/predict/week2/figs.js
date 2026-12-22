@@ -56,7 +56,7 @@
     };
   }
   var f21 = {
-    key: 'f21', num: '2.1', topic: 'Indifference curves', short: 'Indifference curves', model: M.prefs, axes: AX,
+    key: 'f21', num: '2.7', book: 'Textbook Figs 2.4 to 2.7, Table 2.1', topic: 'Indifference curves', short: 'Indifference curves', model: M.prefs, axes: AX,
     aspect: 0.8,
     // rule 2: point at any bundle to read its utility (and compare it with P's)
     hover: { value: function (f, x, y) { return M.prefs.U(f.p, x, y); }, label: 'U', dp: 2, snap: 0.1 },
@@ -151,7 +151,7 @@
     if (!by) D.label('Y = ' + num(gy), [{ x: S.x0 + 24, y: S.y(gy) + 6, anchor: 'start' }, { x: S.x0 + 22, y: S.y(gy) - 22, anchor: 'start' }, { x: S.x0 + 22, y: S.y(gy) + 32, anchor: 'start' }], { c: col, op: op });
   }
   var f23 = {
-    key: 'f23', num: '2.3', topic: 'The budget constraint', short: 'Budget line', model: M.budget, axes: AXA, aspect: 0.8,
+    key: 'f23', num: '2.3', book: 'Textbook Fig 2.1, Example 2.1', topic: 'The budget constraint', short: 'Budget line', model: M.budget, axes: AXA, aspect: 0.8,
     // rule 2, Explore only: in the question, the cost readout would hand over the intercepts
     hover: { when: function (f) { return f.exploring; }, snap: 0.5, value: function (f, x, y) { return costText(f.p.Px * x + f.p.Py * y, f.p.I); } },
     question: 'Where does her budget line hit each axis?',
@@ -238,7 +238,7 @@
     return c.name.toLowerCase() + ' ' + p.m + '%, from ' + money(M.shift.Py0) + ' to ' + money(s.Py);
   }
   var f24 = {
-    key: 'f24', num: '2.4', topic: 'Income and price changes', short: 'Shift or pivot', model: M.shift, axes: AXA, aspect: 0.8,
+    key: 'f24', num: '2.4', book: 'Textbook Fig 2.2', topic: 'Income and price changes', short: 'Shift or pivot', model: M.shift, axes: AXA, aspect: 0.8,
     hover: { when: function (f) { return f.exploring; }, snap: 0.5, value: function (f, x, y) { var s = f.sol; return costText(s.Px * x + s.Py * y, s.I); } },
     film: { name: 'fig24-budget-shifts', label: 'Animation: shift or pivot', title: 'Watch first, 44 seconds',
       caption: 'An income change slides the budget line out without changing its slope. A price change swings it around the other good\'s intercept. Then try one yourself.' },
@@ -331,7 +331,7 @@
     start: function (f) { return 0.72 * f.sol.U; },
     step: function (f) { return uStep(f.sol.U); } });
   var f25 = {
-    key: 'f25', num: '2.5', topic: 'The consumer optimum', short: 'Consumer optimum', model: M.optimum, axes: AXA, aspect: 0.8,
+    key: 'f25', num: '2.5', book: 'Textbook Fig 2.3', topic: 'The consumer optimum', short: 'Consumer optimum', model: M.optimum, axes: AXA, aspect: 0.8,
     hover: { snap: 0.1, value: function (f, x, y) { return 'U = ' + fixed(M.util.cdU(f.p.a, x, y), 2) + ', costs ' + money(f.p.Px * x + f.p.Py * y); } },
     film: { name: 'fig25-consumer-optimum', label: 'Animation: finding the best bundle', title: 'Watch first, 36 seconds',
       caption: 'She walks along her budget line, reaching higher indifference curves, until the curve just touches the line. Then find the best bundle yourself.' },
@@ -403,7 +403,7 @@
         rows: [['X', num(q.x, 1), num(s.xs, 2)], ['Y', num(q.y, 1), num(s.ys, 2)], ['Cost', money(spend), money(p.I)]],
         why: 'The best bundle is where an indifference curve just touches the budget line: |MRS| = ' + PX + '/' + PY + ' = ' + num(s.ratio, 3) + '. With U = ' + uCD(p.a) + ' she spends ' + Math.round(p.a * 100) +
           '% of her income on X: X* = ' + num(p.a, 2) + ' x ' + num(p.I) + ' / ' + num(p.Px) + ' = <b>' + num(s.xs, 2) + '</b>, Y* = <b>' + num(s.ys, 2) + '</b>.' +
-          (amanda(p) && p.a === 0.5 ? ' That is point C = (25, 20) in Figure 2.3: $100 on food and $100 on clothing.' : '') + where
+          (amanda(p) && p.a === 0.5 ? ' That is point C = (25, 20) in textbook Figure 2.3: $100 on food and $100 on clothing.' : '') + where
       };
     },
     explore: {
@@ -444,7 +444,7 @@
     D.add('over', s);
   }
   var f26 = {
-    key: 'f26', num: '2.6', topic: 'Bang for the buck', short: 'Bang for the buck', model: M.mupd, axes: AXA, aspect: 0.8,
+    key: 'f26', num: '2.6', book: 'Textbook Example 2.2', topic: 'Bang for the buck', short: 'Bang for the buck', model: M.mupd, axes: AXA, aspect: 0.8,
     // Explore only: her curves are hidden in the question on purpose (the bars are the clue)
     hover: { when: function (f) { return f.exploring; }, snap: 0.1, value: function (f, x, y) { return M.util.cdU(f.p.a, x, y); }, label: 'U', dp: 2 },
     question: 'Which way should she move, and how far?',
@@ -548,7 +548,7 @@
     D.label('-' + num(dy, 2) + ' Y', [{ x: S.x(x + dx) + 10, y: S.y(y - dy / 2) + 6, anchor: 'start' }, { x: S.x(x + dx) - 10, y: S.y(y - dy / 2) + 6, anchor: 'end' }], { c: C.tRed, op: op, size: S.ss });
   }
   var f28 = {
-    key: 'f28', num: '2.8', topic: 'The marginal rate of substitution', short: 'MRS along the curve', model: M.mrs, axes: AX, aspect: 0.8,
+    key: 'f28', num: '2.1', book: 'Textbook Ch 1, Fig 1.12, Example 1.12', topic: 'The marginal rate of substitution', short: 'MRS along the curve', model: M.mrs, axes: AX, aspect: 0.8,
     // Explore only: in the question the MRS at a point is the answer
     hover: { when: function (f) { return f.exploring; }, snap: 0.1, value: function (f, x, y) { return x > 0 ? -f.p.a / (1 - f.p.a) * y / x : null; }, label: 'MRS', dp: 2 },
     question: function (f) { return 'How steep is the curve at P, and where would she trade ' + mrsWords(f.p.m) + '?'; },
@@ -661,7 +661,7 @@
      2.9  Why indifference curves cannot cross
      ===================================================================== */
   var f29 = {
-    key: 'f29', num: '2.9', topic: 'Indifference curves cannot cross', short: 'ICs cannot cross', model: M.cross, axes: AX, aspect: 0.8,
+    key: 'f29', num: '2.2', book: 'Textbook Ch 1, §1.4', topic: 'Indifference curves cannot cross', short: 'ICs cannot cross', model: M.cross, axes: AX, aspect: 0.8,
     hover: { snap: 0.1, value: function (f, x, y) { return M.util.cdU(f.p.a, x, y); }, label: 'U', dp: 2 },
     question: 'Draw her indifference curve through B.',
     setup: function (f) {
@@ -732,7 +732,7 @@
     start: function (f) { return 0.4 * f.sol.U; },
     step: function (f) { return f.sol.U >= 40 ? 1 : 0.5; } });
   var f210 = {
-    key: 'f210', num: '2.10', topic: 'Corner solutions', short: 'Corner solutions', model: M.corner, axes: AX, aspect: 0.8,
+    key: 'f210', num: '2.8', book: 'Textbook Fig 2.8, Examples 2.5 and 2.6', topic: 'Corner solutions', short: 'Corner solutions', model: M.corner, axes: AX, aspect: 0.8,
     hover: { snap: 0.1, value: function (f, x, y) { return 'U = ' + fixed(f.p.a * x + f.p.b * y, 1) + ', costs ' + money(f.p.Px * x + f.p.Py * y); } },
     question: 'Which bundle does she buy?',
     setup: function (f) {
@@ -801,5 +801,5 @@
     }
   };
 
-  window.W2FIGS = [f21, f23, f24, f25, f26, f28, f29, f210];
+  window.W2FIGS = [f28, f29, f23, f24, f25, f26, f21, f210];
 })();
