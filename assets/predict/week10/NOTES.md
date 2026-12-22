@@ -14,7 +14,8 @@ tolerance 1e-6). Interaction suite and screenshot scripts live in the scratchpad
 | 10.2 | B stands at 0.70. Where should A stand, and where do both end up? | drag vendor A along the beach, then tap where both end up | 0.69, right beside B (69.5% of the beach); both end at 0.5 |
 | 10.3 | Market price with one firm, with 3 firms, and where it heads as more firms enter | drag the price on the n = 1 and n = 3 lines, then drag a dashed "floor" line | $60, $30, MC = $0 |
 | 10.4 | Same market, four ways to compete: where on the demand curve does each one land? | four taps on the demand curve (taps project onto it), in the page's order | Cournot Q 80 at $40, Stackelberg 90 at $30, collusion 60 at $60, Bertrand 120 at $0 |
-| 10.5 | Rival charges $60: draw your profit at every price, then pick your best price. | freehand drawing, then tap a price on the axis | profit rises to $2,379 at $59, half ($1,200) at $60, zero above; best $59 |
+| 10.5 | Rival charges $60: draw your profit at every price, then pick your best price. | freehand drawing, then tap a price on the axis | running example (MC = 0, rival at the cartel price $60): profit rises to $3,599 at $59, half ($1,800, the cartel share) at $60, zero above; best $59 |
+| 10.6 | A moves first and B sees A's output. Solve the tree by backward induction. | tap B's branch at each of its two nodes, then A's branch (keyboard: arrows move between branches, Enter picks) | chapter Fig 10.3: B 40 after 40, 30 after 60; A 60; SPNE payoffs ($1,800, $900) |
 
 Explore per figure: 10.1 drag A's output along B's line (B always replies), "Watch them adjust" runs
 the best-response staircase from wherever A is (into the Cournot crossing), demand chips with the
@@ -33,7 +34,7 @@ competitive quantity. 10.5 drawing 40 (mean distance to the true curve plus cove
 
 ## Decisions to know about
 - Numbers and models are the page's: P = 120 - Q, MC = 0 for 10.1, 10.3 and 10.4; the beach at
-  0.30 / 0.70; Bertrand Q = 120 - P, MC = $20, rival $60. The defaults reproduce the textbook tables
+  0.30 / 0.70; Bertrand Q = 120 - P, MC = 0, rival $60 (since Dec 21, 2026; was MC = $20). The defaults reproduce the textbook tables
   (n-firm $60 / $40 / $30, welfare table CS and DWL in 10.4), checked in verify.js.
 - 10.1: the page's interaction is a slider with A riding B's line. The question asks the student to
   draw B's line (A's is given) and place the Stackelberg point; the Cournot crossing of their own line
@@ -137,6 +138,37 @@ two rounds.
 - 10.2 Explore: when both vendors stand on the same spot the A handle is grabbed first.
 - 10.5 drawing score is forgiving near the cliff (any jump within 2% of the rival's price is fine).
 - 10.1 at phone width: the drag tags with two lines are wide; they move above the finger.
+
+## Textbook alignment round (Dec 21, 2026)
+
+The chapter (`naveen-chapters-2026-12-21/ch10_student.pdf`, the final textbook) is the reference; audit in
+`C:\MicroSite\align-reports\week10.md`, rules in `DECISIONS.md` there.
+- 10.5 is re-based on the running example: Q = 120 - P, **MC = 0**, rival at the cartel (monopoly) price $60.
+  Matching splits the market ($1,800 each, the cartel share), $59 takes it all for $3,599 ("almost doubles",
+  §10.5 case 1). The grey below-MC zone and its label hide when MC is below $5; the verdict writes P(120 - P)
+  when MC = 0 and says the profit is at its peak (not "still rising") when the rival sits at the monopoly price.
+  Random rounds still vary demand and MC ($10 to $30).
+- **New 10.6, sequential games** (chapter Figs 10.3 and 10.2; `M.tree`, figure `f106`). A game tree drawn
+  in SVG over a painted-out frame (the 9.3 payoff-grid pattern: `coords: false`, own tap and keyboard
+  handling in `bindTree` / `key6`, test hook `f._branch(c)`). Predict: B's branch at each node (step 1),
+  then A's branch (step 2). Reveal: B's best replies draw in (orange), the rejected branches fade (pruned), the
+  backed-up payoffs show under each B node, then A's branch (blue), then the reached end is ringed. Score 25 +
+  25 for B's two nodes, 50 for A. Explore: tap B's branches to set B's plan; A best-replies to it; a choice that
+  is not B's best at its node is drawn red-dashed "not credible"; the status line and readout say whether the
+  plan and reply are subgame perfect, a Nash equilibrium resting on an empty threat, or not an equilibrium.
+  Games: this round, Fig 10.3, the Fig 10.2 entry game ((-1, 0), (2, 2), (0, 4)), and CYU 10.3 Q2 (fighting
+  pays 3: the entrant stays out). Random rounds: P = a - q_A - q_B with a in {90, 100, 120, 150}, options
+  multiples of 5 (unsorted, so the bigger output is not always on the right), price at least $5 in every cell,
+  no ties, and B's best reply different at its two nodes. verify.js checks Figs 10.2 / 10.3 and CYU 10.3 Q2
+  exactly, and on 5,000 random rounds B's and A's choices and the full list of Nash equilibria (2 x 4 strategy
+  pairs) by brute force, with exactly one subgame perfect.
+- Page prose (live-edits.json): 10.1 adds the cartel-vs-Cournot prisoner's dilemma (§10.2.3, 30 / 40 table,
+  cheating to 45 earns $2,025) and Example 10.1 (MC 12 / 24: 40 and 28, P $52, $1,600 / $784); 10.5's intro uses
+  the running example and its insight lists the **four** assumptions and four breakdowns (capacity,
+  differentiation with Example 10.2's $40, **unequal costs** about $1,151, repeated play); new section sec-106
+  (rail 10.6) for the tree; title "Oligopoly Models and Spatial Competition" (chapter title).
+- Not done (follow-up): unequal costs in 10.1's Explore (Example 10.1), which needs asymmetric best responses
+  throughout f101.
 
 ## Kit-fix round (Nov 2026, after the switchover)
 

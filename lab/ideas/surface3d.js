@@ -2,12 +2,12 @@
  *
  *   Surface3D.mount(el, spec)  -> controller { setFlat(bool), setView(yaw, tilt), goView(id), destroy() }
  *   Surface3D.specs.utility     Week 2, Cobb-Douglas utility hill + indifference curves
- *   Surface3D.specs.production  Week 5, Cobb-Douglas production hill + isoquants + diminishing returns
- *   Surface3D.specs.cournot     Week 10, firm 1's profit over (q1, q2) + best-response ridge
- *   Surface3D.specs.pricedisc   Week 8, two-market monopoly profit over (Q1, Q2) + one-price fence
- *   Surface3D.specs.lrac        Week 6, average cost over (q, K): SRAC slices, LRAC as the valley floor
+ *   Surface3D.specs.production  Week 5, Maria's kitchen q = sqrt(KL) + isoquants + diminishing marginal product
+ *   Surface3D.specs.cournot     Week 10, firm A's profit over (q_A, q_B) + best-response ridge
+ *   Surface3D.specs.pricedisc   Week 8, two-group monopoly profit over (Q1, Q2) + one-price fence
+ *   Surface3D.specs.lrac        Week 6, bakery-chain average cost over (q, s): ATC slices, LAC as the valley floor
  *   Surface3D.specs.stackelberg Week 10, leader profit + the follower best-response fence
- *   Surface3D.specs.abatement   Week 11, two-firm cleanup cost bowl + the 100-ton target fence
+ *   Surface3D.specs.abatement   Week 11, two-plant cleanup cost bowl over (a_A, a_B) + the 100-ton target fence
  *
  * Rendering: canvas 2D, orthographic camera (yaw around the vertical axis,
  * tilt above the floor, zoom, focus point), painter's algorithm made exact with
@@ -1017,82 +1017,98 @@
           caption: 'From above the hill flattens into the indifference map you draw by hand: the red curve is the current slice and the faint ones are other utility levels.' }
       ]
     },
+    /* Week 5: Maria's meal-prep kitchen (Example 5.1, Fig 5.2): q = sqrt(K L), L cooks, K oven-hours,
+       q in hundreds of meals. Isocost fence at w = 4, r = 1, C = 16 (Chapter 6, Example 6.2): its top
+       is A = (2, 8), q = 4. The slice holds oven time at K-bar = 8 (Fig 5.1). */
     production: {
-      ariaLabel: 'Rotatable 3D production hill for Q = 2 times L to the one half times K to the one half. Drag or use arrow keys to rotate.',
-      f: function (x, y) { return 2 * Math.sqrt(x * y); },
+      ariaLabel: 'Rotatable 3D production hill for Maria\u2019s kitchen, output q equals the square root of K times L, over cooks L and oven-hours K. Drag or use arrow keys to rotate.',
+      f: function (x, y) { return Math.sqrt(x * y); },
       params: {},
       contour: 'ray',
-      zMax: 20,
-      axes: { x: 'L', y: 'K', z: 'Q' },
-      level: { label: 'Output level', min: 1, max: 19, step: 0.1, value: 8 },
-      floorLevels: [4, 8, 12, 16],
+      domain: { x: 8, y: 16 },
+      grid: { x: 1, y: 2 },
+      ticks: { x: [0, 2, 4, 6, 8], y: [0, 4, 8, 12, 16] },
+      zMax: 12,
+      axes: { x: 'L', y: 'K', z: 'q' },
+      level: { label: 'Output level q', min: 1, max: 11, step: 0.1, value: 4 },
+      floorLevels: [2, 4, 6],
       readout: function (L) {
-        return '<b>Q = ' + fmt(L) + '</b>: every mix of L and K on the red isoquant makes the same output.';
+        return '<b>q = ' + fmt(L) + '</b> (' + Math.round(L * 100) + ' meals): every mix of cooks and oven-hours on the red isoquant makes the same output.' +
+          (Math.abs(L - 4) < 0.05 ? ' A = (2, 8), B = (4, 4) and C = (8, 2) all lie on it.' : '');
       },
       budget: {
-        px: 1, py: 1, I: 10,
-        toggleLabel: 'Isocost fence', snapLabel: 'Raise Q to the top',
+        px: 4, py: 1, I: 16,
+        toggleLabel: 'Isocost fence', snapLabel: 'Raise q to the top',
+        peakLabel: function (o) { return 'A = (' + fmt(o.x) + ', ' + fmt(o.y) + ')'; },
         readout: function (o, p, fmt) {
-          return 'With w = 1, r = 1, C = 10, the most output the fence allows is at <em>L = ' +
-            fmt(o.x) + ', K = ' + fmt(o.y) + '</em>, where Q = ' + fmt(o.z) + '.';
+          return 'With w = 4, r = 1 and C = 16 ($1,600 a day), the most output the fence allows is at <em>L = ' +
+            fmt(o.x) + ', K = ' + fmt(o.y) + '</em>, where q = ' + fmt(o.z) + ': bundle A, the cheapest way to make 400 meals (Chapter 6).';
         }
       },
       slice: {
-        label: 'Capital held at K', min: 1, max: 9, step: 1, value: 4, steps: 2,
+        label: 'Oven-hours held at K\u0304 =', min: 2, max: 16, step: 2, value: 8, steps: 2,
         color: C.gold, fill: 'rgba(226,204,170,0.78)',
         fmt: function (v) { return String(Math.round(v)); },
-        peakLabel: function (o, K) { return 'K = ' + Math.round(K) + ', L = 10: Q = ' + fmt(o.z); },
+        peakLabel: function (o, K) { return 'K\u0304 = ' + Math.round(K) + ', L = 8: q = ' + fmt(o.z); },
         readout: function (o, K) {
-          var a = 2 * Math.sqrt(2 * K), b = 2 * Math.sqrt(10 * K) - 2 * Math.sqrt(8 * K);
-          return 'Holding <i>K = ' + Math.round(K) + '</i>, the first 2 workers add ' + fmt(a) +
-            ' units of output but the last 2 add only ' + fmt(b) + ': the marginal product of labour falls.';
+          var a = Math.sqrt(2 * K), b = Math.sqrt(8 * K) - Math.sqrt(6 * K);
+          return 'Holding oven time at <i>K\u0304 = ' + Math.round(K) + '</i>, the first 2 cooks make ' + Math.round(a * 100) +
+            ' meals but the last 2 add only ' + Math.round(b * 100) + ': diminishing marginal product of labor.';
         }
+      },
+      overlay: function (A) {
+        var z = A.ft > 0.5 ? 0 : 4, pts = [[2, 8, 'A'], [4, 4, 'B'], [8, 2, 'C']];
+        if (A.wall && A.ft <= 0.5) return;   /* the fence and slice views have their own marks */
+        pts.forEach(function (p) {
+          A.dot(p[0], p[1], z, C.ink, 4.5);
+          if (!A.wall || A.ft > 0.5) { var s = A.P(p[0], p[1], z); A.text(A.g, p[2], s[0] + 8, s[1] - 8, 'left', C.ink, 700, A.narrow ? 12 : 13); }
+        });
       },
       views: [
         { id: 'slice', label: 'See the isoquant', yaw: 45, tilt: 11, wall: null,
-          caption: 'Side-on to the cutting plane: the red edge of the cut is the isoquant, every mix of L and K that makes exactly this much output.' },
+          caption: 'Side-on to the cutting plane: the red edge of the cut is the isoquant, every mix of cooks and oven-hours that makes exactly this much output. At q = 4 it runs through A, B and C.' },
         { id: 'budget', label: 'Look along the isocost line', yaw: 'wall', tilt: 6, zoom: 1.08, wall: 'budget', ghost: 0.22,
           level: function (c) { return c.peak.z; },
           focus: function (c) { return c.peak ? [c.peak.x, c.peak.y, c.peak.z * 0.55] : null; },
-          caption: 'Square-on to the isocost fence, the line becomes one hump; the cut rises to just touch its top, the most output this budget can buy.' },
-        { id: 'dr', label: 'Diminishing returns', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', ghost: 0.05,
-          focus: function (c) { return [5, c.slice, 7]; },
+          caption: 'Square-on to the isocost fence 4L + K = 16, the line becomes one hump; the cut rises to just touch its top, q = 4 at A = (2, 8), the most output $1,600 can buy.' },
+        { id: 'dr', label: 'Diminishing marginal product', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', ghost: 0.05,
+          focus: function (c) { return [4, c.slice, 4]; },
           caption: function (c) {
-            return 'Capital is fixed at K = ' + Math.round(c.slice) + ' and labour grows in equal steps of 2: each step adds less output than the one before, so the gold curve flattens.';
+            return 'Oven time is fixed at K\u0304 = ' + Math.round(c.slice) + ' and Maria adds cooks in equal steps of 2: each step adds less output than the one before, so the gold total product curve flattens (Fig 5.1).';
           } },
         { id: 'above', label: 'From above',
-          caption: 'From above, the hill becomes the isoquant map from Week 5: each ring of the hill is one output level.' }
+          caption: 'From above, the hill becomes the isoquant map of Fig 5.2: each ring of the hill is one output level, with A, B and C on the q = 4 isoquant.' }
       ]
     },
 
     /* Week 10: the course's own duopoly, P = 120 - Q, MC = 0 (Fig 10.1). */
     cournot: {
-      ariaLabel: 'Rotatable 3D surface of firm 1 profit over its own output q1 and the rival output q2, with demand P = 120 minus total output and zero cost. Drag or use arrow keys to rotate.',
-      f: function (q1, q2) { return q1 * Math.max(0, 120 - q1 - q2); },
+      ariaLabel: 'Rotatable 3D surface of firm A profit over its own output qA and the rival output qB, with demand P = 120 minus total output and zero cost. Drag or use arrow keys to rotate.',
+      f: function (qA, qB) { return qA * Math.max(0, 120 - qA - qB); },
       params: {},
       domain: { x: 60, y: 60 },
       grid: { x: 10, y: 10 },
       ticks: { x: [0, 20, 40, 60], y: [0, 20, 40, 60] },
       zMax: 3600,
       view: { yaw: 214, tilt: 30 },
-      axes: { x: 'q_1', y: 'q_2', z: '\u03c0_1' },
+      axes: { x: 'q_A', y: 'q_B', z: '\u03c0_A' },
       floorLevels: [800, 1600, 2400, 3200],
-      toggles: [{ key: 'br2', label: 'Add firm 2\u2019s best response', value: false }],
+      toggles: [{ key: 'br2', label: 'Add firm B\u2019s best response', value: false }],
       slice: {
-        always: true, label: 'Firm 2 makes q<sub>2</sub> =', min: 0, max: 60, step: 1, value: 20,
+        always: true, label: 'Firm B makes q<sub>B</sub> =', min: 0, max: 60, step: 1, value: 20,
         color: C.red, fill: 'rgba(232,200,194,0.78)',
         fmt: function (v) { return String(Math.round(v)); },
-        peakLabel: function (o) { return 'Best response q_1 = ' + Math.round(o.x); },
-        readout: function (o, q2) {
-          var r = Math.round(q2);
-          return 'Firm 2 makes <b>q<sub>2</sub> = ' + r + '</b>. Firm 1\u2019s profit curve for that q<sub>2</sub> peaks at <em>q<sub>1</sub> = ' +
-            fmt(60 - r / 2).replace('.0', '') + '</em>, its best response 60 &minus; q<sub>2</sub>/2, earning ' + money(o.z) + '.' +
-            (r === 40 ? ' At q<sub>2</sub> = 40 the best response is also 40: neither firm wants to move, the Cournot-Nash equilibrium.' : '');
+        peakLabel: function (o) { return 'Best response q_A = ' + Math.round(o.x); },
+        readout: function (o, qB) {
+          var r = Math.round(qB);
+          return 'Firm B makes <b>q<sub>B</sub> = ' + r + '</b>. Firm A\u2019s profit curve for that q<sub>B</sub> peaks at <em>q<sub>A</sub> = ' +
+            fmt(60 - r / 2).replace('.0', '') + '</em>, its best response 60 &minus; q<sub>B</sub>/2, earning ' + money(o.z) + '.' +
+            (r === 40 ? ' At q<sub>B</sub> = 40 the best response is also 40: neither firm wants to move, the Cournot-Nash equilibrium.' : '');
         }
       },
       readout: function () { return ''; },
       floor: function (A) {
-        /* firm 1's best response on the floor */
+        /* firm A's best response on the floor */
         A.path([[60, 0], [30, 60]], 0, C.plum, 2.4);
         if (A.st.flags.br2) {
           A.path([[0, 60], [60, 30]], 0, C.teal, 2.4);
@@ -1102,21 +1118,21 @@
             A.text(A.g, 'Nash (40, 40)', n[0] + 9, n[1] + 14, 'left', C.ink, 700, A.narrow ? 12 : 13);
           }
           var t2 = A.P(12, 50, 0);
-          if (A.st.tilt > 15) A.text(A.g, 'BR_2', t2[0], t2[1], 'center', C.teal, 700, 13);
+          if (A.st.tilt > 15) A.text(A.g, 'BR_B', t2[0], t2[1], 'center', C.teal, 700, 13);
         }
         var t1 = A.P(40, 55, 0);
-        if (A.st.tilt > 15) A.text(A.g, 'BR_1', t1[0], t1[1], 'center', C.plum, 700, 13);
+        if (A.st.tilt > 15) A.text(A.g, 'BR_A', t1[0], t1[1], 'center', C.plum, 700, 13);
         /* where the slice meets the best response, on the floor */
-        var q2 = A.st.slice;
-        A.dot(60 - q2 / 2, q2, 0, C.plum, 3.5);
+        var qB = A.st.slice;
+        A.dot(60 - qB / 2, qB, 0, C.plum, 3.5);
       },
       overlay: function (A) {
-        /* the ridge: firm 1's best response drawn on the surface */
+        /* the ridge: firm A's best response drawn on the surface */
         var ridge = [], q2s = A.st.slice;
         var back = [], front = [];
         for (var i = 0; i <= 60; i++) {
-          var q1 = 60 - i / 2;
-          var p = [q1, i, A.f(q1, i)];
+          var qA = 60 - i / 2;
+          var p = [qA, i, A.f(qA, i)];
           ridge.push(p);
           (i >= q2s ? back : front).push(p);
         }
@@ -1125,19 +1141,20 @@
         A.path(front, null, C.plum, 2.8, null, (cut ? 0.2 : 1) * (1 - 0.6 * A.ft));
       },
       views: [
-        { id: 'q1', label: 'Look along q<sub>1</sub>', yaw: 'wall', tilt: 5, zoom: 1.05, ghost: 0.04,
+        { id: 'q1', label: 'Look along q<sub>A</sub>', yaw: 'wall', tilt: 5, zoom: 1.05, ghost: 0.04,
           focus: function (c) { return [30, c.slice, 1900]; },
-          caption: 'Square-on to the slice, firm 1\u2019s profit for this q<sub>2</sub> is one hump, and the top of the hump is firm 1\u2019s best response. Move the q<sub>2</sub> slider and watch the top slide along the plum ridge.' },
+          caption: 'Square-on to the slice, firm A\u2019s profit for this q<sub>B</sub> is one hump, and the top of the hump is firm A\u2019s best response. Move the q<sub>B</sub> slider and watch the top slide along the plum ridge.' },
         { id: 'ridge', label: 'Follow the ridge', yaw: 63.43, tilt: 14, fit: 1, ghost: 0.4,
-          caption: 'Side-on to the plum ridge, which joins the top of every slice: it is firm 1\u2019s best-response line lifted onto the profit hill, and it slopes down because the more firm 2 makes, the less firm 1 should make and the less it earns.' },
+          caption: 'Side-on to the plum ridge, which joins the top of every slice: it is firm A\u2019s best-response line lifted onto the profit hill, and it slopes down because the more firm B makes, the less firm A should make and the less it earns.' },
         { id: 'above', label: 'From above', flags: { br2: true },
-          caption: 'From above you get the textbook Cournot diagram: firm 1\u2019s best response runs through the top of each faint isoprofit curve, and it crosses firm 2\u2019s best response at the Nash equilibrium, 40 units each.' }
+          caption: 'From above you get the textbook Cournot diagram: firm A\u2019s best response runs through the top of each faint isoprofit curve, and it crosses firm B\u2019s best response at the Nash equilibrium, 40 units each.' }
       ]
     },
 
-    /* Week 8: the course's airline (Fig 8.9): business P1 = 100 - Q1, leisure P2 = 50 - Q2/2, MC = 20. */
+    /* Week 8: third-degree price discrimination, textbook Example 8.6 (Fig 8.9): group 1 P1 = 100 - Q1 (less elastic),
+       group 2 P2 = 50 - Q2/2 (more elastic), MC = 20. One price (Example 8.7) is the fence: $43.33, $1,633.33. */
     pricedisc: {
-      ariaLabel: 'Rotatable 3D profit hill for a monopolist selling in two markets, profit over Q1 and Q2. Drag or use arrow keys to rotate.',
+      ariaLabel: 'Rotatable 3D profit hill for a monopolist selling to two groups of buyers, profit over Q1 and Q2. Drag or use arrow keys to rotate.',
       f: function (q1, q2) { return (80 - q1) * q1 + (30 - q2 / 2) * q2; },
       params: {},
       domain: { x: 80, y: 60 },
@@ -1158,12 +1175,12 @@
         peakLabel: function (o) { return 'One price: ' + money(o.z); },
         readout: function (o) {
           var P = 100 - o.x;
-          return 'Charging one price in both markets keeps you on the fence (Q<sub>2</sub> = 2Q<sub>1</sub> &minus; 100). Its top is <em>P = ' +
+          return 'Charging both groups one price keeps you on the fence (Q<sub>2</sub> = 2Q<sub>1</sub> &minus; 100). Its top is <em>P = ' +
             '$' + P.toFixed(2) + ', profit ' + money(o.z) + '</em>, ' + money(2050 - o.z) + ' short of the peak.';
         }
       },
       slice: {
-        label: 'Leisure seats Q<sub>2</sub> =', min: 0, max: 60, step: 1, value: 30,
+        label: 'Group 2 quantity Q<sub>2</sub> =', min: 0, max: 60, step: 1, value: 30,
         color: C.gold, fill: 'rgba(226,204,170,0.78)',
         fmt: function (v) { return String(Math.round(v)); },
         peakLabel: function (o) { return 'Q_1 = ' + Math.round(o.x) + ', P_1 = $' + Math.round(100 - o.x); },
@@ -1177,9 +1194,9 @@
         if (!A.wall || A.ft > 0.5) A.text(A.g, 'Peak: MR_1 = MR_2 = MC', pk[0] + 10, pk[1] - 14, 'left', C.ink, 700, A.narrow ? 12 : 13);
       },
       views: [
-        { id: 'm1', label: 'Business market alone', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', slice: 30, ghost: 0.05,
+        { id: 'm1', label: 'Group 1 alone', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', slice: 30, ghost: 0.05,
           focus: function () { return [40, 30, 1150]; },
-          caption: 'Square-on to a slice at fixed Q<sub>2</sub>, profit from business seats is one hump peaking at Q<sub>1</sub> = 40. Slide Q<sub>2</sub>: the hump rises and falls but its peak never moves, so each market can be priced on its own.' },
+          caption: 'Square-on to a slice at fixed Q<sub>2</sub>, profit from group 1 is one hump peaking at Q<sub>1</sub> = 40. Slide Q<sub>2</sub>: the hump rises and falls but its peak never moves, so each group can be priced on its own.' },
         { id: 'fence', label: 'Look along the one-price line', yaw: 'wall', tilt: 7, wall: 'budget', ghost: 0.3,
           level: function (c) { return c.peak.z; },
           caption: 'Square-on to the one-price fence: its top, $1,633, sits on the cutting plane while the hill behind rises to $2,050, and that gap is what price discrimination earns.' },
@@ -1188,99 +1205,101 @@
       ]
     },
 
-    /* Week 6: the course's plants (Fig 6.6): Q = sqrt(L K), w = 4, v = 6, so SRAC = 4q/K + 6K/q.
-       Every SRAC bottoms out at 2 sqrt(wv) = $9.80 at q = 1.22K, so LRAC is flat at $9.80. The
-       surface is squeezed smoothly under a $32 lid (exact to the cent below $20) so the walls fit. */
+    /* Week 6: the bakery chain of Fig 6.6. LAC = 0.25q^2 - 4q + 25; plant s (named by the output where
+       its ATC touches LAC) has ATC_s(q) = LAC(s) + (0.5s - 4)(q - s) + 1.25(q - s)^2 = LAC(q) + (q - s)^2.
+       So the valley floor runs along q = s and is LAC itself, lowest ($9) at the efficient scale q* = 8.
+       The surface is squeezed smoothly under a $40 lid (within a cent below $25) so the walls fit. */
     lrac: {
-      ariaLabel: 'Rotatable 3D surface of average cost over output q and plant size K, with short-run average cost 4q over K plus 6K over q. Each fixed-plant slice is a short-run U, and the floor of the valley is long-run average cost. Drag or use arrow keys to rotate.',
-      f: function (q, K) {
-        if (q <= 0 || K <= 0) return 32;
-        var ac = 4 * q / K + 6 * K / q;
-        return ac > 300 ? 32 : ac / Math.pow(1 + Math.pow(ac / 32, 8), 1 / 8);
+      ariaLabel: 'Rotatable 3D surface of average cost over output q and plant size s for the textbook bakery chain. Each fixed-plant slice is a short-run ATC curve, and the floor of the valley is long-run average cost, LAC. Drag or use arrow keys to rotate.',
+      f: function (q, s) {
+        var lac = 0.25 * q * q - 4 * q + 25, ac = lac + (q - s) * (q - s);
+        return ac / Math.pow(1 + Math.pow(ac / 40, 12), 1 / 12);
       },
       params: {},
       seek: 'min',
-      domain: { x: 10, y: 8 },
+      domain: { x: 16, y: 16 },
       grid: { x: 2, y: 2 },
-      ticks: { x: [0, 2, 4, 6, 8, 10], y: [0, 2, 4, 6, 8] },
-      zMax: 32,
+      ticks: { x: [0, 4, 8, 12, 16], y: [0, 4, 8, 12, 16] },
+      zMax: 40,
       view: { yaw: 206, tilt: 28 },
-      axes: { x: 'q', y: 'K', z: 'AC' },
-      floorLevels: [12, 16, 24],
-      toggles: [{ key: 'plants', label: 'Fig 6.6 plants, K = 1 to 4', value: false }],
+      axes: { x: 'q', y: 's', z: 'ATC' },
+      floorLevels: [10, 13, 18, 26],
+      toggles: [{ key: 'plants', label: 'Fig 6.6 plants, s = 3, 4, 8, 12', value: false }],
       readout: function () {
-        return 'Long-run average cost is the floor of the valley: <b>$9.80</b> at every output, because in the long run the firm builds the plant that suits it, K = 0.82q.';
+        return 'Long-run average cost is the floor of the valley, <b>LAC = 0.25q<sup>2</sup> &minus; 4q + 25</b>: in the long run the chain builds the plant that suits each output (s = q), and LAC is lowest, <b>$9</b>, at the efficient scale q* = 8.';
       },
       slice: {
-        label: 'Plant size K =', min: 1, max: 8, step: 1, value: 2,
+        label: 'Plant size s =', min: 2, max: 14, step: 1, value: 4,
         color: C.gold, fill: 'rgba(226,204,170,0.78)',
         fmt: function (v) { return String(Math.round(v)); },
-        peakLabel: function (o) { return 'SRAC low: $' + o.z.toFixed(2) + ' at q = ' + fmt(o.x); },
-        readout: function (o, K) {
-          return 'With the plant fixed at <i>K = ' + Math.round(K) + '</i>, short-run average cost is a U, lowest at <em>q = ' + fmt(o.x) +
-            ', $' + o.z.toFixed(2) + '</em>, right on the valley floor. Any other output costs more per unit with this plant.';
+        peakLabel: function (o) { return 'ATC low: $' + o.z.toFixed(2) + ' at q = ' + fmt(o.x); },
+        readout: function (o, s) {
+          var k = Math.round(s), lac = 0.25 * k * k - 4 * k + 25;
+          var side = k < 8 ? 'on the falling part of this ATC, left of its own lowest point' : k > 8 ? 'on the rising part of this ATC, right of its own lowest point' : 'at the very bottom of this ATC, the efficient scale';
+          return 'With the plant fixed at <i>s = ' + k + '</i>, short-run ATC is a U, lowest at <em>q = ' + fmt(o.x) + ', $' + o.z.toFixed(2) + '</em>. It touches LAC at q = ' + k +
+            ' ($' + lac.toFixed(2) + '), ' + side + '.';
         }
       },
       floor: function (A) {
-        var r = Math.sqrt(2 / 3);
-        A.path([[0, 0], [8 / r, 8]], 0, C.plum, 2, [6, 4], 0.9);
+        A.path([[0, 0], [16, 16]], 0, C.plum, 2, [6, 4], 0.9);
       },
       overlay: function (A) {
-        var r = Math.sqrt(2 / 3), m = 2 * Math.sqrt(24), qe = 8 / r, i, K;
-        var fade = A.wall ? 0.55 : 1;
+        var i, fade = A.wall ? 0.55 : 1, lac = function (q) { return 0.25 * q * q - 4 * q + 25; };
         if (A.st.flags.plants) {
-          for (K = 1; K <= 4; K++) {
+          [3, 4, 8, 12].forEach(function (s) {
             var pts = [];
-            for (i = 0; i <= 200; i++) {
-              var q = 0.05 * i;
-              if (q > 0 && 4 * q / K + 6 * K / q < 26) pts.push([q, K, A.f(q, K)]);
-            }
+            for (i = 0; i <= 320; i++) { var q = 0.05 * i, v = lac(q) + (q - s) * (q - s); if (v < 34) pts.push([q, s, A.f(q, s)]); }
             A.path(pts, null, C.gold, 2.2, null, fade * (1 - 0.5 * A.ft));
-          }
+          });
         }
-        A.path([[0.35, 0.35 * r, m], [qe, 8, m]], null, C.plum, 3, null, fade * (1 - 0.4 * A.ft));
+        var floorPts = [];
+        for (i = 0; i <= 160; i++) { var x = 0.1 * i; floorPts.push([x, x, A.f(x, x)]); }
+        A.path(floorPts, null, C.plum, 3, null, fade * (1 - 0.4 * A.ft));
+        A.dot(8, 8, A.ft > 0.5 ? 0 : 9, C.ink, 4.5);
         if (A.ft < 0.5) {
-          var lp = A.P(qe, 8, m);
-          A.text(A.g, 'LRAC $9.80', lp[0] - 4, lp[1] + 16, 'right', C.plum, 700, A.narrow ? 12 : 13);
+          var lp = A.P(8, 8, 9);
+          A.text(A.g, 'LAC, min $9 at q* = 8', lp[0] + 8, lp[1] + 18, 'left', C.plum, 700, A.narrow ? 12 : 13);
         }
       },
       views: [
         { id: 'plant', label: 'One plant size', yaw: 'wall', tilt: 5, zoom: 1.05, wall: 'slice', ghost: 0.05,
-          focus: function (c) { return [5, c.slice, 15]; },
+          focus: function (c) { return [8, c.slice, 20]; },
           caption: function (c) {
-            return 'With the plant fixed at K = ' + Math.round(c.slice) + ', average cost along the slice is a U, the short-run curve. Its lowest point just touches the valley floor at $9.80; move the plant-size slider and the U slides along the floor.';
+            var k = Math.round(c.slice);
+            return 'With the plant fixed at s = ' + k + ', average cost along the slice is a U, the short-run ATC. It touches the valley floor (LAC) at q = ' + k +
+              (k < 8 ? ', but its own lowest point lies further right: left of the efficient scale the touch is on the falling part of the U (Table 6.1).' : k > 8 ? ', but its own lowest point lies further left: right of the efficient scale the touch is on the rising part of the U.' : ', at the very bottom of the U: only at the efficient scale q* = 8 does LAC touch an ATC at its minimum.');
           } },
         { id: 'envelope', label: 'See the envelope', yaw: 0, tilt: 0.4, fit: 1, wall: null, ghost: 0.4, flags: { plants: true },
-          caption: 'Looking straight along the plant-size axis, every short-run U lines up and the bottom edge of the whole surface is a flat line at $9.80. That edge is long-run average cost: the lower envelope of the short-run curves, as in Fig 6.6.' },
+          caption: 'Looking straight along the plant-size axis, every short-run U lines up and the bottom edge of the whole surface is the U-shaped LAC: the lower envelope of the short-run ATC curves, as in Fig 6.6. Its lowest point, $9 at q* = 8, is the efficient scale.' },
         { id: 'above', label: 'From above',
-          caption: 'From above, the faint lines are average-cost levels, and they are straight rays from the origin: doubling output and plant together leaves average cost unchanged. The plum ray is the cheapest plant for each output.' }
+          caption: 'From above, the plum line q = s is the plant built for each output, and the rings are average-cost levels centered on the efficient scale: plant 8 making q* = 8 at $9 a dozen.' }
       ]
     },
 
-    /* Week 10: Stackelberg on the course's duopoly (Fig 10.1): P = 120 - Q, MC = 0. The leader's
-       profit surface is the Cournot one; firm 2's reply q2 = 60 - q1/2 is the fence it must stand on.
-       Fence top: q1 = 60, q2 = 30, P = $30, $1,800 (Cournot: 40 each, $1,600).
-       Domain stops at q2 = 40 so q1 + q2 never passes 120 (no kink where profit hits zero). */
+    /* Week 10: Stackelberg on the course's duopoly (Fig 10.4): P = 120 - Q, MC = 0. The leader's
+       profit surface is the Cournot one; firm B's reply qB = 60 - qA/2 is the fence it must stand on.
+       Fence top: qA = 60, qB = 30, P = $30, $1,800 (Cournot: 40 each, $1,600).
+       Domain stops at qB = 40 so qA + qB never passes 120 (no kink where profit hits zero). */
     stackelberg: {
-      ariaLabel: 'Rotatable 3D surface of the leader profit over its own output q1 and the follower output q2, with demand P = 120 minus total output and zero cost, and a fence along the follower best response. Drag or use arrow keys to rotate.',
-      f: function (q1, q2) { return q1 * Math.max(0, 120 - q1 - q2); },
+      ariaLabel: 'Rotatable 3D surface of the leader profit over its own output qA and the follower output qB, with demand P = 120 minus total output and zero cost, and a fence along the follower best response. Drag or use arrow keys to rotate.',
+      f: function (qA, qB) { return qA * Math.max(0, 120 - qA - qB); },
       params: {},
       domain: { x: 80, y: 40 },
       grid: { x: 10, y: 10 },
       ticks: { x: [0, 20, 40, 60, 80], y: [0, 20, 40] },
       zMax: 3600,
       view: { yaw: 214, tilt: 30 },
-      axes: { x: 'q_1', y: 'q_2', z: '\u03c0_1' },
+      axes: { x: 'q_A', y: 'q_B', z: '\u03c0_A' },
       floorLevels: [800, 1600, 1800, 2800],
       readout: function () { return ''; },
       budget: {
         on: true, px: 0.5, py: 1, I: 60,
         color: C.teal, fill: 'rgba(47,111,126,0.30)',
-        toggleLabel: 'Firm 2\u2019s reply fence',
-        peakLabel: function (o) { return 'Leader: q_1 = ' + Math.round(o.x) + ', ' + money(o.z); },
+        toggleLabel: 'Firm B\u2019s reply fence',
+        peakLabel: function (o) { return 'Leader: q_A = ' + Math.round(o.x) + ', ' + money(o.z); },
         readout: function (o) {
-          return 'If firm 1 moves first, firm 2 answers with its best response q<sub>2</sub> = 60 &minus; q<sub>1</sub>/2, so firm 1 can only stand on the teal fence. Its top is <em>q<sub>1</sub> = ' +
-            Math.round(o.x) + ', q<sub>2</sub> = ' + Math.round(o.y) + ', P = $' + Math.round(120 - o.x - o.y) + ', profit ' + money(o.z) +
+          return 'If firm A moves first, firm B answers with its best response q<sub>B</sub> = 60 &minus; q<sub>A</sub>/2, so firm A can only stand on the teal fence. Its top is <em>q<sub>A</sub> = ' +
+            Math.round(o.x) + ', q<sub>B</sub> = ' + Math.round(o.y) + ', P = $' + Math.round(120 - o.x - o.y) + ', profit ' + money(o.z) +
             '</em>, above the Cournot point (40, 40) at $1,600.';
         }
       },
@@ -1288,35 +1307,35 @@
         A.path([[60, 0], [40, 40]], 0, C.plum, 2.2);
         if (A.st.tilt > 15) {
           var t1 = A.P(56, 9, 0);
-          A.text(A.g, 'BR_1', t1[0] + 12, t1[1], 'left', C.plum, 700, 13);
+          A.text(A.g, 'BR_A', t1[0] + 12, t1[1], 'left', C.plum, 700, 13);
         }
         A.dot(40, 40, 0, C.ink, 3.5);
       },
       overlay: function (A) {
-        /* firm 1's own best-response ridge, and the Cournot point where it crosses the fence */
+        /* firm A's own best-response ridge, and the Cournot point where it crosses the fence */
         var ridge = [];
-        for (var i = 0; i <= 40; i++) { var q1 = 60 - i / 2; ridge.push([q1, i, A.f(q1, i)]); }
+        for (var i = 0; i <= 40; i++) { var qA = 60 - i / 2; ridge.push([qA, i, A.f(qA, i)]); }
         A.path(ridge, null, C.plum, 2.6, null, (A.wall ? (A.st.ghost < 0.3 ? 0.3 : 0.6) : 1) * (1 - 0.6 * A.ft));
         var z = A.ft > 0.5 ? 0 : 1600, p = A.P(40, 40, z);
         A.dot(40, 40, z, C.ink, 4.5);
         A.text(A.g, 'Cournot $1,600', p[0] + 10, p[1] + 17, 'left', C.ink, 700, A.narrow ? 12 : 13);
       },
       views: [
-        { id: 'fence', label: 'Look along firm 2\u2019s reply', yaw: 'wall', tilt: 6, zoom: 1.3, wall: 'budget', ghost: 0.06,
+        { id: 'fence', label: 'Look along firm B\u2019s reply', yaw: 'wall', tilt: 6, zoom: 1.3, wall: 'budget', ghost: 0.06,
           focus: function () { return [60, 30, 1000]; },
-          caption: 'Square-on to firm 2\u2019s best response, firm 1\u2019s profit along it is one hump. The leader climbs to its top, q<sub>1</sub> = 60, and earns $1,800; the Cournot point, where the plum ridge crosses the fence, is lower at $1,600.' },
+          caption: 'Square-on to firm B\u2019s best response, firm A\u2019s profit along it is one hump. The leader climbs to its top, q<sub>A</sub> = 60, and earns $1,800; the Cournot point, where the plum ridge crosses the fence, is lower at $1,600.' },
         { id: 'ridge', label: 'Ridge vs fence', yaw: 75.96, tilt: 16, fit: 1, ghost: 0.4, wall: 'budget',
-          caption: 'Side-on to the plum ridge (firm 1\u2019s best response if it moved second) with the teal fence behind it: they meet only at the Cournot point. Moving first lets firm 1 leave its own ridge and pick the best spot on firm 2\u2019s fence instead.' },
+          caption: 'Side-on to the plum ridge (firm A\u2019s best response if it moved second) with the teal fence behind it: they meet only at the Cournot point. Moving first lets firm A leave its own ridge and pick the best spot on firm B\u2019s fence instead.' },
         { id: 'above', label: 'From above',
-          caption: 'From above you get the textbook Stackelberg picture: the leader picks the point on firm 2\u2019s best response that touches the highest isoprofit curve, (60, 30), instead of the Cournot crossing at (40, 40).' }
+          caption: 'From above you get the textbook Stackelberg picture: the leader picks the point on firm B\u2019s best response that touches the highest isoprofit curve, (60, 30), instead of the Cournot crossing at (40, 40).' }
       ]
     },
 
-    /* Week 11: the course's cap on two polluters (Fig 11.2): MAC_A = 2e_A, MAC_B = 8e_B, so total
-       cost is e_A^2 + 4 e_B^2; the target e_A + e_B = 100 is the fence. Cheapest: A 80, B 20,
+    /* Week 11: the course's cap on two plants (Example 11.5, Fig 11.5): abatement a_A, a_B; MAC_A = 2a_A, MAC_B = 8a_B,
+       so total cost is a_A^2 + 4 a_B^2; the target a_A + a_B = 100 is the fence. Cheapest: A 80, B 20,
        $8,000, both MACs $160 (the permit price); equal shares cost $12,500. */
     abatement: {
-      ariaLabel: 'Rotatable 3D bowl of total cleanup cost over the tons cut by firm A and firm B, with a fence along the target of 100 tons in total. Drag or use arrow keys to rotate.',
+      ariaLabel: 'Rotatable 3D bowl of total cleanup cost over the tons abated by plant A, a_A, and plant B, a_B, with a fence along the target of 100 tons in total. Drag or use arrow keys to rotate.',
       f: function (a, b) { return a * a + 4 * b * b; },
       params: {},
       seek: 'min',
@@ -1325,19 +1344,19 @@
       ticks: { x: [0, 20, 40, 60, 80], y: [0, 20, 40, 60] },
       zMax: 24400,
       view: { yaw: 24, tilt: 30 },
-      axes: { x: 'e_A', y: 'e_B', z: 'Cost' },
+      axes: { x: 'a_A', y: 'a_B', z: 'Cost' },
       level: { label: 'Total cost', min: 500, max: 24000, step: 100, value: 12500, fmt: function (v) { return money(v); } },
       floorLevels: [4000, 8000, 16000],
       readout: function (L) {
-        return '<b>Cost = ' + money(L) + '</b>: every split of the cleanup on the red ring costs the two firms the same in total.';
+        return '<b>Cost = ' + money(L) + '</b>: every split of the cleanup on the red ring costs the two plants the same in total.';
       },
       budget: {
         on: true, px: 1, py: 1, I: 100,
         toggleLabel: '100-ton target', snapLabel: 'Lower the cost onto the target',
         peakLabel: function (o) { return 'Cheapest: ' + money(o.z); },
         readout: function (o) {
-          return 'Cutting 100 tons in total keeps you on the fence. Its lowest point is <em>A cuts ' + Math.round(o.x) + ', B cuts ' + Math.round(o.y) +
-            ', ' + money(o.z) + '</em>, where both firms\u2019 next ton costs $' + Math.round(2 * o.x) + ', the permit price. Equal shares (50 each) cost $12,500.';
+          return 'Cutting 100 tons in total keeps you on the fence. Its lowest point is <em>a<sub>A</sub> = ' + Math.round(o.x) + ', a<sub>B</sub> = ' + Math.round(o.y) +
+            ', ' + money(o.z) + '</em>, where both plants\u2019 next ton costs $' + Math.round(2 * o.x) + ' (MAC<sub>A</sub> = MAC<sub>B</sub> = \u03bb, the permit price). Equal cuts (50 each) cost $12,500.';
         }
       },
       overlay: function (A) {
@@ -1349,7 +1368,7 @@
         { id: 'fence', label: 'Look along the target', yaw: 'wall', tilt: 6, zoom: 1.05, wall: 'budget', ghost: 0.2,
           level: function (c) { return c.peak.z; },
           focus: function () { return [70, 30, 9000]; },
-          caption: 'Square-on to the 100-ton fence, total cost along it is a U. The cost plane drops until it just touches the bottom: A cuts 80 tons, B cuts 20, for $8,000, where each firm\u2019s next ton costs $160.' },
+          caption: 'Square-on to the 100-ton fence, total cost along it is a U. The cost plane drops until it just touches the bottom: plant A abates a<sub>A</sub> = 80 tons, plant B a<sub>B</sub> = 20, for $8,000, where each plant\u2019s next ton costs $160 (Fig 11.5).' },
         { id: 'above', label: 'From above',
           caption: 'From above, the rings are splits with the same total cost. The cheapest way to hit the target is where a ring just touches the fence, which is where MAC<sub>A</sub> = MAC<sub>B</sub>.' }
       ]

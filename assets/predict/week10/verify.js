@@ -180,9 +180,12 @@ function argmax(f, lo, hi) {
 /* 10.5 Bertrand */
 (function () {
   const M = W.bertrand, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Pb === 59 && s0.pib === 2379 && s0.match === 1200 && s0.Pm === 70 && s0.pim === 2500, '10.5', 'defaults (rival $60: $59 for $2,379)', s0);
-  ok(M.solve({ a: 120, c: 20, pr: 80 }).Pb === 70 && M.solve({ a: 120, c: 20, pr: 80 }).pib === 2500, '10.5', 'rival above $70: charge $70', {});
-  ok(M.profit(d, 50) === 30 * 70 && M.profit(d, 61) === 0 && M.profit(d, 60) === 1200, '10.5', 'live default $50 vs $60 = $2,100', {});
+  // the chapter's running example: MC = 0, rival at the cartel price $60 (monopoly price): matching splits it,
+  // $1,800 each (the cartel share); a cut to $59 takes the whole market, 59 x 61 = $3,599 ("almost doubles", 10.5 case 1)
+  ok(d.a === 120 && d.c === 0 && d.pr === 60, '10.5', 'defaults are the running example (Q = 120 - P, MC = 0, rival $60)', d);
+  ok(s0.Pb === 59 && s0.pib === 3599 && s0.match === 1800 && s0.Pm === 60 && s0.pim === 3600, '10.5', 'defaults (rival $60: $59 for $3,599; match $1,800)', s0);
+  ok(M.solve({ a: 120, c: 20, pr: 80 }).Pb === 70 && M.solve({ a: 120, c: 20, pr: 80 }).pib === 2500, '10.5', 'rival above the monopoly price: charge it', {});
+  ok(M.profit(d, 50) === 50 * 70 && M.profit(d, 61) === 0 && M.profit(d, 60) === 1800, '10.5', 'profit rule at the defaults', {});
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     // independent profit rule and brute force over every $1 price (ties: buyers split)
@@ -208,6 +211,42 @@ function argmax(f, lo, hi) {
     ok(M.score(p, { drawn: perfect, P: p.pr }).total < 60, '10.5', 'matching the rival is not full marks', p);
   }
   report('10.5 bertrand', N);
+})();
+
+/* 10.6 Sequential game (chapter Figs 10.2, 10.3) */
+(function () {
+  const M = W.tree, d = M.defaults(), s0 = M.solve(d);
+  // Fig 10.3: payoffs from P = 120 - q_A - q_B, MC = 0
+  const G0 = s0.G, cell = (i, j) => G0.subs[i].pay[j];
+  ok(String(cell(0, 0)) === '2000,1500' && String(cell(0, 1)) === '1600,1600' && String(cell(1, 0)) === '1800,900' && String(cell(1, 1)) === '1200,800', '10.6', 'Fig 10.3 payoffs', G0);
+  ok(s0.bBR[0] === 1 && s0.bBR[1] === 0 && s0.aBR === 1 && String(s0.pay) === '1800,900' && s0.gain === 200, '10.6', 'Fig 10.3 SPNE: A 60; B 40 if 40, 30 if 60; ($1,800, $900); worth $200', s0);
+  ok(s0.ne.length === 2 && s0.empty.length === 1 && s0.empty[0].a === 0 && String(s0.empty[0].plan) === '1,1' && String(s0.empty[0].bad) === '1', '10.6', 'second NE: A 40 vs B "40 whatever", threat at 60 not credible', s0);
+  const e0 = M.solve({ kind: 'entry', fight: 0 }), e3 = M.solve({ kind: 'entry', fight: 3 });
+  ok(e0.aBR === 0 && e0.bBR[0] === 1 && String(e0.pay) === '2,2' && e0.empty.length === 1 && e0.empty[0].a === 1, '10.6', 'Fig 10.2 entry game: enter, accommodate (2, 2); (Stay Out, Fight) rests on an empty threat', e0);
+  ok(e3.aBR === 1 && e3.bBR[0] === 0 && String(e3.pay) === '0,4' && !e3.empty.length, '10.6', 'CYU 10.3 Q2: fighting pays 3, entrant stays out', e3);
+  ok(M.score(d, { b: [1, 0], a: 1 }).total === 100 && M.score(d, { b: [null, null], a: null }).total === 0 && M.score(d, { b: [1, 1], a: 0 }).total === 25, '10.6', 'scoring', {});
+  // independent check on random rounds: brute force over all 2 x 4 strategy pairs
+  const n6 = Math.min(N, 5000);
+  for (let i = 0; i < n6; i++) {
+    const p = i ? M.random(rng) : d, s = M.solve(p);
+    const pay = (qA, qB) => [(p.a - qA - qB) * qA, (p.a - qA - qB) * qB];
+    ok(p.qa.concat(p.qb).every(q => q % 5 === 0 && q > 0) && p.a - p.qa[0] - p.qb[0] > 0 && p.a - Math.max(...p.qa) - Math.max(...p.qb) >= 5, '10.6', 'positive prices, round outputs', p);
+    const bb = [0, 1].map(k => { const v = [0, 1].map(j => pay(p.qa[k], p.qb[j])[1]); return v[1] > v[0] ? 1 : 0; });
+    ok(bb[0] === s.bBR[0] && bb[1] === s.bBR[1] && bb[0] !== bb[1], '10.6', 'B best replies by brute force, different at the two nodes', p);
+    const va = [0, 1].map(k => pay(p.qa[k], p.qb[bb[k]])[0]);
+    ok(va[0] !== va[1] && (va[1] > va[0] ? 1 : 0) === s.aBR && String(s.pay) === String(pay(p.qa[s.aBR], p.qb[bb[s.aBR]])), '10.6', 'A by backward induction, no ties', p);
+    // Nash equilibria of the strategic form (A: 2 actions; B: 4 plans)
+    let ne = 0, sp = 0;
+    for (let a = 0; a < 2; a++) for (let j0 = 0; j0 < 2; j0++) for (let j1 = 0; j1 < 2; j1++) {
+      const pl = [j0, j1], uA = k => pay(p.qa[k], p.qb[pl[k]])[0];
+      const uB = q => pay(p.qa[a], p.qb[q[a]])[1];
+      const aOk = uA(a) >= uA(1 - a), bOk = [[0, 0], [0, 1], [1, 0], [1, 1]].every(q => uB(pl) >= uB(q));
+      if (aOk && bOk) { ne++; if (j0 === bb[0] && j1 === bb[1]) sp++; }
+    }
+    ok(ne === s.ne.length && sp === 1 && s.empty.length === ne - 1, '10.6', 'Nash equilibria by brute force; exactly one subgame perfect', p);
+    ok(M.score(p, { b: s.bBR.slice(), a: s.aBR }).total === 100, '10.6', 'perfect scores 100', p);
+  }
+  report('10.6 tree', n6);
 })();
 
 console.log(fails ? fails + ' failures' : 'all checks pass');

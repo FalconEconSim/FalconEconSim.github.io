@@ -59,7 +59,9 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
 /* 12.2 Spence signaling */
 (function () {
   const M = W.spence, d = M.defaults(), s0 = M.solve(d), D0 = M.domain(d);
-  ok(s0.lo === 20 && s0.hi === 60 && s0.hiLo === 80 && D0.X === 80 && D0.xs === 10 && D0.Y === 120, '12.2', 'defaults: 20 to 60, frame 80', Object.assign({ D: D0 }, s0));
+  ok(d.a === 10 && d.b === 30 && s0.lo === 2 && s0.hi === 6 && s0.hiLo === 80 && D0.X === 8 && D0.Y === 120, '12.2', 'chapter defaults: c_H = 10s, c_L = 30s, s* from 2 to 6 years, frame 8 years', Object.assign({ D: D0 }, s0));
+  // the chapter's warning: plugging the pooling wage 70 in place of 40 gives the wrong range 1 to 3
+  ok((100 - 70) / 30 === 1 && (100 - 70) / 10 === 3 && M.high(d, 2) - d.yL === 40, '12.2', 'pooling-wage mistake gives 1 to 3; high type nets 80 at s* = 2', d);
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
     // brute force: thresholds where the low type stays out and the high type signals
@@ -73,13 +75,49 @@ function report(name, n) { console.log((fails ? 'checked ' : 'ok      ') + name.
     ok(p.b > p.a && s.sep, '12.2', 'single crossing', p);
     ok(M.high(p, s.lo) > p.yL, '12.2', 'high type strictly gains at the least-cost threshold', p);
     ok(Number.isInteger(s.lo) && Number.isInteger(s.hi), '12.2', 'whole-number edges', p);
-    ok(s.hi <= 0.82 * D.X && s.lo >= 0.18 * D.X && p.yH <= 0.95 * D.Y && D.X / D.xs <= 8 && D.Y / D.ys <= 8, '12.2', 'frame', D);
+    ok(s.hi <= 0.82 * D.X && s.lo >= 0.18 * D.X && s.hi <= 8 && p.yH <= 0.95 * D.Y && D.X / D.xs <= 8 && D.Y / D.ys <= 8, '12.2', 'frame (at most 8 years)', D);
     ok(M.score(p, { lo: s.lo, hi: s.hi }).total === 100, '12.2', 'perfect scores 100', p);
     const st = M.start(D);
     ok(M.score(p, st).total < 40, '12.2', 'untouched start scores low', Object.assign({ st: st }, p));
     ok(M.score(p, { lo: s.hi, hi: s.lo }).total < 40, '12.2', 'swapped edges score low', p);
   }
   report('12.2 spence', N);
+})();
+
+/* 12.3 moral hazard (Fig 12.4, Table 12.1) */
+(function () {
+  const M = W.agent, d = M.defaults(), s0 = M.solve(d), D0 = M.domain(d);
+  const T = s0.S.map(c => [c.e, c.profit, c.w0, c.pay, c.keep]);
+  ok(JSON.stringify(T) === JSON.stringify([[0, 0, 20, 20, -20], [2.5, 50, 7.5, 32.5, 17.5], [5, 100, -30, 70, 30]]), '12.3', 'Fig 12.4 schemes S1 / S2 / S3', T);
+  // Table 12.1: effort, profit, effort cost, risk premium, keep with luck, keep without
+  const rows = [0, 0.25, 0.5, 0.75, 1].map(b => { const l = M.at(d, b, true), n = M.at(d, b, false); return [b, l.e, l.profit, l.cost, l.rp, l.keep, n.keep]; });
+  const want = [[0, 0, 0, 0, 0, -20, -20], [0.25, 1.25, 25, 3.125, 3.125, -1.25, 1.875], [0.5, 2.5, 50, 12.5, 12.5, 5, 17.5], [0.75, 3.75, 75, 28.125, 28.125, -1.25, 26.875], [1, 5, 100, 50, 50, -20, 30]];
+  ok(rows.every((r, i) => r.every((v, j) => close(v, want[i][j]))), '12.3', 'Table 12.1 row by row', rows);
+  ok(s0.betaLuck === 0.5 && s0.keepLuck === 5 && M.at(d, 0.5, true).w0 === 20, '12.3', 'with luck: beta* = 1/2, keep 5, salary raised to 20', s0);
+  ok(M.solve(Object.assign({}, d, { rv: 200 })).betaLuck === 1 / 3, '12.3', 'twice as risk-averse: beta* = 1/3', {});
+  for (let i = 0; i < N; i++) {
+    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p);
+    for (const c of s.S) {
+      // the CEO's effort by grid search over e, given the contract (salary and share)
+      let be = 0, bu = -Infinity; for (let k = 0; k <= 20000; k++) { const e = 2 * s.eFB * k / 20000, u = c.w0 + c.beta * p.k * e - p.m * e * e; if (u > bu) { bu = u; be = e; } }
+      ok(close(be, c.e, 2 * s.eFB / 20000 + 1e-9) && close(bu, p.U, 1e-6), '12.3', 'effort by search; participation binds', Object.assign({ beta: c.beta }, p));
+      ok(close(c.profit, p.k * c.e) && close(c.keep, c.profit - c.pay), '12.3', 'profit and the shareholders\' take', p);
+      ok(c.pay - Y(D) >= 0 && c.pay <= D.Y0 + D.Y && c.profit <= D.X, '12.3', 'dot inside the frame', D);
+    }
+    // the shareholders' best share by grid search, without and with luck
+    let bb = 0, bk = -Infinity, lb = 0, lk = -Infinity;
+    for (let k = 0; k <= 1000; k++) { const b = k / 1000, n = M.at(p, b, false).keep, l = M.at(p, b, true).keep; if (n > bk + 1e-12) { bk = n; bb = b; } if (l > lk + 1e-12) { lk = l; lb = b; } }
+    ok(bb === 1 && close(bk, s.keepBest), '12.3', 'no luck: the franchise is best', p);
+    ok(close(lb, s.betaLuck, 1e-3) && close(lk, s.keepLuck, 1e-3), '12.3', 'with luck: beta* = P1 / (P1 + r sigma^2)', p);
+    ok(Math.min(p.U - s.P1 / 2, 0) >= D.Y0 && p.U + s.P1 / 2 <= D.Y0 + D.Y && D.Y / D.ys <= 8 && D.X / D.xs <= 8 && s.P1 <= 0.9 * D.X, '12.3', 'frame', D);
+    ok(Number.isInteger(s.S[1].profit) && Number.isInteger(s.S[2].profit), '12.3', 'answers on the whole-number grid', p);
+    ok(M.score(p, { a: s.S[1].profit, b: s.S[2].profit }).total === 100, '12.3', 'perfect scores 100', p);
+    const st = M.start(D);
+    ok(M.score(p, st).total < 40, '12.3', 'untouched start scores low', p);
+    ok(M.score(p, { a: s.S[2].profit, b: s.S[2].profit }).total <= 60, '12.3', '"any pay for performance gets full effort" is not close', p);
+  }
+  report('12.3 agent', N);
+  function Y(D) { return D.Y0; }
 })();
 
 Object.keys(kinds).forEach(k => console.log('  ' + kinds[k] + ' x ' + k));

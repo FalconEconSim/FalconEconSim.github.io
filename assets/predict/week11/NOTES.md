@@ -150,3 +150,24 @@ and 390 on the preview and the live page, two rounds.
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The live page was rebuilt with the command above after the builder change; its `.fig-hd` headings are now section headings (`§ N.M` + h2), as in weeks 2, 3 and 12, so the figure number no longer shows twice (the kit prints "Figure N.M"). The coarse-pointer hit strips in 11.2 / 11.3 are plain strips again: on touch the kit grabs a custom hit only within 44px of the knob. The preview `<style>` (stage overflow clip) is gone: kit.css clips the hit-target layer. live-edits.json lost the 11.1 heading edit; the rebuild drops an empty `<style>`.
+
+## Textbook alignment round (Dec 21, 2026)
+Aligned to the final Chapter 11 (naveen-chapters-2026-12-21/ch11_student.pdf).
+- 11.4 replaced: the streetlight bars (N neighbors, v each, $300) became the chapter's vertical
+  summation, Example 11.1 / Fig 11.1: MB_A = 10 - Q, MB_B = 8 - Q, MC = 6 in $100s. Three drag steps:
+  the plum marker on the dashed line at Q = 2 (answer 8 + 6 = 14), then two markers on the MC line,
+  Q* = 6 and A alone = 4 (B adds nothing since MB_B(4) = 4 < 6). Reveal: the green sum with the stacked
+  bars at q0, Q*, A's stop with B's dot, the red DWL 4 ($400). Explore: drag along the sum, MC stepper.
+  Model `vsum` (the old `pub` is gone). Random rounds: a 8 to 14, b 4 to a-1, c 2 to a-2, q0 1 to 3,
+  with Q* - QA >= 2 and both MBs positive at Q*. Score 30/40/30. Grey MC line (plum stays "you").
+- 11.5 re-based on Example 11.3: the mill's gain MB - PMC = 90 - 2Q, the fishery's MEC = $20 a ton, so
+  45 tons alone, Q* = 35; mill holds the right: fishery pays $100 to $200; fishery holds it: mill pays at
+  least $700 (at most $1,925). MEC generalized to m + dQ (random rounds may let it rise). Score now
+  measured against each marker's own distance from Q* (Q* sits close to 45 in the chapter's numbers).
+- Notation: 11.2 a_A / a_B, plants, tons (was e_A, firms, units); 11.3 SMB and PMC (was MSB and MC),
+  flu shots (was vaccine doses).
+- Live page in chapter order: 11.4, 11.1, 11.3, 11.5, 11.2 (sections moved with live-edits; figure
+  numbers kept, so the badges run out of sequence until the all-weeks renumber pass). New prose: goods
+  taxonomy with club goods, Table 11.2 funding rules, Example 11.4 (rising MEC, t* = $30, DWL $337.50),
+  the Example 11.5 permit sale, free permits, tax or cap (Weitzman).
+- Follow-ups: Example 11.4 as a figure (prose and a card only); the film fig111 is unchanged and still fine.

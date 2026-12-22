@@ -120,3 +120,22 @@ touch), revealed, Explore drag and hover, the film, the top of the page, plus fo
 ## Kit-fix round (Nov 2026, after the switchover)
 
 The preview style lost the verdict "You" cell rule and the phone-gutter rule (kit.css / kit-site.css do both now). live-edits.json lost the empty-style edit and the two heading edits (the builder writes `§ 12.N` headings now, on one line).
+
+## Textbook alignment round (Dec 21, 2026)
+Aligned to the final Chapter 12 (naveen-chapters-2026-12-21/ch12_student.pdf).
+- 12.1: the lemons-only outcome is no longer called "separating" (region label, verdict row, Explore
+  readout): it is the lemons-only (unraveled) equilibrium. "Reserve" became "reservation price",
+  "knife-edge" became "critical share". Numbers unchanged (they already were the chapter's).
+- 12.2 re-based on the chapter's Spence numbers: c_H = 10s, c_L = 30s, s in years, so the range is
+  2 to 6 years on an axis of 0 to 8 (was c_H = s, c_L = 3s, 20 to 60). Random rounds: a in 5 to 20,
+  b = 2a to 4a, s* at most 8 years, edges at least a quarter of the frame from each end. Scoring zero
+  moved from 20% to 30% of the frame (one year off is an eighth of it). c_L stepper in steps of 5.
+- 12.3 is new: moral hazard, the chapter's Fig 12.4 and Table 12.1. Three contract lines (S1 flat 20,
+  S2 7.5 + 0.5 profit, S3 -30 + profit); two drag steps along S2 and S3 to the profit each leads to
+  (50 and 100). Reveal: e = 0 / 2.5 / 5 dots and the franchise fee. Explore: any beta in quarters
+  with the PC-binding salary, with or without luck (risk premium 50 beta^2, beta* = 1/2, keep 5).
+  Model `agent`; verify.js checks Fig 12.4, Table 12.1 row by row, effort by search, beta* by search.
+- Live page: new prose on Example 12.1 surplus, multi-type unraveling, the death spiral (Example
+  12.2), credit rationing, screening (Example 12.3), certification; new section 12.3 added through
+  live-edits (not a classic-page section).
+- Film fig121 still says "Separating: only lemons trade" in its last narration line (not edited).

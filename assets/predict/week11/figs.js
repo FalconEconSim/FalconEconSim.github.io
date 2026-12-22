@@ -3,7 +3,8 @@
  * Economics lives in models.js; verify.js checks every randomized draw.
  * Colors follow week11-viz.html and the fig111 film: MB / demand blue, private cost green (11.1) or
  * orange (11.3), social cost red, social benefit green, tax and subsidy gold, deadweight loss red,
- * Firm A blue and Firm B orange, the factory's MB blue and the neighbor's MD red. Plum always means "you".
+ * Plant A blue and Plant B orange (11.2), MB_A blue, MB_B orange and their vertical sum green (11.4), the mill's
+ * gain blue and the fishery's damage MEC red (11.5). Plum always means "you".
  * Keyboard: in multi-handle steps the current step's handle is listed first (see NOTES.md, kit focus). */
 (function () {
   'use strict';
@@ -38,7 +39,7 @@
     setup: function (f) {
       var p = f.p;
       return 'Buyers value each unit along the <b class="c-blue">blue line, MB = ' + p.a + ' - Q</b>. Firms pay the <b class="c-green">green line, PMC = ' + plus(p.c, 'Q') +
-        '</b>. Each unit also does <b>' + money(p.m) + ' of harm</b> to people nearby (the marginal external cost, MEC), a cost the firms never pay.';
+        '</b>. Each unit also does <b>' + money(p.m) + ' of harm</b> downstream (the marginal external cost, MEC), a cost the firms never pay.';
     },
     steps: [
       { kind: 'place', key: 'mk', handle: false, snap: 1, label: 'Where the market ends up', prompt: 'Tap the graph where buyers and sellers will settle. Drag to adjust.',
@@ -168,10 +169,10 @@
     D.text(S.x(x) - 10, S.y0 - 12, 'A ' + num(x), { size: ls, c: C.tBlue, anchor: 'end', op: op, reg: true });
     D.text(S.x(x) + 10, S.y0 - 12, 'B ' + num(T - x), { size: ls, c: C.tOrange, anchor: 'start', op: op, reg: true });
   }
-  // "e_A = 40, e_B = 60" / "MAC_A $80, MAC_B $480" (+ "total cost $X" when withCost)
+  // "a_A = 40, a_B = 60" / "MAC_A $80, MAC_B $480" (+ "total cost $X" when withCost)
   function splitTag(f, x, withCost) {
     var p = f.p, T = p.T; x = clamp(Math.round(x), 0, T);
-    return 'e_A = ' + num(x) + ', e_B = ' + num(T - x) + '\nMAC_A ' + money(p.al * x) + ', MAC_B ' + money(p.be * (T - x)) +
+    return 'a_A = ' + num(x) + ', a_B = ' + num(T - x) + '\nMAC_A ' + money(p.al * x) + ', MAC_B ' + money(p.be * (T - x)) +
       (withCost ? '\ntotal cost ' + money(Math.round(M.cap.cost(p, x))) : '');
   }
   function divider(D, S, x, o) { D.plineP(S.x(x), S.y0, S.x(x), S.y1 + 10, Object.assign({ w: 3.5 }, o)); }
@@ -185,14 +186,14 @@
   }
   var f112 = {
     key: 'f112', num: '11.2', topic: 'Cap-and-trade: equalizing marginal abatement cost', short: 'Cap and trade', model: M.cap,
-    axes: function (f) { var n = f.S && f.S.narrow; return { xtitle: n ? 'A abates e_A, B the rest' : 'Units Firm A abates, e_A (Firm B abates the rest)', ytitle: '$ per unit abated' }; },
+    axes: function (f) { var n = f.S && f.S.narrow; return { xtitle: n ? 'A abates a_A, B the rest' : 'Tons plant A abates, a_A (plant B abates the rest)', ytitle: '$ per ton abated' }; },
     question: 'Which split of the cleanup is cheapest?',
     setup: function (f) {
       var p = f.p;
-      return 'Two firms must cut <b>' + p.T + ' units</b> of pollution between them. One more unit costs <b class="c-blue">Firm A MAC<sub>A</sub> = ' + coef(p.al, 'e<sub>A</sub>') +
-        '</b> and <b class="c-orange">Firm B MAC<sub>B</sub> = ' + coef(p.be, 'e<sub>B</sub>') + '</b> dollars, where e is how much that firm has already cut. Every unit A abates is one B does not have to.';
+      return 'Two plants must cut <b>' + p.T + ' tons</b> of pollution between them. One more ton costs <b class="c-blue">Plant A MAC<sub>A</sub> = ' + coef(p.al, 'a<sub>A</sub>') +
+        '</b> and <b class="c-orange">Plant B MAC<sub>B</sub> = ' + coef(p.be, 'a<sub>B</sub>') + '</b> dollars, where a is how many tons that plant already abates. Every ton A abates is one B does not have to.';
     },
-    steps: [{ kind: 'drag', label: 'Your split', prompt: 'Drag the plum divider. Firm A abates everything to its left, Firm B the rest.',
+    steps: [{ kind: 'drag', label: 'Your split', prompt: 'Drag the plum divider. Plant A abates everything to its left, Plant B the rest.',
       check: function (f) { return f.g.moved ? true : 'Drag the divider left or right first.'; } }],
     kbdHint: 'Keyboard: arrow keys move the divider one unit (Shift for five), Enter confirms.',
     // rule 2: the split under the pointer and each firm's next-unit cost (read off the two lines); the total
@@ -250,8 +251,8 @@
       if (b > 0.85) {
         // candidates only on the visible part of each line
         var hiA = Math.min(T, 0.95 * S.Y / p.al) / T, loB = Math.max(0, T - 0.95 * S.Y / p.be) / T;
-        D.curveLabel('MAC_A = ' + coef(p.al, 'e_A'), A, [0.85, 0.7, 0.55, 0.4, 0.25].map(function (t) { return t * hiA; }), { c: C.tBlue });
-        D.curveLabel('MAC_B = ' + coef(p.be, 'e_B'), B, [0.15, 0.3, 0.45, 0.6, 0.75].map(function (t) { return loB + t * (1 - loB); }), { c: C.tOrange });
+        D.curveLabel('MAC_A = ' + coef(p.al, 'a_A'), A, [0.85, 0.7, 0.55, 0.4, 0.25].map(function (t) { return t * hiA; }), { c: C.tBlue });
+        D.curveLabel('MAC_B = ' + coef(p.be, 'a_B'), B, [0.15, 0.3, 0.45, 0.6, 0.75].map(function (t) { return loB + t * (1 - loB); }), { c: C.tOrange });
       }
       if (showWaste && waste > 0.6 && Math.abs(S.x(wx) - S.x(s.eA)) > 24) {
         var top = Math.max(A(wx), B(wx));
@@ -265,25 +266,25 @@
       var p = f.p, s = f.sol, g = f.g, cheap = s.cheap, dear = cheap === 'A' ? 'B' : 'A';
       return {
         rows: [
-          ['Firm A abates', num(g.x), num(s.eA)],
-          ['Firm B abates', num(p.T - g.x), num(s.eB)],
+          ['Plant A abates', num(g.x), num(s.eA)],
+          ['Plant B abates', num(p.T - g.x), num(s.eB)],
           ['Total cost', money(M.cap.cost(p, g.x)), money(s.ct)]
         ],
         why: 'The cheapest split is where the two MACs are equal: ' + coef(p.al, '') + (p.al === 1 ? '' : ' &times; ') + num(s.eA) + ' = ' + coef(p.be, '') + (p.be === 1 ? '' : ' &times; ') + num(s.eB) + ' = <b>' + money(s.lam) +
-          '</b>, the permit price &lambda;*. If one firm’s next unit were cheaper, moving a unit to it would save money. So Firm ' + cheap + ', the cheaper cleaner, does most of the work and Firm ' + dear +
+          '</b>, the permit price &lambda;*. If one plant’s next ton were cheaper, moving a ton to it would save money. So Plant ' + cheap + ', the cheaper cleaner, does most of the work and Plant ' + dear +
           ' little. Equal shares would cost ' + money(s.eq) + '; trading permits gets the same cleanup for <b>' + money(s.ct) + '</b>, ' + money(s.save) + ' (' + Math.round(100 * s.pct) + '%) less.'
       };
     },
     explore: {
       init: function (f) { f.ex.x = f.sol.eA; f.ex.share = f.sol.eA / f.p.T; },
-      hint: 'Drag the divider: the red sliver is money wasted, and the dots show each firm’s MAC there. Change the total cleanup required.',
-      controls: [{ kind: 'stepper', label: 'Total abatement', get: function (f) { return f.p.T; }, step: 5, min: 20, max: 150, fmt: function (v) { return num(v) + ' units'; }, dur: 450,
+      hint: 'Drag the divider: the red sliver is money wasted, and the dots show each plant’s MAC there. Change the total cleanup required.',
+      controls: [{ kind: 'stepper', label: 'Total abatement', get: function (f) { return f.p.T; }, step: 5, min: 20, max: 150, fmt: function (v) { return num(v) + ' tons'; }, dur: 450,
         set: function (f, v) { f.p.T = v; f.dom = M.cap.domain(f.p); f.ex.x = Math.round(clamp(f.ex.share, 0, 1) * v); } }],
       readout: function (f) {
         var p = f.p, s = f.sol, x = f.ex.x, cst = M.cap.cost(p, x), extra = cst - s.ct;
         var head = 'A abates <b>' + num(x) + '</b>, B abates <b>' + num(p.T - x) + '</b>. ';
         if (extra < 0.5) return head + 'Both MACs are <b>' + money(s.lam) + '</b>, the permit price. Total cost <b>' + money(Math.round(cst)) + '</b>, <span class="good">the cheapest possible.</span>';
-        return head + 'Next unit: A ' + money(p.al * x) + ', B ' + money(p.be * (p.T - x)) + '. Total cost <b>' + money(Math.round(cst)) + '</b>, <b class="bad">' + money(Math.round(extra)) + '</b> more than the cheapest split.';
+        return head + 'Next ton: A ' + money(p.al * x) + ', B ' + money(p.be * (p.T - x)) + '. Total cost <b>' + money(Math.round(cst)) + '</b>, <b class="bad">' + money(Math.round(extra)) + '</b> more than the cheapest split.';
       }
     }
   };
@@ -298,21 +299,21 @@
     question: 'Draw the social benefit curve. Where should output be?',
     setup: function (f) {
       var p = f.p;
-      return 'Buyers value each dose of a vaccine along the <b class="c-blue">blue line, MB = ' + p.a + ' - Q</b>, and it costs the <b class="c-orange">orange line, MC = ' + plus(p.c, 'Q') +
-        '</b>. Each dose also protects other people, worth <b>' + money(p.m) + '</b> to them (the marginal external benefit, MEB), which buyers never count.';
+      return 'Buyers value each flu shot along the <b class="c-blue">blue line, MB = ' + p.a + ' - Q</b>, and it costs the <b class="c-orange">orange line, PMC = ' + plus(p.c, 'Q') +
+        '</b>. Each shot also protects other people, worth <b>' + money(p.m) + '</b> to them (the marginal external benefit, MEB), which buyers never count.';
     },
     steps: [
-      { kind: 'draw', key: 'msb', bins: NB, label: 'The social benefit curve, MSB', prompt: 'Draw it with your finger or mouse, across the graph: what is each dose worth to everyone?',
+      { kind: 'draw', key: 'msb', bins: NB, label: 'The social benefit curve, SMB', prompt: 'Draw it with your finger or mouse, across the graph: what is each shot worth to everyone?',
         kstart: function (f, x) { return f.p.a - x; },
         check: function (f) { return f.coverage('msb') >= 0.45 ? true : 'Keep going: draw across more of the graph.'; } },
       { kind: 'drag', label: 'Where output should be, Q*', prompt: 'Drag the plum marker to the quantity society should choose.' }
     ],
     kbdHint: 'Keyboard: arrow keys raise or lower a straight line, Enter accepts it. Then arrow keys move the marker, Enter confirms.',
     // rule 2: MB at the pointer's quantity (rides on the pen while drawing: the student adds the MEB to it);
-    // MSB itself is the curve they are asked to draw, so it shows only in Explore
+    // SMB itself is the curve they are asked to draw, so it shows only in Explore
     hover: { snap: 1, value: function (f, x) {
       var p = f.p;
-      return f.exploring ? 'MSB ' + money(p.a + p.m - x) + ', MC ' + money(p.c + x) : 'MB ' + money(p.a - x) + ', MC ' + money(p.c + x);
+      return f.exploring ? 'SMB ' + money(p.a + p.m - x) + ', PMC ' + money(p.c + x) : 'MB ' + money(p.a - x) + ', PMC ' + money(p.c + x);
     } },
     initGuess: function (f) { return { q: f.sol.QE }; },
     scoreInput: function (f) { return { draw: f.drawn('msb'), q: f.g.q }; },
@@ -336,10 +337,10 @@
     },
     render: function (f, S, D) {
       var p = f.p, s = f.sol, b = f.base(), g = f.g, X = S.X, xq = 0.2 * X;
-      var MB = function (q) { return p.a - q; }, MC = function (q) { return p.c + q; }, MSB = function (q) { return p.a + p.m - q; };
+      var MB = function (q) { return p.a - q; }, MC = function (q) { return p.c + q; }, SMB = function (q) { return p.a + p.m - q; };
       var sb = subNow(f), w = M.pos.withSub(p, sb), msb = f.t('msb'), mk = f.t('mk'), op = f.t('op'), dw = f.t('dwl');
       if (f.truth && dw > 0 && Math.abs(w.Q - s.Qs) > 0.05)
-        D.area([[w.Q, MC(w.Q)], [w.Q, MSB(w.Q)], [s.Qs, s.Ps]], { fill: C.red, fo: 0.3, stroke: C.red, sw: 2, op: dw });
+        D.area([[w.Q, MC(w.Q)], [w.Q, SMB(w.Q)], [s.Qs, s.Ps]], { fill: C.red, fo: 0.3, stroke: C.red, sw: 2, op: dw });
       D.line(0, p.a, p.a, 0, { c: C.blue, w: 5, pr: b });
       D.line(0, p.c, X, p.c + X, { c: C.orange, w: 5, pr: b });
       var runs = D.drawing('msb');
@@ -365,7 +366,7 @@
           D.dot(w.Q, w.P, { c: C.ink, r: 10, pr: mk });
         }
         var dwOp = f.exploring ? 1 : dw * (1 - f.t('sub'));
-        if (dwOp > 0.05 && w.dwl > 0.5) sideLabel(D, S, 'DWL ' + money(f.exploring ? w.dwl : s.dwl), w.Q, MC(w.Q), MSB(w.Q), s.Qs, { c: C.tRed, op: dwOp });
+        if (dwOp > 0.05 && w.dwl > 0.5) sideLabel(D, S, 'DWL ' + money(f.exploring ? w.dwl : s.dwl), w.Q, MC(w.Q), SMB(w.Q), s.Qs, { c: C.tRed, op: dwOp });
       }
       // the student's Q* marker
       if (f.predicting && (f.cur >= 1 || f.done[1])) {
@@ -377,12 +378,12 @@
       }
       if (b > 0.85) {
         D.curveLabel('MB', MB, [0.88, 0.8, 0.72, 0.62], { c: C.tBlue, pref: 'below' });
-        D.curveLabel('MC', MC, [0.72, 0.82, 0.62, 0.5, 0.4, 0.3], { c: C.tOrange, pref: 'below' });
+        D.curveLabel('PMC', MC, [0.72, 0.82, 0.62, 0.5, 0.4, 0.3], { c: C.tOrange, pref: 'below' });
       }
-      if (msb > 0.85) D.curveLabel(S.narrow ? 'MSB' : 'MSB = MB + MEB', MSB, [0.8, 0.72, 0.88, 0.62, 0.2, 0.3], { c: C.tGreen });
+      if (msb > 0.85) D.curveLabel(S.narrow ? 'SMB' : 'SMB = MB + MEB', SMB, [0.8, 0.72, 0.88, 0.62, 0.2, 0.3], { c: C.tGreen });
       if (f.predicting && runs.length && !f.drag) {
         var lr = runs[runs.length - 1], lp = lr[lr.length - 1];
-        D.label('your MSB', D.aroundP(lp[0], lp[1], 16), { c: PLUM, size: S.ls });
+        D.label('your SMB', D.aroundP(lp[0], lp[1], 16), { c: PLUM, size: S.ls });
       }
     },
     reveal: function () { return [['ghost', 0, 450], ['msb', 250, 1000], ['mk', 1100, 450], ['op', 1500, 450], ['dwl', 1950, 600], ['sub', 3200, 1400]]; },
@@ -391,18 +392,18 @@
       var gap = sc && sc.meanErr != null ? (sc.meanErr < 1 ? 'on it' : money(Math.round(sc.meanErr)) + ' off') : '-';
       return {
         rows: [
-          ['Your MSB curve', gap, money(p.m) + ' above MB'],
+          ['Your SMB curve', gap, money(p.m) + ' above MB'],
           ['Best quantity, Q*', num(g.q), num(s.Qs)],
           ['Subsidy that fixes it', '', money(s.sub)]
         ],
-        why: 'Social benefit is private benefit plus the ' + money(p.m) + ' others get, so MSB = MB + MEB sits ' + money(p.m) + ' above MB everywhere. The market stops at <b>Q<sub>E</sub> = ' + num(s.QE) +
-          '</b>, where MB meets MC, but society wants <b>Q* = ' + num(s.Qs) + '</b>, where MSB meets MC. The doses in between are worth more than they cost: a deadweight loss of <b>' + money(s.dwl) +
-          '</b>. A subsidy of <b>' + money(s.sub) + '</b> a dose, exactly the MEB, lifts MB onto MSB and closes the gap.'
+        why: 'Social benefit is private benefit plus the ' + money(p.m) + ' others get, so SMB = MB + MEB sits ' + money(p.m) + ' above MB everywhere. The market stops at <b>Q<sub>E</sub> = ' + num(s.QE) +
+          '</b>, where MB meets PMC, but society wants <b>Q* = ' + num(s.Qs) + '</b>, where SMB meets PMC. The shots in between are worth more than they cost: a deadweight loss of <b>' + money(s.dwl) +
+          '</b>. A subsidy of <b>' + money(s.sub) + '</b> a shot, exactly the MEB, lifts MB onto SMB and closes the gap.'
       };
     },
     explore: {
       init: function (f) { f.ex.s = f.p.m; },
-      hint: 'Drag the gold handle to try any subsidy, or change how much each dose helps others (MEB). If the subsidy matches, it follows along.',
+      hint: 'Drag the gold handle to try any subsidy, or change how much each shot helps others (MEB). If the subsidy matches, it follows along.',
       controls: [{ kind: 'stepper', label: 'Benefit to others, MEB', get: function (f) { return f.p.m; }, step: 2, min: 0, max: M.pos.mMax, fmt: money, dur: 400,
         set: function (f, v) { if (Math.abs(f.ex.s - f.p.m) < 1e-6) f.ex.s = v; f.p.m = v; } }],
       readout: function (f) {
@@ -416,181 +417,182 @@
   };
 
   /* =====================================================================
-     11.4  Public goods and the free-rider problem
+     11.4  Public goods: vertical summation (chapter Example 11.1, Fig 11.1)
      ===================================================================== */
-  var CW = M.pub.cols, HW = CW.w / 2;
-  function box(xc, y0, y1) { return [[xc - HW, y0], [xc + HW, y0], [xc + HW, y1], [xc - HW, y1]]; }
-  // short: for the verdict table (two nowrap cells side by side overflowed the panel on the live page)
-  function outcomeText(total, v, c, short) { return v >= c ? 'built' : total > c ? (short ? 'not built' : 'worth it, not built') : 'not worth it'; }
+  var MV = M.vsum, CMC = C.soft, CSUM = C.green;
+  function h100(v) { return num(v, 2) + ' ($' + num(100 * v, 0) + ')'; }
+  // the MC line handles: a marker that slides along MC = c (x only)
+  function mcHandle(S, f, get, setv, o) {
+    var c = f.p.c, x = get();
+    return { x: x, y: c, c: o.c || PLUM, grip: 'h', step: o.step, active: o.active, id: o.id, snap: { x: 0.5, y: 0 }, kstep: { x: 0.5, y: 0 },
+      hit: function (pt) { return Math.abs(pt.y - S.y(c)) < 30 ? Math.abs(pt.x - S.x(x)) : 1e9; },
+      set: function (f, X) { setv(f, clamp(Math.round(X * 2) / 2, 0, f.dom.X)); },
+      key: function (f, dx, dy) { setv(f, clamp(get() + 0.5 * (dx || dy), 0, f.dom.X)); },
+      tag: o.tag };
+  }
   var f114 = {
-    key: 'f114', num: '11.4', topic: 'Public goods & the free-rider problem', short: 'Free riders', model: M.pub,
-    axes: { xtitle: '', ytitle: 'Cost of the light ($)', zero: true }, narrowAspect: 1.3,
-    question: 'When is the streetlight worth building, and when does someone actually buy it?',
+    key: 'f114', num: '11.4', topic: 'Public goods: vertical summation', short: 'Vertical summation', model: MV,
+    axes: { xtitle: 'Minutes of fireworks, Q', ytitle: '$100s per minute', xname: 'Q' },
+    coords: function (f, x, y, o) { return o.only === 'x' ? 'Q = ' + num(x, 1) : o.only === 'y' ? num(y, 1) : 'Q = ' + num(x, 1) + ', ' + num(y, 1); },
+    question: 'How many minutes should the two businesses buy, and how many will they buy on their own?',
     setup: function (f) {
       var p = f.p;
-      return '<b>' + p.N + ' neighbors</b> share a street. Each would pay up to <b class="c-blue">' + money(p.v) + '</b> for a streetlight. Once it is up, everyone gets the light, ' +
-        'whether or not they paid. Each neighbor decides on her own whether to buy it.';
+      return 'Two businesses on Main Street, A (a restaurant) and B (a bookstore), both enjoy <b>every</b> minute of a fireworks show. Money is in hundreds of dollars per minute: ' +
+        '<b class="c-blue">MB<sub>A</sub> = ' + p.a + ' - Q</b>, <b class="c-orange">MB<sub>B</sub> = ' + p.b + ' - Q</b>, and each minute costs <b>MC = ' + p.c + '</b> ($' + num(100 * p.c, 0) + ').';
     },
     steps: [
-      { kind: 'drag', label: 'Worth building up to', prompt: 'Drag the left plum bar to the highest cost at which the light is still worth building for the street as a whole.',
-        check: function (f) { return f.g.mw ? true : 'Drag the left bar up or down first.'; } },
-      { kind: 'drag', label: 'Someone buys it alone up to', prompt: 'Now the right bar: the highest cost at which one neighbor would still buy it on her own.',
-        check: function (f) { return f.g.mb ? true : 'Drag the right bar up or down first.'; } }
+      { kind: 'drag', label: function (f) { return 'One more minute, at Q = ' + f.p.q0 + ', is worth'; },
+        prompt: function (f) { return 'Every minute is enjoyed by both. Drag the plum marker on the dashed line at Q = ' + f.p.q0 + ' to what that minute is worth to the two businesses together.'; },
+        check: function (f) { return f.g.m0 ? true : 'Drag the plum marker up or down first.'; } },
+      { kind: 'drag', label: 'The efficient quantity, Q*', prompt: 'Slide the plum marker along the MC line to the number of minutes worth buying.',
+        check: function (f) { return f.g.ms ? true : 'Slide the marker along the MC line first.'; } },
+      { kind: 'drag', label: 'What A buys on its own', prompt: 'Now the second marker: how many minutes does A buy if it pays alone? (B, seeing that, adds nothing if its own MB is below MC.)',
+        check: function (f) { return f.g.ma ? true : 'Slide the second marker along the MC line first.'; } }
     ],
-    kbdHint: 'Keyboard: arrow keys raise or lower the highlighted bar by $10 (Shift for $50), Enter confirms.',
-    // rule 2: the cost level under the pointer; what happens to the light at that cost is the answer, so
-    // the outcome line shows only in Explore
-    hover: { snap: { x: 0.1, y: 10 }, text: function (f, x, y) {
-      var p = f.p; return 'cost ' + money(y) + (f.exploring ? '\n' + outcomeText(p.N * p.v, p.v, y) : '');
+    kbdHint: 'Keyboard: arrow keys move the highlighted marker (up and down on the dashed line, left and right on the MC line), Enter confirms.',
+    // rule 2: each business's MB at the pointer (read off the two lines); their sum is what step 1 asks, so only in Explore
+    hover: { snap: { x: 0.5, y: 0.5 }, text: function (f, x) {
+      var p = f.p, a = MV.mbA(p, x), b = MV.mbB(p, x);
+      return 'Q = ' + num(x, 1) + ': MB_A ' + num(a, 1) + ', MB_B ' + num(b, 1) + (f.exploring ? '\nsum ' + num(a + b, 1) + ', MC ' + p.c : '');
     } },
-    initGuess: function (f) { var y = Math.round(0.3 * f.dom.Y / 10) * 10; return { w: y, b: y, mw: false, mb: false }; },
+    initGuess: function (f) { var D = f.dom; return { y0: Math.round(0.3 * D.Y), m0: false, qs: Math.round(0.85 * D.X), ms: false, qa: Math.round(0.85 * D.X), ma: false }; },
     handles: function (f, S) {
-      function bar(xc, get, setv, step, active, col, tag) {
-        return { x: xc, y: get(), grip: 'v', step: step, active: active, c: col, bar: step, tag: tag,
-          set: function (f, X, Y) { setv(f, clamp(Math.round(Y / 10) * 10, 0, S.Y)); },
-          key: function (f, dx, dy) { setv(f, clamp(get() + 10 * (dy || dx), 0, S.Y)); if (f.exploring) { f.ex.touched = true; f.resolve(); } } };
-      }
+      var p = f.p, g = f.g, hs = [];
       if (f.predicting) {
-        var hs = [bar(CW.worth, function () { return f.g.w; }, function (f, v) { f.g.w = v; f.g.mw = true; }, 0, f.cur === 0, null, function (f) { return 'worth building up to ' + money(f.g.w); })];
-        if (f.cur >= 1 || f.done[1]) hs.push(bar(CW.alone, function () { return f.g.b; }, function (f, v) { f.g.b = v; f.g.mb = true; }, 1, f.cur === 1, null, function (f) { return 'bought alone up to ' + money(f.g.b); }));
-        return activeFirst(hs);
+        hs.push({ x: p.q0, y: g.y0, c: PLUM, grip: 'v', step: 0, active: f.cur === 0, id: 'y0', snap: { x: 0, y: 0.5 }, kstep: { x: 0, y: 0.5 },
+          hit: function (pt) { return Math.abs(pt.x - S.x(p.q0)) < 30 ? Math.abs(pt.y - S.y(g.y0)) : 1e9; },
+          set: function (f, X, Y) { f.g.y0 = Math.round(Y * 2) / 2; f.g.m0 = true; },
+          key: function (f, dx, dy) { f.g.y0 = clamp(f.g.y0 + 0.5 * (dy || dx), 0, f.dom.Y); f.g.m0 = true; },
+          tag: function (f) { return 'at Q = ' + f.p.q0 + ': worth ' + num(f.g.y0, 1); } });
+        if (f.cur >= 1 || f.done[1]) hs.push(mcHandle(S, f, function () { return g.qs; }, function (f, v) { f.g.qs = v; f.g.ms = true; }, { step: 1, active: f.cur === 1, id: 'qs', tag: function (f) { return 'Q* = ' + num(f.g.qs, 1); } }));
+        if (f.cur >= 2 || f.done[2]) hs.push(mcHandle(S, f, function () { return g.qa; }, function (f, v) { f.g.qa = v; f.g.ma = true; }, { step: 2, active: f.cur === 2, id: 'qa', tag: function (f) { return 'A alone: Q = ' + num(f.g.qa, 1); } }));
+        return hs;
       }
       if (f.exploring) {
-        var hc = bar(9.55, function () { return f.p.c; }, function (f, v) { f.p.c = clamp(v, 10, 0.94 * S.Y); }, null, true, C.ink,
-          function (f) { return 'cost ' + money(f.p.c) + '\n' + outcomeText(f.sol.total, f.p.v, f.p.c); });
-        return [hc];
+        var q = f.ex.q;
+        return [{ x: q, y: MV.sum(p, q), c: C.ink, active: !f.ex.touched, id: 'ex', snap: { x: 0.5, y: 0 }, kstep: { x: 0.5, y: 0 },
+          set: function (f, X) { f.ex.q = clamp(Math.round(X * 2) / 2, 0, f.dom.X); },
+          key: function (f, dx, dy) { f.ex.q = clamp(f.ex.q + 0.5 * (dx || dy), 0, f.dom.X); f.ex.touched = true; },
+          tag: function (f) { var q = f.ex.q; return 'Q = ' + num(q, 1) + ': ' + num(MV.mbA(f.p, q), 1) + ' + ' + num(MV.mbB(f.p, q), 1) + ' = ' + num(MV.sum(f.p, q), 1); } }];
       }
       return [];
     },
     render: function (f, S, D) {
-      var p = f.p, s = f.sol, g = f.g, b = f.base(), ss = S.ss;
-      var st = f.t('stack'), al = f.t('alone'), tp = f.t('tops'), ct = f.t('cost'), gp = f.t('gap');
-      // empty column slots and their captions
-      D.area(box(CW.worth, 0, S.Y), { fill: C.grey, fo: 0.07, op: b });
-      D.area(box(CW.alone, 0, S.Y), { fill: C.grey, fo: 0.07, op: b });
-      D.text(S.x(CW.worth), S.y0 + 26, S.narrow ? 'Worth building' : 'Worth building up to', { anchor: 'middle', size: ss, c: C.soft, halo: false });
-      D.text(S.x(CW.alone), S.y0 + 26, S.narrow ? 'Bought alone' : 'Someone buys it alone up to', { anchor: 'middle', size: ss, c: C.soft, halo: false });
+      var p = f.p, s = f.sol, g = f.g, b = f.base(), X = S.X;
+      var A = function (q) { return MV.mbA(p, q); }, B = function (q) { return MV.mbB(p, q); }, SUM = function (q) { return MV.sum(p, q); };
+      var tSum = f.t('sum'), tOpt = f.t('opt'), tA = f.t('alone'), tD = f.t('dwl');
+      // deadweight loss: between the sum and MC, from A's own stop to Q*
+      if (f.truth && tD > 0) D.area([[s.QA, p.c], [s.QA, s.sumAtA], [s.Qs, p.c]], { fill: C.red, fo: 0.3, stroke: C.red, sw: 2, op: tD });
+      D.line(0, p.a, p.a, 0, { c: C.blue, w: 5, pr: b });
+      D.line(0, p.b, p.b, 0, { c: C.orange, w: 5, pr: b });
+      D.line(0, p.c, X, p.c, { c: CMC, w: 4, pr: b });
+      if (b > 0.85) {
+        D.curveLabel(S.narrow ? 'MB_A' : 'MB_A = ' + p.a + ' - Q', A, [0.78, 0.86, 0.7, 0.92], { c: C.tBlue });
+        D.curveLabel(S.narrow ? 'MB_B' : 'MB_B = ' + p.b + ' - Q', B, [0.12, 0.2, 0.06, 0.3].map(function (t) { return t * p.b / X; }), { c: C.tOrange, pref: 'below' });
+        D.label('MC = ' + p.c, [{ x: S.x1 - 6, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 6, y: S.y(p.c) + 26, anchor: 'end' }], { c: C.soft, size: S.ls, prio: 0 });
+      }
+      // the vertical sum: kinked where MB_B reaches zero (Q = b), then it is MB_A alone
+      if (f.truth && tSum > 0) {
+        D.path([[0, p.a + p.b], [p.b, p.a - p.b], [p.a, 0]], { c: CSUM, w: 5, pr: tSum });
+        // the stack at q0: B's MB set on top of A's
+        var q0 = p.q0;
+        D.line(q0, 0, q0, s.a0, { c: C.blue, w: 7, op: 0.55 * tSum, layer: 'over', reg: false });
+        D.line(q0, s.a0, q0, s.s0, { c: C.orange, w: 7, op: 0.8 * tSum, layer: 'over', reg: false });
+        if (tSum > 0.9) {
+          D.dot(q0, s.s0, { c: CSUM, r: 8 });
+          D.label(S.narrow ? num(s.a0) + ' + ' + num(s.b0) + ' = ' + num(s.s0) : 'at Q = ' + q0 + ': ' + num(s.a0) + ' + ' + num(s.b0) + ' = ' + num(s.s0), D.around(q0, s.s0, 16), { c: C.tGreen, size: S.ls, prio: 0 });
+          D.curveLabel(S.narrow ? 'ΣMB' : 'ΣMB = ' + (p.a + p.b) + ' - 2Q', function (q) { return q <= p.b ? SUM(q) : NaN; }, [0.55, 0.45, 0.65, 0.35].map(function (t) { return t * p.b / X; }), { c: C.tGreen });
+        }
+      }
+      if (f.truth && tOpt > 0) {
+        D.drop(s.Qs, p.c, { op: tOpt, y: false });
+        D.dot(s.Qs, p.c, { c: CSUM, r: 10, pr: tOpt });
+        // above the MC line, right of the dot: the falling MB lines crowd the axis there
+        D.label('Q* = ' + num(s.Qs, 1), [{ x: S.x(s.Qs) + 12, y: S.y(p.c) - 12, anchor: 'start' }, { x: S.x(s.Qs) + 12, y: S.y(p.c) + 26, anchor: 'start' }], { c: C.tGreen, op: tOpt, size: S.ls, prio: 0 });
+      }
+      if (f.truth && tA > 0) {
+        D.drop(s.QA, p.c, { op: tA, y: false });
+        D.dot(s.QA, p.c, { c: C.blue, r: 10, pr: tA });
+        D.xval(s.QA, (S.narrow ? 'A: ' : 'A alone: ') + num(s.QA, 1), { c: C.tBlue, op: tA, anchor: 'start', dx: 8 });
+        D.dot(s.QA, s.bAtA, { c: C.orange, r: 8, pr: tA });
+        // below-left of B's dot sits under MB_B, clear of both lines
+        D.label('MB_B = ' + num(s.bAtA, 1) + ' < ' + p.c, [{ x: S.x(s.QA) - 8, y: S.y(s.bAtA) + 24, anchor: 'end' }, { x: S.x(s.QA) + 12, y: S.y(s.bAtA) - 12, anchor: 'start' }].concat(D.around(s.QA, s.bAtA, 16)), { c: C.tOrange, size: S.ss, op: tA });
+      }
+      if (f.truth && tD > 0.6 && !f.exploring) inTriLabel(D, S, 'DWL ' + num(s.dwl, 2), [[s.QA, p.c], [s.QA, s.sumAtA], [s.Qs, p.c]], tD);
+      // the student's marks
       if (f.predicting) {
-        [[CW.worth, g.w, 0], [CW.alone, g.b, 1]].forEach(function (q) {
-          if (q[2] === 1 && !(f.cur >= 1 || f.done[1])) return;
-          D.area(box(q[0], 0, q[1]), { fill: PLUM, fo: 0.16 });
-          D.line(q[0] - HW, q[1], q[0] + HW, q[1], { c: PLUM, w: 4 });
-          if (!busy(f, function (h) { return h.bar === q[2]; })) D.label(money(q[1]), [{ x: S.x(q[0] + HW) + 8, y: S.y(q[1]) + 7, anchor: 'start' }, { x: S.x(q[0] - HW) - 8, y: S.y(q[1]) + 7, anchor: 'end' }, { x: S.x(q[0]), y: S.y(q[1]) - 26, anchor: 'middle' }],
-            { c: PLUM, size: S.ls, prio: 0, ring: 60 });
-        });
-        return;
+        D.line(p.q0, 0, p.q0, f.dom.Y, { c: PLUM, w: 2, dash: '5 6', op: 0.55, layer: 'under', reg: false });
+        if (!busy(f, function (h) { return h.id === 'y0'; }) && g.m0 && f.cur !== 0) D.near(p.q0, g.y0, 'worth ' + num(g.y0, 1), { c: PLUM, size: S.ss, d: 20, ring: 60 });
+        if (f.cur >= 1 || f.done[1]) { D.line(g.qs, 0, g.qs, p.c, { c: PLUM, w: 2.5, dash: '6 6', layer: 'under' }); if (!busy(f, function (h) { return h.id === 'qs'; })) D.xval(g.qs, 'your Q*', { c: PLUM, anchor: 'start', dx: 8 }); }
+        if (f.cur >= 2 || f.done[2]) { D.line(g.qa, 0, g.qa, p.c, { c: PLUM, w: 2.5, dash: '6 6', layer: 'under' }); if (!busy(f, function (h) { return h.id === 'qa'; })) D.xval(g.qa, 'A alone?', { c: PLUM, anchor: 'end', dx: -8 }); }
+      } else if (f.ghostOn()) {
+        D.ghost(p.q0, g.y0, { op: f.gOp() });
+        D.ghost(g.qs, p.c, { op: f.gOp() }); D.ghost(g.qa, p.c, { op: f.gOp() });
       }
-      // the gap where the light is worth building but no one buys it alone
-      if (gp > 0 && s.total > p.v) {
-        D.area([[0, p.v], [S.X, p.v], [S.X, s.total], [0, s.total]], { fill: C.red, fo: 0.09, op: gp });
-        var gy = (p.v + s.total) / 2, gh = S.y(p.v) - S.y(s.total), gl = S.narrow ? 'free-rider gap' : 'worth it, but no one pays';
-        if (gh > 30) D.label(gl, [{ x: S.x(CW.alone), y: S.y(gy) + 7, anchor: 'middle' }, { x: S.x(CW.alone), y: S.y(s.total) + 26, anchor: 'middle' }, { x: S.x(CW.alone), y: S.y(p.v) - 10, anchor: 'middle' }],
-          { c: C.tRed, size: ss, op: gp, ring: 40 });
-      }
-      // a block's value, centred, or in its larger part away from the cost line once that is drawn
-      function blockLabel(y0, y1, xc) {
-        var a = S.y(y0), z = S.y(y1), cy = S.y(p.c), y = (a + z) / 2;
-        if (a - z < ss + 8) return;
-        if (ct > 0 && Math.abs(y - cy) < ss) { var lo = a - cy, hi = cy - z; if (Math.max(lo, hi) < ss + 10) return; y = lo > hi ? (a + cy) / 2 : (cy + z) / 2; }
-        D.text(S.x(xc), y + ss * 0.35, money(p.v), { anchor: 'middle', size: ss, c: '#ffffff', halo: false, reg: true });
-      }
-      // the stack: every neighbor's value piled on the last (vertical summation)
-      for (var k = 0; k < p.N; k++) {
-        var lk = Kit.easeOut(seg(st, k / p.N, (k + 1) / p.N)); if (lk <= 0) continue;
-        var y0 = k * p.v, y1 = y0 + p.v * lk;
-        D.area(box(CW.worth, y0, y1), { fill: C.blue, fo: 0.78, stroke: '#ffffff', sw: 2 });
-        if (lk > 0.95) blockLabel(y0, y1, CW.worth);
-      }
-      if (al > 0) {
-        D.area(box(CW.alone, 0, p.v * Kit.easeOut(al)), { fill: C.blue, fo: 0.78, stroke: '#ffffff', sw: 2 });
-      }
-      // surplus above the cost, if the street values the light more than it costs
-      if (ct > 0.5 && s.total > p.c) {
-        D.area(box(CW.worth, p.c, s.total), { fill: C.green, fo: 0.55, op: seg(ct, 0.5, 1), stroke: C.green, sw: 2 });
-      }
-      if (ct > 0) {
-        D.line(0, p.c, S.X, p.c, { c: C.ink, w: 3, dash: '10 8', pr: ct, layer: 'over' });
-        if (!(f.exploring && busy(f, function () { return true; }))) D.label('cost ' + money(p.c), [{ x: S.x1 - 8, y: S.y(p.c) - 10, anchor: 'end' }, { x: S.x1 - 8, y: S.y(p.c) + 26, anchor: 'end' }, { x: S.x0 + 8, y: S.y(p.c) - 10, anchor: 'start' }, { x: S.x0 + 8, y: S.y(p.c) + 26, anchor: 'start' }],
-          { c: C.ink, size: S.ls, op: ct, prio: 0 });
-        if (ct > 0.6 && s.total > p.c) D.label('surplus ' + money(s.total - p.c), [{ x: S.x(CW.worth + HW) + 8, y: S.y((p.c + s.total) / 2) + 7, anchor: 'start' }, { x: S.x(CW.worth - HW) - 8, y: S.y((p.c + s.total) / 2) + 7, anchor: 'end' }],
-          { c: C.tGreen, size: ss, op: seg(ct, 0.6, 1), ring: 40 });
-      }
-      if (tp > 0) {
-        D.label((S.narrow ? '' : p.N + ' × ' + money(p.v) + ' = ') + money(s.total), [{ x: S.x(CW.worth), y: S.y(s.total) - 12, anchor: 'middle' }, { x: S.x(CW.worth + HW) + 8, y: S.y(s.total) + 7, anchor: 'start' }],
-          { c: C.tBlue, size: S.ls, op: tp, prio: 0, ring: 50 });
-        D.label(money(p.v), [{ x: S.x(CW.alone), y: S.y(p.v) - 12, anchor: 'middle' }, { x: S.x(CW.alone + HW) + 8, y: S.y(p.v) + 7, anchor: 'start' }], { c: C.tBlue, size: S.ls, op: tp, prio: 0, ring: 50 });
-      }
-      if (f.ghostOn()) {
-        [[CW.worth, g.w, 'you'], [CW.alone, g.b, 'you']].forEach(function (q) {
-          D.line(q[0] - HW - 0.2, q[1], q[0] + HW + 0.2, q[1], { c: PLUM, w: 3.5, dash: '6 6', op: f.gOp(), layer: 'over' });
-          if (f.gOp() > 0.5) D.label(S.narrow ? 'you' : 'you ' + money(q[1]), [{ x: S.x(q[0] - HW) - 8, y: S.y(q[1]) + 7, anchor: 'end' }, { x: S.x(q[0] + HW) + 8, y: S.y(q[1]) + 7, anchor: 'start' },
-            { x: S.x(q[0] - HW) - 8, y: S.y(q[1]) - 10, anchor: 'end' }, { x: S.x(q[0] - HW) - 8, y: S.y(q[1]) + 26, anchor: 'end' }], { c: PLUM, size: ss, op: 0.85, ring: 40 });
-        });
+      if (f.exploring) {
+        var q = f.ex.q;
+        D.line(q, 0, q, A(q), { c: C.blue, w: 7, op: 0.5, layer: 'over', reg: false });
+        D.line(q, A(q), q, SUM(q), { c: C.orange, w: 7, op: 0.75, layer: 'over', reg: false });
       }
     },
-    reveal: function (f) {
-      var n = f.p.N, sd = Math.min(2200, 450 * n);
-      return [['ghost', 0, 400], ['stack', 300, sd, 'linear'], ['alone', 400 + sd, 600], ['tops', 900 + sd, 500], ['cost', 1500 + sd, 700], ['gap', 2100 + sd, 600]];
-    },
+    reveal: function () { return [['ghost', 0, 400], ['sum', 300, 1300], ['opt', 1700, 600], ['alone', 2300, 700], ['dwl', 3000, 600]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g;
-      var tail = s.outcome === 'freeride'
-        ? 'At ' + money(p.c) + ' the light is worth building (' + money(s.total) + ' &gt; ' + money(p.c) + '), yet no one values it above ' + money(p.c) + ' alone, so each waits for the others and it never goes up: the free-rider problem throws away <b>' + money(s.lost) + '</b> of surplus.'
-        : s.outcome === 'none'
-          ? 'At ' + money(p.c) + ' even the whole street values it at only ' + money(s.total) + ', so not building it is the right call.'
-          : 'At ' + money(p.c) + ' one neighbor values it enough to buy it alone, so it gets built.';
       return {
         rows: [
-          ['Worth building up to', money(g.w), money(s.total)],
-          ['Someone buys it alone up to', money(g.b), money(p.v)],
-          ['At ' + money(p.c) + ', the light is', outcomeText(g.w, g.b, p.c, true), outcomeText(s.total, p.v, p.c, true)]
+          ['Worth of a minute at Q = ' + p.q0, num(g.y0, 1), num(s.s0, 1)],
+          ['Efficient quantity Q*', num(g.qs, 1), num(s.Qs, 1)],
+          ['A buys on its own', num(g.qa, 1), num(s.QA, 1)]
         ],
-        why: 'Everyone on the street gets the same light, so you add their values up and down (vertical summation): ' + p.N + ' &times; ' + money(p.v) + ' = <b>' + money(s.total) +
-          '</b>. Below that cost, building it leaves the street better off. But each neighbor decides alone, and alone it is worth only <b>' + money(p.v) + '</b> to her. ' + tail
+        why: 'Every minute is enjoyed by both, so its value is the <b>sum</b> of the two MBs: add the curves vertically. At Q = ' + p.q0 + ', ' + num(s.a0) + ' + ' + num(s.b0) + ' = ' + num(s.s0) +
+          '. The Samuelson condition &Sigma;MB = MC, ' + (p.a + p.b) + ' - 2Q = ' + p.c + ', gives <b>Q* = ' + num(s.Qs, 1) + '</b> minutes. On its own A buys until its own MB = MC: ' + p.a + ' - Q = ' + p.c +
+          ', so <b>' + num(s.QA, 1) + '</b> minutes; then B&rsquo;s benefit from one more minute is only ' + num(s.bAtA, 1) + ' &lt; ' + p.c + ', so B adds nothing and free-rides. The minutes from ' + num(s.QA, 1) + ' to ' + num(s.Qs, 1) +
+          ' are worth more than they cost: a deadweight loss of <b>' + h100(s.dwl) + '</b>.'
       };
     },
     explore: {
-      title: 'Now play with it',
-      hint: 'Change the group size and how much each neighbor values the light, as on the course page. Or drag the cost line.',
-      controls: [
-        { kind: 'stepper', label: 'Neighbors, N', get: function (f) { return f.p.N; }, step: 1, min: 1, max: 8, fmt: function (v) { return num(v); }, dur: 1,
-          set: function (f, v) { f.p.N = Math.round(v); f.dom = M.pub.domain(f.p); } },
-        { kind: 'stepper', label: 'Value per person', get: function (f) { return f.p.v; }, step: 10, min: 0, max: 200, fmt: money, dur: 1,
-          set: function (f, v) { f.p.v = Math.round(v); f.dom = M.pub.domain(f.p); } }
-      ],
+      init: function (f) { f.ex.q = f.p.q0; },
+      hint: 'Drag the black point along the summed curve: the blue and orange bars are the two MBs stacked. Change the cost of a minute.',
+      controls: [{ kind: 'stepper', label: 'Cost of a minute, MC', get: function (f) { return f.p.c; }, step: 1, dur: 350, fmt: function (v) { return num(v, 1) + ' ($' + num(100 * v, 0) + ')'; },
+        min: function (f) { return Math.max(1, f.p.a - f.p.b + 1); }, max: function (f) { return f.p.a - 1; },
+        set: function (f, v) { f.p.c = v; } }],
       readout: function (f) {
-        var p = f.p, s = f.sol;
-        if (s.outcome === 'alone') return 'Each neighbor values it at ' + money(p.v) + ', at least the ' + money(p.c) + ' cost, so <span class="good">someone buys it alone</span>: no free-rider problem.';
-        if (s.outcome === 'freeride') return 'Worth building: together they value it at <b>' + money(s.total) + '</b>, more than the ' + money(p.c) + ' cost, a ' + money(s.surplus) +
-          ' surplus. But no one values it enough to pay alone, so <b class="bad">it is not built</b> and the ' + money(s.lost) + ' is wasted.';
-        return 'Together they value it at <b>' + money(s.total) + '</b>, ' + (s.total < p.c ? 'below' : 'only equal to') + ' the ' + money(p.c) + ' cost, so building it creates no surplus. <span class="good">Not building it is right.</span>';
+        var p = f.p, s = f.sol, q = f.ex.q, a = MV.mbA(p, q), b = MV.mbB(p, q);
+        var at = 'At Q = <b>' + num(q, 1) + '</b>: MB<sub>A</sub> ' + num(a, 1) + ' + MB<sub>B</sub> ' + num(b, 1) + ' = <b>' + num(a + b, 1) + '</b> against MC ' + p.c + '. ';
+        var tail = a + b > p.c + 1e-9 ? 'One more minute is worth more than it costs.' : a + b < p.c - 1e-9 ? 'One more minute costs more than it is worth.' : 'The Samuelson condition holds: this is Q*.';
+        return at + tail + '<br>Q* = <b>' + num(s.Qs, 1) + '</b>; A alone buys <b>' + num(s.QA, 1) + '</b> and B adds nothing; deadweight loss <b>' + h100(s.dwl) + '</b>.';
       }
     }
   };
+  function inTriLabel(D, S, s, pts, op) {
+    var cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+    D.label(s, [{ x: S.x(pts[0][0]) - 12, y: S.y((pts[0][1] + pts[1][1]) / 2) + 6, anchor: 'end' }, { x: S.x(cx) + 30, y: S.y(cy) - 30, anchor: 'start' }], { c: C.tRed, size: S.ss, op: op, prio: 0, ring: 80 });
+  }
 
   /* =====================================================================
      11.5  The Coase theorem
      ===================================================================== */
-  // 'S = 30' / 'MB $40, MD $60' at pollution level x (0.5 grid)
-  function sTag(f, x, one) { x = Math.round(x * 2) / 2; return 'S = ' + num(x) + (one ? ': ' : '\n') + 'MB ' + money(M.coase.mb(f.p, x)) + ', MD ' + money(M.coase.md(f.p, x)); }
+  // 'Q = 30' / 'gain $30, MEC $20' at output x (0.5 grid): the mill's gain MB - PMC and the fishery's damage
+  function sTag(f, x, one) { x = Math.round(x * 2) / 2; return 'Q = ' + num(x) + (one ? ': ' : '\n') + 'gain ' + money(M.coase.mb(f.p, x)) + ', MEC ' + money(M.coase.md(f.p, x)); }
+  function mecTxt(p) { return p.d ? (p.m ? p.m + ' + ' : '') + coef(p.d, 'Q') : money(p.m) + ' a ton'; }
   function rails(S) { return { l1: S.y0 + 84, r1: S.y0 + 106, l2: S.y0 + 142, r2: S.y0 + 164 }; }
   var f115 = {
     key: 'f115', num: '11.5', topic: 'The Coase theorem: bargaining to efficiency', short: 'Coase theorem', model: M.coase,
-    axes: { xtitle: 'Pollution, S', ytitle: '$ per unit' }, extraBottom: 128,
-    question: 'Who ends up polluting how much?',
+    axes: { xtitle: 'Steel, Q (tons a day)', ytitle: '$ per ton', xname: 'Q' }, extraBottom: 128,
+    question: 'How much steel is made once the mill and the fishery bargain?',
     setup: function (f) {
       var p = f.p;
-      return 'A factory gains from each extra unit of smoke along the <b class="c-blue">blue line, MB = ' + p.a + ' - ' + coef(p.b, 'S') + '</b>. Its neighbor is harmed along the <b class="c-red">red line, MD = ' +
-        coef(p.d, 'S') + '</b>. The right is clearly assigned, and the two can bargain and pay each other at no cost.';
+      return 'A steel mill gains from each extra ton along the <b class="c-blue">blue line, MB - PMC = ' + p.a + ' - ' + coef(p.b, 'Q') + '</b> (the gap between demand and its private cost). Its waste harms a fishery downstream: <b class="c-red">MEC = ' +
+        mecTxt(p) + '</b>. The right is clearly defined, bargaining costs nothing, and both sides know the costs and benefits.';
     },
     steps: [
-      { kind: 'drag', label: 'If the factory owns the right', prompt: function (f) { return 'It may pollute freely, so it starts at S = ' + num(f.sol.Smax) + '. Drag the top marker to where bargaining ends.'; },
+      { kind: 'drag', label: 'If the mill holds the right to dump', prompt: function (f) { return 'On its own it makes ' + num(f.sol.Smax) + ' tons. Drag the top marker to where bargaining ends.'; },
         check: function (f) { return f.g.mf ? true : 'Slide the top marker along its line first.'; } },
-      { kind: 'drag', label: 'If the neighbor owns the right', prompt: 'The neighbor can demand clean air, so it starts at S = 0. Drag the bottom marker to where bargaining ends.',
+      { kind: 'drag', label: 'If the fishery holds the right to clean water', prompt: 'The mill must buy permission for each ton, so it starts at Q = 0. Drag the bottom marker to where bargaining ends.',
         check: function (f) { return f.g.mn ? true : 'Slide the bottom marker along its line first.'; } }
     ],
     kbdHint: 'Keyboard: arrow keys slide the highlighted marker by 0.5 (Shift for 2.5), Space switches markers, Enter confirms.',
-    // rule 2: the factory's MB and the neighbor's MD at the pointer's pollution level (read off the two lines)
+    // rule 2: the mill's gain and the fishery's damage at the pointer's output (read off the two lines)
     hover: { snap: { x: 0.5, y: 1 }, text: function (f, x) { return sTag(f, x); } },
     initGuess: function (f) { return { f: f.sol.Smax, n: 0, mf: false, mn: false }; },
     handles: function (f, S) {
@@ -622,11 +624,11 @@
       if (f.revealing && sl > 0) { wedge(posF, Smax); wedge(0, posN); }
       if (f.exploring) wedge(f.ex.S, s.Ss);
       D.line(0, p.a, Smax, 0, { c: C.blue, w: 5, pr: b });
-      D.line(0, 0, Smax, MD(Smax), { c: C.red, w: 5, pr: b });
+      D.line(0, MD(0), Smax, MD(Smax), { c: C.red, w: 5, pr: b });
       // the two rails under the axis
       var dimF = f.exploring && f.ex.who !== 'f', dimN = f.exploring && f.ex.who !== 'n';
-      D.text(S.x0, R.l1, 'If the factory owns the right', { size: ss, c: dimF ? C.mute : C.soft, weight: 700, halo: false, reg: true });
-      D.text(S.x0, R.l2, 'If the neighbor owns the right', { size: ss, c: dimN ? C.mute : C.soft, weight: 700, halo: false, reg: true });
+      D.text(S.x0, R.l1, 'If the mill holds the right', { size: ss, c: dimF ? C.mute : C.soft, weight: 700, halo: false, reg: true });
+      D.text(S.x0, R.l2, 'If the fishery holds the right', { size: ss, c: dimN ? C.mute : C.soft, weight: 700, halo: false, reg: true });
       [R.r1, R.r2].forEach(function (y) { D.plineP(S.x0, y, S.x1, y, { c: C.line, w: 7, reg: false }); });
       D.add('over', Kit.K.ring(S.x(Smax), R.r1, { r: 6 }) + Kit.K.ring(S.x(0), R.r2, { r: 6 }));
       if (f.predicting) {
@@ -636,8 +638,8 @@
         if (!busy(f, function (h) { return h.rail === R.r2; })) railVal(g.n, R.r2, PLUM);
       }
       function railVal(v, y, c, op) {
-        var x = S.x(v), w = Kit.tw('S = ' + num(v), ss), right = x + 24 + w < S.x1 + 20;
-        D.text(right ? x + 24 : x - 24, y + 6, 'S = ' + num(v), { size: ss, c: c, anchor: right ? 'start' : 'end', op: op });
+        var x = S.x(v), w = Kit.tw('Q = ' + num(v), ss), right = x + 24 + w < S.x1 + 20;
+        D.text(right ? x + 24 : x - 24, y + 6, 'Q = ' + num(v), { size: ss, c: c, anchor: right ? 'start' : 'end', op: op });
       }
       if (f.truth) {
         if (f.ghostOn()) { D.add('over', Kit.K.ghostDot(S.x(g.f), R.r1, { op: f.gOp() }) + Kit.K.ghostDot(S.x(g.n), R.r2, { op: f.gOp() })); }
@@ -649,8 +651,8 @@
         }
         if (cr > 0) {
           D.plineP(S.x(s.Ss), S.y(s.price), S.x(s.Ss), lerp(S.y(s.price), R.r2, cr), { c: C.purple, w: 2.5, dash: '6 6', layer: 'under' });
-          D.xval(s.Ss, 'S* = ' + num(s.Ss), { anchor: s.Ss > S.X * 0.5 ? 'end' : 'start', dx: s.Ss > S.X * 0.5 ? -8 : 8, c: C.tPurple, op: cr });
-          D.near(s.Ss, s.price, 'MB = MD = ' + money(s.price), { c: C.tPurple, op: cr, size: S.ls, d: 18, ring: 90 });
+          D.xval(s.Ss, 'Q* = ' + num(s.Ss), { anchor: s.Ss > S.X * 0.5 ? 'end' : 'start', dx: s.Ss > S.X * 0.5 ? -8 : 8, c: C.tPurple, op: cr });
+          D.near(s.Ss, s.price, 'gain = MEC = ' + money(s.price), { c: C.tPurple, op: cr, size: S.ls, d: 18, ring: 90 });
           D.dot(s.Ss, s.price, { c: C.purple, r: 10, pr: cr });
         }
         if (f.exploring) {
@@ -661,8 +663,8 @@
         }
       }
       if (b > 0.85) {
-        D.curveLabel(S.narrow ? 'factory’s MB' : 'MB of polluting', MB, [0.08, 0.15, 0.25, 0.85, 0.75], { c: C.tBlue });
-        D.curveLabel(S.narrow ? 'neighbor’s MD' : 'MD to neighbor', MD, [0.92, 0.85, 0.75, 0.65], { c: C.tRed, pref: 'below' });
+        D.curveLabel(S.narrow ? 'mill’s gain' : 'mill’s gain, MB - PMC', MB, [0.08, 0.15, 0.25, 0.85, 0.75], { c: C.tBlue });
+        D.curveLabel(S.narrow ? 'MEC' : 'fishery’s damage, MEC', MD, [0.92, 0.85, 0.75, 0.65], { c: C.tRed, pref: 'below' });
       }
     },
     reveal: function () { return [['ghost', 0, 450], ['slide', 350, 1900], ['cross', 2200, 550]]; },
@@ -671,26 +673,26 @@
       var split = !f.skipped && Math.abs(g.f - g.n) > 0.15 * s.Smax ? 'Your two markers ended in different places, the most common hunch. ' : '';
       return {
         rows: [
-          ['Factory owns the right', num(g.f), num(s.Ss)],
-          ['Neighbor owns the right', num(g.n), num(s.Ss)]
+          ['Mill holds the right', num(g.f), num(s.Ss)],
+          ['Fishery holds the right', num(g.n), num(s.Ss)]
         ],
-        why: split + 'Either way they bargain to <b>S* = ' + num(s.Ss) + '</b>, where the factory’s MB equals the neighbor’s MD at ' + money(s.price) +
-          '. Whenever the two differ, one side can pay the other and both come out ahead. The right only decides who pays: the neighbor pays the factory between ' + money(s.fLoss) + ' and ' + money(s.nSave) +
-          ' to cut back, or the factory pays the neighbor between ' + money(s.nHarm) + ' and ' + money(s.fGain) + ' for permission.'
+        why: split + 'Either way they bargain to <b>Q* = ' + num(s.Ss) + '</b> tons, where the mill’s gain from one more ton equals the fishery’s damage, ' + money(s.price) +
+          ', the same Q* a Pigouvian tax gives. Whenever the two differ, one side can pay the other and both come out ahead. The right only decides who pays whom: if the mill holds it, the fishery pays the mill between ' + money(s.fLoss) + ' (the mill’s lost gain) and ' + money(s.nSave) +
+          ' (the damage it avoids) a day to cut back; if the fishery holds it, the mill pays at least ' + money(s.nHarm) + ' a day (the damage from ' + num(s.Ss) + ' tons), and at most its whole gain from them, ' + money(s.fGain) + '.'
       };
     },
     explore: {
       init: function (f) { f.ex.who = 'f'; f.ex.S = f.sol.Ss; },
-      hint: 'Pick who owns the right, then drag the black marker along its line, one deal at a time. The green wedge is what a deal can still gain.',
-      controls: [{ kind: 'seg', label: 'Who owns the right', options: [['f', 'Factory owns it'], ['n', 'Neighbor owns it']], get: function (f) { return f.ex.who; },
+      hint: 'Pick who holds the right, then drag the black marker along its line, one deal at a time. The green wedge is what a deal can still gain.',
+      controls: [{ kind: 'seg', label: 'Who holds the right', options: [['f', 'The mill'], ['n', 'The fishery']], get: function (f) { return f.ex.who; },
         set: function (f, v) { f.ex.who = v; f.tween(f.ex.S, v === 'f' ? f.sol.Smax : 0, 500, function (x) { f.ex.S = x; }); } }],
       readout: function (f) {
         var p = f.p, s = f.sol, S0 = Math.round(f.ex.S * 2) / 2, mb = M.coase.mb(p, S0), md = M.coase.md(p, S0);
-        if (Math.abs(S0 - s.Ss) < 0.26) return 'At S* = <b>' + num(s.Ss) + '</b>, MB = MD = <b>' + money(s.price) + '</b>. <span class="good">No deal is left that helps both.</span>';
-        if (S0 > s.Ss) return 'At S = <b>' + num(S0) + '</b>, one more unit costs the neighbor <b class="bad">' + money(md) + '</b> but is worth only <b>' + money(mb) + '</b> to the factory. ' +
-          (f.ex.who === 'f' ? 'The neighbor can pay the factory to cut back, and both gain.' : 'The factory would not pay that much for this unit, so pollution falls.');
-        return 'At S = <b>' + num(S0) + '</b>, one more unit is worth <b>' + money(mb) + '</b> to the factory and costs the neighbor only <b>' + money(md) + '</b>. ' +
-          (f.ex.who === 'n' ? 'The factory can pay the neighbor for permission to pollute more, and both gain.' : 'The neighbor would not pay that much to stop it, so pollution rises.');
+        if (Math.abs(S0 - s.Ss) < 0.26) return 'At Q* = <b>' + num(s.Ss) + '</b> tons, the mill’s gain = MEC = <b>' + money(s.price) + '</b>. <span class="good">No deal is left that helps both.</span>';
+        if (S0 > s.Ss) return 'At Q = <b>' + num(S0) + '</b>, one more ton costs the fishery <b class="bad">' + money(md) + '</b> but is worth only <b>' + money(mb) + '</b> to the mill. ' +
+          (f.ex.who === 'f' ? 'The fishery can pay the mill to cut back, and both gain.' : 'The mill would not pay that much for this ton, so output falls.');
+        return 'At Q = <b>' + num(S0) + '</b>, one more ton is worth <b>' + money(mb) + '</b> to the mill and costs the fishery only <b>' + money(md) + '</b>. ' +
+          (f.ex.who === 'n' ? 'The mill can pay the fishery for permission to make more, and both gain.' : 'The fishery would not pay that much to stop it, so output rises.');
       }
     }
   };

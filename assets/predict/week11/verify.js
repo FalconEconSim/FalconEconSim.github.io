@@ -2,8 +2,8 @@
  * Run: node assets/predict/week11/verify.js [N]   (prints a line per figure, exits 1 on any failure)
  * Independent checks: intersections by bisection on the raw curves, deadweight losses and abatement
  * costs and Coase payments by numerical integration, the cheapest cap-and-trade split by brute-force
- * grid search, the waste triangle = extra cost, the public-good outcome by checking each neighbor's
- * best reply, frame fit, perfect guesses score 100, classic wrong answers and untouched starts score
+ * grid search, the waste triangle = extra cost, the public-good Q* and A's own stop by bisection, the
+ * DWL and the extension values (r_A, r_B) by integration, frame fit, perfect guesses score 100, classic wrong answers and untouched starts score
  * low, answers reachable on the input grid, defaults equal week11-viz.html. Float tolerance 1e-6. */
 'use strict';
 const W = require('./models.js');
@@ -51,7 +51,9 @@ function ticksOK(D) { return D.Y / D.ys <= 8 + 1e-9 && Number.isInteger(Math.rou
 /* 11.2 cap-and-trade */
 (function () {
   const M = W.cap, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.eA === 80 && s0.eB === 20 && s0.lam === 160 && s0.ct === 8000 && s0.eq === 12500 && s0.save === 4500 && Math.round(100 * s0.pct) === 36, '11.2', 'defaults: 80 / 20, $160, $8,000 vs $12,500, 36%', s0);
+  ok(s0.eA === 80 && s0.eB === 20 && s0.lam === 160 && s0.ct === 8000 && s0.eq === 12500 && s0.save === 4500 && Math.round(100 * s0.pct) === 36, '11.2', 'Example 11.5: a_A 80, a_B 20, lambda $160, $8,000 vs $12,500, 36%', s0);
+  // the permit sale of Example 11.5: A sells 30 spare permits at $160; its extra 30 tons cost $3,900, B saves $8,400
+  ok(30 * s0.lam === 4800 && s0.costA - 0.5 * d.al * 50 * 50 === 3900 && 0.5 * d.be * 50 * 50 - s0.costB === 8400, '11.2', 'Example 11.5 permit sale: $4,800, $3,900, $8,400', s0);
   const seen = new Set();
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p); seen.add(JSON.stringify(p));
@@ -102,55 +104,50 @@ function ticksOK(D) { return D.Y / D.ys <= 8 + 1e-9 && Number.isInteger(Math.rou
   report('11.3 subsidy', N, seen.size + ' distinct rounds');
 })();
 
-/* 11.4 public good */
+/* 11.4 public good: vertical summation (Example 11.1, Fig 11.1) */
 (function () {
-  const M = W.pub, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.total === 360 && s0.worth && !s0.alone && !s0.built && s0.lost === 60 && s0.outcome === 'freeride', '11.4', 'defaults: $360 > $300, $120 < $300, $60 lost', s0);
-  const out = { alone: 0, freeride: 0, none: 0 }, seen = new Set();
-  for (let i = 0; i < N; i++) {
-    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p); seen.add(JSON.stringify(p)); out[s.outcome]++;
-    // vertical summation: everyone enjoys the same light, so add willingness to pay
-    let sum = 0; for (let k = 0; k < p.N; k++) sum += p.v; ok(sum === s.total, '11.4', 'vertical sum', p);
-    ok(s.worth === (sum - p.c > 0), '11.4', 'worth building iff total surplus > 0', p);
-    // each neighbor deciding alone: buying is a best reply to nobody buying iff v - c >= 0
-    const someoneBuys = p.v - p.c >= 0;
-    ok(s.built === someoneBuys, '11.4', 'built iff a lone buyer gains', p);
-    // with v < c, (nobody buys) is a Nash equilibrium: no one gains by deviating
-    if (!someoneBuys) ok(p.v - p.c < 0, '11.4', 'no profitable deviation', p);
-    ok(close(s.lost, s.worth && !s.built ? sum - p.c : 0), '11.4', 'surplus lost to free-riding', p);
-    ok(p.N >= 1 && p.N <= 8 && p.v >= 0 && p.v <= 200 && p.c === 300, '11.4', 'inside the site slider ranges', p);
-    ok(s.total <= 0.9 * D.Y && p.c <= 0.9 * D.Y && ticksOK(D), '11.4', 'fits the frame', D);
-    ok(s.total - p.v >= 0.15 * D.Y, '11.4', 'the two answers are clearly apart', Object.assign({ Y: D.Y }, p));
-    ok(W.util.isMult(s.total, 10) && W.util.isMult(p.v, 10), '11.4', 'answers on the $10 grid', p);
-    ok(M.score(p, { w: s.total, b: p.v }).total === 100, '11.4', 'perfect scores 100', p);
-    ok(M.score(p, { w: s.total, b: s.total }).total <= 60, '11.4', '"they buy it together" (no free-riding) is not close', p);
-    ok(M.score(p, { w: p.v, b: p.v }).total <= 60, '11.4', '"only my own value counts" is not close', p);
-  }
-  // explore: every slider setting of the site fits the rescaled frame
-  for (let n = 1; n <= 8; n++) for (let v = 0; v <= 200; v += 10) { const p = { N: n, v: v, c: 300 }, D = M.domain(p); ok(n * v <= 0.9 * D.Y && ticksOK(D), '11.4', 'explore N ' + n + ' v ' + v + ' fits', D); }
-  ok(out.freeride > N * 0.4 && out.none > N * 0.05, '11.4', 'mix of outcomes ' + JSON.stringify(out), {});
-  report('11.4 public', N, seen.size + ' distinct rounds ' + JSON.stringify(out));
-})();
-
-/* 11.5 Coase */
-(function () {
-  const M = W.coase, d = M.defaults(), s0 = M.solve(d);
-  ok(s0.Smax === 50 && s0.Ss === 25 && s0.price === 50 && s0.fLoss === 625 && s0.nSave === 1875 && s0.nHarm === 625 && s0.fGain === 1875, '11.5', 'defaults: S* 25 at $50, $625 to $1,875 either way', s0);
+  const M = W.vsum, d = M.defaults(), s0 = M.solve(d);
+  ok(d.a === 10 && d.b === 8 && d.c === 6 && d.q0 === 2, '11.4', 'defaults are Example 11.1 (MB_A = 10 - Q, MB_B = 8 - Q, MC = 6)', d);
+  ok(s0.Qs === 6 && s0.QA === 4 && s0.bAtA === 4 && s0.s0 === 14 && s0.dwl === 4, '11.4', 'Example 11.1: Q* = 6, A alone 4, MB_B(4) = 4 < 6, 8 + 6 = 14 at Q = 2, DWL 4 ($400)', s0);
+  ok(s0.rA === 10 && s0.rB === 6 && s0.cost === 12, '11.4', 'section 11.3: r_A = 10, r_B = 6, c = 12 for minutes 4 to 6', s0);
   const seen = new Set();
   for (let i = 0; i < N; i++) {
     const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p); seen.add(JSON.stringify(p));
-    const MB = S => p.a - p.b * S, MD = S => p.d * S;
-    ok(close(root(S => MB(S), 0, 1000), s.Smax), '11.5', 'factory alone pollutes until MB = 0', p);
+    const A = q => Math.max(0, p.a - q), B = q => Math.max(0, p.b - q), SUM = q => A(q) + B(q);
+    // Samuelson: the sum of the MBs meets MC; A alone: its own MB meets MC; B then adds nothing
+    const qs = root(q => SUM(q) - p.c, 0, p.a), qa = root(q => A(q) - p.c, 0, p.a);
+    ok(close(qs, s.Qs) && close(qa, s.QA), '11.4', 'Q* and A alone by bisection on the raw curves', p);
+    ok(B(s.QA) < p.c && close(B(s.QA), s.bAtA), '11.4', 'B free-rides: its MB where A stops is below MC', p);
+    ok(close(integ(q => SUM(q) - p.c, s.QA, s.Qs), s.dwl, 1e-6 * Math.max(1, s.dwl)), '11.4', 'DWL = integral of sum MB - MC from where A stops to Q*', p);
+    ok(close(integ(A, s.QA, s.Qs), s.rA, 1e-6 * s.rA) && close(integ(B, s.QA, s.Qs), s.rB, 1e-6 * Math.max(1, s.rB)) && close(s.rA + s.rB - s.cost, s.dwl), '11.4', 'extension values by integration; surplus = DWL', p);
+    ok(close(SUM(p.q0), s.s0) && p.q0 < s.QA, '11.4', 'the vertical sum at q0', p);
+    ok(W.util.isMult(s.Qs, 0.5) && Number.isInteger(s.QA) && Number.isInteger(s.s0), '11.4', 'answers on the input grids', p);
+    ok(p.a + p.b <= 0.97 * D.Y && p.a <= D.X && ticksOK(D), '11.4', 'fits the frame', D);
+    ok(M.score(p, { y0: s.s0, qs: s.Qs, qa: s.QA }).total === 100, '11.4', 'perfect scores 100', p);
+    ok(M.score(p, { y0: s.a0, qs: s.QA, qa: s.QA }).total <= 60, '11.4', 'counting only the benefit to A is not close', p);
+    ok(M.score(p, { y0: null, qs: null, qa: null }).total === 0, '11.4', 'nothing placed scores 0', p);
+  }
+  report('11.4 vsum', N, seen.size + ' distinct rounds');
+})();
+
+/* 11.5 Coase (Example 11.3) */
+(function () {
+  const M = W.coase, d = M.defaults(), s0 = M.solve(d);
+  ok(s0.Smax === 45 && s0.Ss === 35 && s0.price === 20 && s0.fLoss === 100 && s0.nSave === 200 && s0.nHarm === 700 && s0.fGain === 1925, '11.5', 'Example 11.3: 45 tons alone, Q* 35; fishery pays $100 to $200; mill pays at least $700', s0);
+  const seen = new Set();
+  for (let i = 0; i < N; i++) {
+    const p = i ? M.random(rng) : d, s = M.solve(p), D = M.domain(p); seen.add(JSON.stringify(p));
+    const MB = S => p.a - p.b * S, MD = S => p.m + p.d * S;
+    ok(close(root(S => MB(S), 0, 1000), s.Smax), '11.5', 'mill alone produces until its gain is 0', p);
     const ss = root(S => MB(S) - MD(S), 0, s.Smax);
-    ok(close(ss, s.Ss) && close(MD(ss), s.price), '11.5', 'S* where MB = MD', p);
-    ok(close(integ(MB, s.Ss, s.Smax), s.fLoss, 1e-6 * s.fLoss) && close(integ(MD, s.Ss, s.Smax), s.nSave, 1e-6 * s.nSave), '11.5', 'factory right: payment range by integration', p);
-    ok(close(integ(MD, 0, s.Ss), s.nHarm, 1e-6 * s.nHarm) && close(integ(MB, 0, s.Ss), s.fGain, 1e-6 * s.fGain), '11.5', 'neighbor right: payment range by integration', p);
+    ok(close(ss, s.Ss) && close(MD(ss), s.price), '11.5', 'Q* where gain = MEC', p);
+    ok(close(integ(MB, s.Ss, s.Smax), s.fLoss, 1e-6 * s.fLoss) && close(integ(MD, s.Ss, s.Smax), s.nSave, 1e-6 * s.nSave), '11.5', 'mill holds the right: payment range by integration', p);
+    ok(close(integ(MD, 0, s.Ss), s.nHarm, 1e-6 * Math.max(1, s.nHarm)) && close(integ(MB, 0, s.Ss), s.fGain, 1e-6 * s.fGain), '11.5', 'fishery holds the right: payment range by integration', p);
     ok(s.fLoss < s.nSave && s.nHarm < s.fGain, '11.5', 'a deal that helps both exists from either start', p);
-    // from any S other than S*, one more step toward S* gains more for one side than it costs the other
     const S1 = rng() * s.Smax;
-    if (Math.abs(S1 - s.Ss) > 1e-3) ok(S1 > s.Ss ? MD(S1) > MB(S1) : MB(S1) > MD(S1), '11.5', 'gains from trade point toward S*', Object.assign({ S: S1 }, p));
+    if (Math.abs(S1 - s.Ss) > 1e-3) ok(S1 > s.Ss ? MD(S1) > MB(S1) : MB(S1) > MD(S1), '11.5', 'gains from trade point toward Q*', Object.assign({ S: S1 }, p));
     ok(p.a <= D.Y && MD(s.Smax) <= D.Y && s.price <= 0.9 * D.Y && ticksOK(D) && D.X / D.xs <= 8 + 1e-9, '11.5', 'fits the frame', D);
-    ok(W.util.isMult(s.Ss, 0.5), '11.5', 'S* on the 0.5 rail grid', p);
+    ok(W.util.isMult(s.Ss, 0.5), '11.5', 'Q* on the 0.5 rail grid', p);
     ok(M.score(p, { f: s.Ss, n: s.Ss }).total === 100, '11.5', 'perfect scores 100', p);
     ok(M.score(p, { f: s.Smax, n: 0 }).total < 10, '11.5', 'untouched markers score low', p);
     ok(M.score(p, { f: s.Smax, n: s.Ss }).total <= 50, '11.5', '"the owner keeps its way" half scores half', p);

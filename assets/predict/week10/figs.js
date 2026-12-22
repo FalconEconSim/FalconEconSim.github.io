@@ -620,7 +620,7 @@
     render: function (f, S, D) {
       var p = f.p, s = f.sol, b = f.base(), g = f.g;
       D.area(box(0, 0, p.c, S.Y), { fill: C.grey, fo: 0.16, op: b });
-      if (b > 0.9) {
+      if (b > 0.9 && p.c >= 5) {
         var lx = (S.x(0) + S.x(p.c)) / 2 + S.ss * 0.35, ly = (S.y0 + S.y1) / 2;
         D.add('over', '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" transform="rotate(-90 ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')" text-anchor="middle" font-size="' + S.ss + '" font-weight="700" fill="' + C.soft + '" paint-order="stroke" stroke="#e4e7e6" stroke-width="5" stroke-linejoin="round">' + (S.narrow ? 'below MC: a loss' : 'below MC: a loss on every sale') + '</text>');
       }
@@ -667,9 +667,10 @@
       var cs = MBT.curveScore(p, f.drawn('curve'), f.dom);
       var rows = [['Your best price', g.P != null ? money(g.P) : '', money(s.Pb)], ['Profit there', g.P != null ? money(MBT.profit(p, g.P)) : '', money(s.pib)],
         ['Your curve, average miss', cs.dy != null ? money(cs.dy) : '', '$0']];
+      var mk = p.c ? '(P - ' + num(p.c) + ')' : 'P';
       var why = s.above
-        ? 'Below the rival you get every buyer, and your profit (P - ' + num(p.c) + ')(' + num(p.a) + ' - P) peaks at the monopoly price, ' + money(s.Pm) + '. The rival is above that, so charge <b>' + money(s.Pm) + '</b> and take the whole market: ' + money(s.pim) + '. Matching at ' + money(p.pr) + ' would split it (' + money(s.match) + '); above ' + money(p.pr) + ' you sell nothing.'
-        : 'Below the rival you get every buyer: profit (P - ' + num(p.c) + ')(' + num(p.a) + ' - P), still rising at ' + money(p.pr) + ' because the monopoly price is ' + money(s.Pm) + '. Match and you split the market: ' + money(s.match) + '. Go above and you sell nothing. ' +
+        ? 'Below the rival you get every buyer, and your profit ' + mk + '(' + num(p.a) + ' - P) peaks at the monopoly price, ' + money(s.Pm) + '. The rival is above that, so charge <b>' + money(s.Pm) + '</b> and take the whole market: ' + money(s.pim) + '. Matching at ' + money(p.pr) + ' would split it (' + money(s.match) + '); above ' + money(p.pr) + ' you sell nothing.'
+        : 'Below the rival you get every buyer: profit ' + mk + '(' + num(p.a) + ' - P), ' + (p.pr < s.Pm ? 'still rising at ' + money(p.pr) + ' because the monopoly price is ' + money(s.Pm) : 'at its peak at ' + money(p.pr) + ', the monopoly price') + '. Match and you split the market: ' + money(s.match) + '. Go above and you sell nothing. ' +
           'So undercut by the smallest step: <b>' + money(s.Pb) + '</b> (a penny under, with real prices) for <b>' + money(s.pib) + '</b>. Your rival reasons the same way, so the price is pushed down until it hits MC = ' + money(p.c) + '.';
       return { rows: rows, why: why };
     },
@@ -697,5 +698,258 @@
     }
   };
 
-  window.W10FIGS = [f101, f102, f103, f104, f105];
+  /* =====================================================================
+     10.6  Sequential game: backward induction on a game tree (chapter Figs 10.2 and 10.3)
+     ===================================================================== */
+  var MT = M.tree, K = Kit.K, esc = Kit.esc, MINUS = '\u2212';
+  function pv6(v) { return v < 0 ? MINUS + num(-v, 0) : num(v, 0); }
+  function pair6(v) { return '(' + pv6(v[0]) + ', ' + pv6(v[1]) + ')'; }
+  // tree geometry in pixels for the current frame: root, B's nodes (or a leaf), the leaves under each
+  function treeGeo(f) {
+    var S = f.S, n = S.narrow, W = S.W, H = S.H, G = f.sol.G;
+    // the four ends sit evenly at 1/8, 3/8, 5/8, 7/8 of the width, so neighbouring payoffs never touch on a phone
+    var top = n ? 50 : 62, yB = H * 0.38, yL = H * 0.68, xB = [W * 0.25, W * 0.75], dx = W * 0.125;
+    var subs = G.subs.map(function (s, k) {
+      if (s.leaf) return { leaf: true, x: xB[k], y: yB, kids: [] };
+      return { x: xB[k], y: yB, kids: [{ x: xB[k] - dx, y: yL }, { x: xB[k] + dx, y: yL }] };
+    });
+    return { n: n, W: W, H: H, root: { x: W / 2, y: top }, subs: subs, fs: n ? 16 : 19, ps: n ? 17 : 21, status: H - (n ? 14 : 20) };
+  }
+  // distance from a pixel point to a segment
+  function dseg(px, py, a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, t = L2 ? clamp(((px - a.x) * dx + (py - a.y) * dy) / L2, 0, 1) : 0;
+    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+  }
+  // which branch is under a pixel point? { who: 'a', i } for the first mover, { who: 'b', k, j } for B; the payoffs
+  // under a leaf count as its branch
+  function branchAt(f, px, py, touch) {
+    var T = treeGeo(f), best = null, bd = touch ? 34 : 26;
+    T.subs.forEach(function (s, i) {
+      var d = dseg(px, py, T.root, s); if (d < bd) { bd = d; best = { who: 'a', i: i }; }
+      s.kids.forEach(function (c, j) {
+        var d2 = Math.min(dseg(px, py, s, c), Math.hypot(px - c.x, py - (c.y + T.ps * 1.3)) * 0.8);
+        if (d2 < bd) { bd = d2; best = { who: 'b', k: i, j: j }; }
+      });
+    });
+    return best;
+  }
+  function slots6(f) {
+    var out = [], G = f.sol.G;
+    G.subs.forEach(function (s, k) { if (!s.leaf) [0, 1].forEach(function (j) { out.push({ who: 'b', k: k, j: j }); }); });
+    if (!f.exploring) [0, 1].forEach(function (i) { out.push({ who: 'a', i: i }); });
+    return out;
+  }
+  function brWords(f, c) {
+    var G = f.sol.G;
+    return c.who === 'a' ? G.first + ': ' + Kit.rich(G.acts[c.i]).replace(/<[^>]+>/g, '') : G.second + ' after ' + G.acts[c.k].replace(/_([A-Z])/g, '$1') + ': ' + G.subs[c.k].acts[c.j].replace(/_([A-Z])/g, '$1');
+  }
+  function pick6(f, c) {
+    if (f.predicting) {
+      if (c.who === 'b') { f.g.b[c.k] = c.j; f.completeStep(0); } else { f.g.a = c.i; f.completeStep(1); }
+    } else if (f.exploring && c.who === 'b') { f.ex.plan[c.k] = c.j; f.ex.touched = true; f.syncControls && f.syncControls(); }
+  }
+  function key6(f, e) {
+    var k = e.key, arrows = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+    if (f.revealing || !(f.predicting || f.exploring)) return;
+    if (!arrows[k] && k !== 'Enter' && k !== ' ') return;
+    e.preventDefault(); e.stopPropagation();
+    var L = slots6(f), say = function (s) { f.$('.sr').textContent = s; };
+    if (f.kc6 == null || f.kc6 >= L.length) f.kc6 = 0;
+    if (!f.kbd) { f.kbd = true; if (arrows[k]) { say(brWords(f, L[f.kc6]) + '. Enter picks it.'); f.render(); return; } }
+    if (arrows[k]) {
+      var c = L[f.kc6];
+      if (k === 'ArrowRight') f.kc6 = Math.min(L.length - 1, f.kc6 + 1);
+      if (k === 'ArrowLeft') f.kc6 = Math.max(0, f.kc6 - 1);
+      if (k === 'ArrowUp' && c.who === 'b') { var ia = L.findIndex(function (s) { return s.who === 'a' && s.i === c.k; }); if (ia >= 0) f.kc6 = ia; }
+      if (k === 'ArrowDown' && c.who === 'a') { var ib = L.findIndex(function (s) { return s.who === 'b' && s.k === c.i; }); if (ib >= 0) f.kc6 = ib; }
+      say(brWords(f, L[f.kc6]) + '.');
+    } else {
+      pick6(f, L[f.kc6]);
+      say('Picked ' + brWords(f, L[f.kc6]) + '. ' + (f.predicting && f.done.every(Boolean) ? 'All three picked. Press Reveal the answer.' : ''));
+    }
+    f.render();
+  }
+  function bindTree(f) {
+    if (f._t6) return; f._t6 = true;
+    var kitTarget = f.target;
+    f.target = function (pt, touch) {
+      if (f.revealing) return null;
+      // while predicting the kit completes the step on release; in Explore the press listener below does it all
+      if (f.predicting) { var c = branchAt(f, pt.x, pt.y, touch); return c ? { kind: 'place', step: c.who === 'b' ? 0 : 1 } : null; }
+      if (f.exploring) return null;
+      return kitTarget.call(f, pt, touch);
+    };
+    // a press picks the branch at once; the kit then completes the step on release
+    f.stage.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || f.revealing) return;
+      var c = branchAt(f, f.local(e).x, f.local(e).y, e.pointerType !== 'mouse');
+      if (!c || (f.exploring && c.who === 'a')) return;
+      if (f.predicting) { if (c.who === 'b') f.g.b[c.k] = c.j; else f.g.a = c.i; }
+      else if (f.exploring) { f.ex.plan[c.k] = c.j; f.ex.touched = true; f.resolve(); }
+      f.render();
+    }, true);
+    f.capturesPlot = function () { return f.predicting; };
+    f.stage.addEventListener('keydown', function (e) { key6(f, e); }, true);
+    f._branch = function (c) {   // test hook: pixel point on the middle of a branch
+      var T = treeGeo(f), s = T.subs[c.who === 'a' ? c.i : c.k], a = c.who === 'a' ? T.root : s, b = c.who === 'a' ? s : s.kids[c.j];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+  }
+  function gameOf(f, v) {
+    if (v === 'round') return JSON.parse(JSON.stringify(f.p0));
+    if (v === 'fig103') return MT.defaults();
+    return { kind: 'entry', fight: v === 'entry3' ? 3 : 0 };
+  }
+  var f106 = {
+    key: 'f106', num: '10.6', topic: 'Sequential games: backward induction', short: 'Backward induction', model: MT,
+    axes: { xtitle: '', ytitle: '', zero: false }, aspect: 0.62, narrowAspect: 1.15, maxH: 520,
+    // a game tree, not an x-y plot: no coordinate tags and no hover readout
+    coords: false,
+    question: function (f) { return 'A moves first and B sees A\'s output. Solve the tree by backward induction.'; },
+    setup: function (f) {
+      var p = f.p;
+      return 'Demand is <b>P = ' + num(p.a) + ' - q<sub>A</sub> - q<sub>B</sub></b> and MC = 0. <b class="c-blue">Firm A</b> produces ' + p.qa[0] + ' or ' + p.qa[1] +
+        '; <b class="c-orange">Firm B</b> sees that choice and produces ' + p.qb[0] + ' or ' + p.qb[1] + '. Under each end of the tree is the profit (P &times; own output) of A (blue, top) and B (orange).';
+    },
+    steps: [
+      { kind: 'place', label: 'B\'s choice at each of its nodes', place: function () {},
+        prompt: function (f) { var n = f.g.b.filter(function (v) { return v != null; }).length; return 'Start at the end of the tree. At each of B\'s two nodes, tap the branch B picks once it has seen A\'s output. ' + n + ' of 2 picked.'; },
+        check: function (f) { return f.g.b.every(function (v) { return v != null; }); } },
+      { kind: 'place', label: 'A\'s first move', place: function () {},
+        prompt: 'Now tap A\'s branch: which output does A choose, knowing how B will reply to each?',
+        check: function (f) { return f.g.a != null; } }
+    ],
+    kbdHint: 'Keyboard: left and right arrows move between the branches, up and down jump between A\'s and B\'s branches, Enter or Space picks one.',
+    initGuess: function () { return { b: [null, null], a: null }; },
+    handles: function () { return []; },
+    render: function (f, S, D) {
+      bindTree(f);
+      var s = f.sol, G = s.G, g = f.g, T = treeGeo(f), b = f.base(), out = '', n = T.n;
+      var tb = f.t('b'), ta = f.t('a'), tp = f.t('spne'), ex = f.exploring, rep = ex ? MT.reply(f.p, f.ex.plan) : null;
+      var txt = function (x, y, str, o) { out += K.text(x, y, str, Object.assign({ halo: false }, o)); };
+      var ln = function (a, c, o) { out += K.pline(a.x, a.y, c.x, c.y, o); };
+      var part = function (a, c, pr) { return { x: lerp(a.x, c.x, pr), y: lerp(a.y, c.y, pr) }; };
+      out += '<rect x="0" y="0" width="' + S.W + '" height="' + S.H + '" fill="' + C.paper + '"/>';   // paints over the kit's axes
+      // which branches are "chosen" in the truth picture, and how faded the others are
+      var bOn = function (k, j) { return ex ? f.ex.plan[k] === j : s.bBR[k] === j; }, aOn = function (i) { return ex ? rep.a === i : s.aBR === i; };
+      var fadeB = ex ? 1 : tb, fadeA = ex ? 1 : ta;
+      // branches: base ink, the rejected ones fade as the reveal prunes them
+      T.subs.forEach(function (sb, i) {
+        var opA = b * (aOn(i) ? 1 : 1 - 0.65 * fadeA);
+        ln(T.root, sb, { c: C.ink, w: 3, op: opA });
+        sb.kids.forEach(function (c, j) { ln(sb, c, { c: C.ink, w: 3, op: b * (bOn(i, j) ? 1 : 1 - 0.65 * fadeB) * (ex || !f.truth ? 1 : 1 - 0.4 * (aOn(i) ? 0 : fadeA)) }); });
+      });
+      // the student's picks: solid plum while predicting, dashed ghosts after
+      var gop = f.predicting ? 1 : f.ghostOn() ? f.gOp() : 0;
+      if (gop > 0.01) {
+        T.subs.forEach(function (sb, i) {
+          if (g.a === i) ln(T.root, sb, { c: PLUM, w: 7, op: 0.85 * gop, dash: f.predicting ? null : '7 6' });
+          if (g.b[i] != null && sb.kids[g.b[i]]) ln(sb, sb.kids[g.b[i]], { c: PLUM, w: 7, op: 0.85 * gop, dash: f.predicting ? null : '7 6' });
+        });
+      }
+      // the truth: B's best replies (orange) drawn in, then A's (blue)
+      T.subs.forEach(function (sb, i) {
+        sb.kids.forEach(function (c, j) {
+          if (!bOn(i, j)) return;
+          var bad = ex && j !== s.bBR[i], pr = ex ? 1 : seg(tb, i * 0.35, i * 0.35 + 0.65);
+          if (pr > 0.01) ln(sb, part(sb, c, pr), { c: bad ? C.red : CB, w: 7, dash: bad ? '10 7' : null });
+          if (bad) txt(c.x, c.y + T.ps * 3.45, 'not credible', { size: n ? 14 : 16, weight: 800, c: C.tRed, anchor: 'middle' });
+        });
+        if (aOn(i)) { var pa = ex ? 1 : ta; if (pa > 0.01) ln(T.root, part(T.root, sb, pa), { c: CA, w: 7 }); }
+      });
+      // nodes
+      out += K.dot(T.root.x, T.root.y, { c: CA, r: n ? 9 : 11, op: b });
+      txt(T.root.x, T.root.y - (n ? 18 : 22), G.first, { size: T.fs, weight: 800, c: C.tBlue, anchor: 'middle', op: b });
+      T.subs.forEach(function (sb, i) {
+        // the first mover's branch label, beside the middle of the branch
+        var mx = (T.root.x + sb.x) / 2, my = (T.root.y + sb.y) / 2, lab = n && G.short ? G.short[i] : G.acts[i];
+        txt(mx + (i ? 12 : -12), my - 4, lab, { size: T.fs, weight: 700, c: C.tBlue, anchor: i ? 'start' : 'end', op: b });
+        if (sb.leaf) {
+          txt(sb.x, sb.y + T.ps * 1.15, pv6(G.subs[i].leaf[0]), { size: T.ps, weight: 800, c: C.tBlue, anchor: 'middle', op: b });
+          txt(sb.x, sb.y + T.ps * 2.25, pv6(G.subs[i].leaf[1]), { size: T.ps, weight: 800, c: C.tOrange, anchor: 'middle', op: b });
+          out += K.ring(sb.x, sb.y, { r: 5, c: C.ink, w: 2.5, fill: C.paper, op: b });
+          return;
+        }
+        out += K.dot(sb.x, sb.y, { c: CB, r: n ? 9 : 11, op: b });
+        txt(sb.x + (i ? 16 : -16), sb.y + 6, n ? G.sb : G.second, { size: T.fs, weight: 800, c: C.tOrange, anchor: i ? 'start' : 'end', op: b });
+        sb.kids.forEach(function (c, j) {
+          var lx = (sb.x + c.x) / 2 + (j ? 10 : -10), lb = n && G.subs[i].short ? G.subs[i].short[j] : G.subs[i].acts[j];
+          txt(lx, (sb.y + c.y) / 2 + 2, lb, { size: n ? 15 : 17, weight: 700, c: C.tOrange, anchor: j ? 'start' : 'end', op: b });
+          var pay = G.subs[i].pay[j];
+          txt(c.x, c.y + T.ps * 1.15, pv6(pay[0]), { size: T.ps, weight: 800, c: C.tBlue, anchor: 'middle', op: b });
+          txt(c.x, c.y + T.ps * 2.25, pv6(pay[1]), { size: T.ps, weight: 800, c: C.tOrange, anchor: 'middle', op: b });
+          out += K.ring(c.x, c.y, { r: 5, c: C.ink, w: 2.5, fill: C.paper, op: b });
+        });
+        // backward induction: the payoffs this node is replaced by (desktop only, under the node's label)
+        if (!n && !ex && tb > 0.5) txt(sb.x, sb.y - 18, '= ' + pair6(s.back[i]), { size: 16, weight: 700, c: C.soft, anchor: 'middle', op: seg(tb, 0.5, 1) });
+      });
+      // the end the game reaches: ring around its payoffs
+      var reach = function (i, j, col, op) {
+        var sb = T.subs[i], c = sb.leaf ? sb : sb.kids[j];
+        out += '<rect x="' + (c.x - (n ? 30 : 40)).toFixed(1) + '" y="' + (c.y + 4).toFixed(1) + '" width="' + (n ? 60 : 80) + '" height="' + (T.ps * 2.6).toFixed(1) + '" rx="10" fill="none" stroke="' + col + '" stroke-width="3" opacity="' + op.toFixed(3) + '"/>';
+      };
+      if (ex) reach(rep.a, f.ex.plan[rep.a], rep.spne ? C.green : C.ink, 1);
+      else if (tp > 0) reach(s.aBR, s.bBR[s.aBR], C.green, tp);
+      // keyboard cursor
+      if (f.kbd && f.kc6 != null && !f.revealing) {
+        var L = slots6(f), cc = L[Math.min(f.kc6, L.length - 1)], sb2 = T.subs[cc.who === 'a' ? cc.i : cc.k];
+        var A = cc.who === 'a' ? T.root : sb2, B2 = cc.who === 'a' ? sb2 : sb2.kids[cc.j];
+        out += K.pline(A.x, A.y, B2.x, B2.y, { c: PLUM, w: 16, op: 0.22 });
+      }
+      // status line under the tree, shrunk to fit
+      var st = '', col = C.soft;
+      if (f.predicting) {
+        var nb = g.b.filter(function (v) { return v != null; }).length + (g.a != null ? 1 : 0);
+        st = nb < 3 ? nb + ' of 3 branches picked' : 'All picked: press Reveal the answer'; col = nb < 3 ? C.soft : PLUM;
+      } else if (ex) {
+        st = rep.spne ? (n ? 'Subgame perfect' : 'Subgame perfect: every move is a best reply') : rep.nash ? (n ? 'Nash, but the threat is not credible' : 'A Nash equilibrium, but it rests on a threat that is not credible') :
+          (n ? 'Not an equilibrium' : 'B\'s plan is not a best reply where the game ends up');
+        col = rep.spne ? C.tGreen : rep.nash ? C.tRed : C.soft;
+      } else if (tp > 0) {
+        st = 'SPNE: ' + (G.kind === 'market' ? 'A ' + f.p.qa[s.aBR] + '; B ' + f.p.qb[s.bBR[0]] + ' if ' + f.p.qa[0] + ', ' + f.p.qb[s.bBR[1]] + ' if ' + f.p.qa[1] : G.acts[s.aBR]) + (n ? '' : '. Payoffs ' + pair6(s.pay));
+        col = C.tGreen;
+      }
+      if (st) { var sz = n ? 16 : 19, fit = Math.max(12, Math.min(sz, sz * (S.W - 12) / Kit.tw(st, sz))); txt(S.W / 2, T.status, st, { size: fit, weight: 800, c: col, anchor: 'middle', op: ex ? 1 : f.predicting ? b : tp }); }
+      D.add('over', out);
+    },
+    reveal: function () { return [['ghost', 0, 400], ['b', 300, 1300], ['a', 1700, 800], ['spne', 2500, 600]]; },
+    verdict: function (f) {
+      var p = f.p, s = f.sol, g = f.g, G = s.G;
+      var qb = function (j) { return j == null ? '' : 'q<sub>B</sub> = ' + p.qb[j]; };
+      var rows = [
+        ['B after q<sub>A</sub> = ' + p.qa[0], qb(g.b[0]), qb(s.bBR[0])],
+        ['B after q<sub>A</sub> = ' + p.qa[1], qb(g.b[1]), qb(s.bBR[1])],
+        ['A\'s output', g.a == null ? '' : 'q<sub>A</sub> = ' + p.qa[g.a], 'q<sub>A</sub> = ' + p.qa[s.aBR]]
+      ];
+      var sub0 = G.subs[0].pay, sub1 = G.subs[1].pay;
+      var why = 'Start at the end. After ' + p.qa[0] + ', B compares ' + pv6(sub0[0][1]) + ' with ' + pv6(sub0[1][1]) + ' and produces <b>' + p.qb[s.bBR[0]] + '</b>; after ' + p.qa[1] + ', it compares ' +
+        pv6(sub1[0][1]) + ' with ' + pv6(sub1[1][1]) + ' and produces <b>' + p.qb[s.bBR[1]] + '</b>. So A really chooses between ' + money(s.back[0][0]) + ' and ' + money(s.back[1][0]) + ', and produces <b>' + p.qa[s.aBR] +
+        '</b>. SPNE: A ' + p.qa[s.aBR] + '; B plays "' + p.qb[s.bBR[0]] + ' if ' + p.qa[0] + ', ' + p.qb[s.bBR[1]] + ' if ' + p.qa[1] + '", payoffs ' + pair6(s.pay) + '.';
+      if (s.empty.length) {
+        var e = s.empty[0];
+        why += ' The game has another Nash equilibrium: B plans ' + p.qb[e.plan[0]] + ' after ' + p.qa[0] + ' and ' + p.qb[e.plan[1]] + ' after ' + p.qa[1] + ', and A plays ' + p.qa[e.a] +
+          '. It rests on B\'s threat to produce ' + p.qb[e.plan[e.bad[0]]] + ' after ' + p.qa[e.bad[0]] + ', which B would not carry out: backward induction drops it.';
+      }
+      return { rows: rows, why: why };
+    },
+    explore: {
+      init: function (f) { f.ex.game = 'round'; f.ex.plan = f.sol.bBR.slice(); },
+      hint: 'Tap B\'s branches to change B\'s plan (what it says it will do at each node). A replies to the plan; red dashes mark a threat B would not carry out. Or load the chapter\'s games.',
+      controls: [{ kind: 'seg', label: 'Game', options: [['round', 'This round'], ['fig103', 'Fig 10.3 market'], ['entry', 'Fig 10.2 entry'], ['entry3', 'Entry, fight pays 3']],
+        get: function (f) { return f.ex.game; },
+        set: function (f, v) { f.ex.game = v; f.p = gameOf(f, v); f.resolve(); f.ex.plan = f.sol.bBR.slice(); } }],
+      readout: function (f) {
+        var s = f.sol, G = s.G, r = MT.reply(f.p, f.ex.plan), plan = f.ex.plan;
+        var act = function (k, j) { return Kit.rich(G.subs[k].acts[j]); };
+        var planTxt = G.subs.map(function (sb, k) { return sb.leaf ? null : act(k, plan[k]) + ' after ' + Kit.rich(G.acts[k]); }).filter(Boolean).join(', ');
+        var head = '<b>' + esc(G.second) + '\'s plan:</b> ' + planTxt + '. <b>' + esc(G.first) + '</b> replies ' + Kit.rich(G.acts[r.a]) + ': payoffs ' + pair6(r.pay) + '.<br>';
+        if (r.spne) return head + '<span class="good">Subgame perfect: B\'s plan is its best choice at every node, and A best-replies. This is what backward induction finds.</span>';
+        var bad = r.bad.map(function (k) { return act(k, plan[k]) + ' after ' + Kit.rich(G.acts[k]); }).join(' and ');
+        if (r.nash) return head + '<span class="bad">A Nash equilibrium, but not subgame perfect: it rests on ' + esc(G.second) + '\'s threat (' + bad + '), which it would not carry out if the moment came.</span>';
+        return head + 'Not an equilibrium: ' + esc(G.second) + '\'s plan is not its best choice at the node the game reaches' + (r.bad.length ? ' (' + bad + ')' : '') + '.';
+      }
+    }
+  };
+
+  window.W10FIGS = [f101, f102, f103, f104, f105, f106];
 })();

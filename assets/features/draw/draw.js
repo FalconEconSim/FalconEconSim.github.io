@@ -214,9 +214,9 @@
   // the week names used on the week hubs (pilot S07 was thrown by a different name)
   var NAMES = {
     1: 'Mathematical Review, Utility, Preferences, and Indifference Curves', 2: 'Indifference Curves, Budget Constraints, and the Consumer Optimum', 3: 'Demand Theory: Price Changes and Income Effects',
-    4: 'Elasticity, Revenue, and Consumer Surplus', 5: 'Production Theory', 6: 'Cost Theory', 7: 'Profit Maximization & the Competitive Firm',
-    8: 'Welfare, Monopoly & Price Discrimination', 9: 'Non-Linear Pricing, Natural Monopoly & Game Theory', 10: 'Oligopoly Models & Spatial Competition',
-    11: 'Public Goods & Externalities', 12: 'Adverse Selection & Moral Hazard'
+    4: 'Elasticity, Revenue, and Consumer Surplus', 5: 'Production Theory', 6: 'Production Costs', 7: 'Profit Maximization and the Competitive Firm',
+    8: 'Welfare, Monopoly, and Price Discrimination', 9: 'Non-Linear Pricing, Natural Monopoly, and Game Theory', 10: 'Oligopoly Models and Spatial Competition',
+    11: 'Public Goods and Externalities', 12: 'Adverse Selection and Moral Hazard'
   };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function qs(name) { var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }

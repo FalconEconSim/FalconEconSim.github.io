@@ -47,13 +47,13 @@
     { n: 3,  title: "Demand Theory: Price Changes and Income Effects",   parts: ["viz", "practice", "slides", "videos", "flashcards"] },
     { n: 4,  title: "Elasticity, Revenue, and Consumer Surplus",         parts: ["viz", "practice", "slides", "videos", "flashcards"] },
     { n: 5,  title: "Production Theory",                                 parts: ["viz", "slides", "flashcards"] },
-    { n: 6,  title: "Cost Theory",                                       parts: ["viz", "slides", "flashcards"] },
-    { n: 7,  title: "Profit Maximization & the Competitive Firm",        parts: ["viz", "slides", "flashcards"] },
-    { n: 8,  title: "Welfare, Monopoly & Price Discrimination",          parts: ["viz", "flashcards"] },
-    { n: 9,  title: "Non-Linear Pricing, Natural Monopoly & Game Theory", parts: ["viz", "flashcards"] },
-    { n: 10, title: "Oligopoly Models & Spatial Competition",            parts: ["viz", "flashcards"] },
-    { n: 11, title: "Public Goods & Externalities",                      parts: ["viz", "flashcards"] },
-    { n: 12, title: "Adverse Selection & Moral Hazard",                  parts: ["viz", "flashcards"] }
+    { n: 6,  title: "Production Costs",                                  parts: ["viz", "slides", "flashcards"] },
+    { n: 7,  title: "Profit Maximization and the Competitive Firm",        parts: ["viz", "slides", "flashcards"] },
+    { n: 8,  title: "Welfare, Monopoly, and Price Discrimination",       parts: ["viz", "flashcards"] },
+    { n: 9,  title: "Non-Linear Pricing, Natural Monopoly, and Game Theory", parts: ["viz", "flashcards"] },
+    { n: 10, title: "Oligopoly Models and Spatial Competition",            parts: ["viz", "flashcards"] },
+    { n: 11, title: "Public Goods and Externalities",                      parts: ["viz", "flashcards"] },
+    { n: 12, title: "Adverse Selection and Moral Hazard",                  parts: ["viz", "flashcards"] }
   ];
 
   var PART_LABEL = {

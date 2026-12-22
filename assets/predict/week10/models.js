@@ -10,8 +10,15 @@
  *   10.3  n firms, P = 120 - Q, MC = 0: P* = 120/(n + 1). n = 1: $60, n = 3: $30, P -> MC = $0.
  *   10.4  P = 120 - Q, MC = 0: Cournot Q 80 at $40 ($3,200), Stackelberg 90 at $30 ($2,700),
  *         collusion 60 at $60 ($3,600), Bertrand 120 at $0 ($0).
- *   10.5  Q = 120 - P, MC = $20, rival at $60: best reply $59 (undercut by the $1 grid step),
- *         profit (59 - 20)(120 - 59) = $2,379. Above the monopoly price $70, charge $70 ($2,500).
+ *   10.5  The running example, Q = 120 - P, MC = $0, rival at the cartel (monopoly) price $60: matching
+ *         splits the market ($1,800, the cartel share); the best reply is $59 (undercut by the $1 grid
+ *         step), profit 59 x 61 = $3,599, almost double (chapter 10.5, case 1).
+ *   10.6  Fig 10.3 of the chapter: P = 120 - q_A - q_B, MC = 0, A moves first with 40 or 60, B sees it
+ *         and produces 30 or 40. B: 40 after 40 (1,600 > 1,500), 30 after 60 (900 > 800); A: 60
+ *         ($1,800 > $1,600). SPNE (60; 40 if 40, 30 if 60), payoffs ($1,800, $900). The other Nash
+ *         equilibrium, A 40 against B's plan "40 whatever", rests on a threat that is not credible.
+ *         Explore also has the entry game of Fig 10.2 ((-1, 0), (2, 2), (0, 4)) and CYU 10.3 Q2
+ *         (fighting pays the incumbent 3: the entrant stays out).
  */
 (function (root) {
   'use strict';
@@ -181,7 +188,7 @@
   /* ---------- 10.5 Bertrand undercutting ---------- */
   // Q = a - P, MC = c, identical products: the cheaper firm takes the market, a tie splits it.
   var bertrand = {
-    defaults: function () { return { a: 120, c: 20, pr: 60 }; },
+    defaults: function () { return { a: 120, c: 0, pr: 60 }; },
     gen: function (rng) { var a = pick(rng, [100, 120, 120, 140]), c = pick(rng, [10, 20, 20, 30]); return { a: a, c: c, pr: pick(rng, range(c + 10, a - 15, 5)) }; },
     valid: function (p) { return p.pr >= p.c + 10 && p.pr <= p.a - 15; },
     random: function (rng, prev) { return draw(bertrand.gen, bertrand.valid, prev, rng); },
@@ -229,7 +236,91 @@
     }
   };
 
-  var W10 = { cournot: cournot, beach: beach, nfirm: nfirm, four: four, bertrand: bertrand,
+  /* ---------- 10.6 Sequential game: backward induction on a game tree ---------- */
+  // p.kind 'market': P = a - q_A - q_B, MC = 0; A picks qa[0] or qa[1], B sees it and picks qb[0] or qb[1].
+  // p.kind 'entry': the entry game of Fig 10.2; p.fight is the incumbent's payoff from fighting (0, or 3 with
+  // extra capacity, CYU 10.3 Q2). A game: first-mover actions, and per action either B's node or a leaf.
+  var tree = {
+    defaults: function () { return { kind: 'market', a: 120, qa: [40, 60], qb: [30, 40] }; },
+    gen: function (rng) {
+      var a = pick(rng, [90, 100, 120, 120, 150]), o = range(10, a / 2, 5);
+      // the options are not sorted, so the bigger output is not always on the right
+      return { kind: 'market', a: a, qa: [pick(rng, o), pick(rng, o)], qb: [pick(rng, o), pick(rng, o)] };
+    },
+    valid: function (p) {
+      if (p.kind !== 'market') return true;
+      if (p.qa[0] === p.qa[1] || p.qb[0] === p.qb[1]) return false;
+      if (p.a - Math.max(p.qa[0], p.qa[1]) - Math.max(p.qb[0], p.qb[1]) < 5) return false;   // a positive price in every cell
+      var s = tree.solve(p);
+      if (s.tie) return false;
+      // B's best choice differs between its two nodes, so B's plan has two parts that matter (as in Fig 10.3)
+      return s.bBR[0] !== s.bBR[1];
+    },
+    random: function (rng, prev) { return draw(tree.gen, tree.valid, prev, rng); },
+    game: function (p) {
+      if (p.kind === 'entry') {
+        return { kind: 'entry', first: 'Entrant', second: 'Incumbent', fa: 'E', sb: 'I', acts: ['Enter', 'Stay Out'],
+          subs: [{ acts: ['Fight', 'Accommodate'], pay: [[-1, p.fight], [2, 2]] }, { leaf: [0, 4] }] };
+      }
+      var pay = function (qA, qB) { var P = p.a - qA - qB; return [P * qA, P * qB]; };
+      return { kind: 'market', first: 'Firm A', second: 'Firm B', fa: 'A', sb: 'B',
+        acts: ['q_A = ' + p.qa[0], 'q_A = ' + p.qa[1]], short: [String(p.qa[0]), String(p.qa[1])],
+        subs: p.qa.map(function (qA) { return { acts: ['q_B = ' + p.qb[0], 'q_B = ' + p.qb[1]], short: [String(p.qb[0]), String(p.qb[1])], pay: [pay(qA, p.qb[0]), pay(qA, p.qb[1])] }; }) };
+    },
+    // the payoff pair when the first mover plays i and B follows plan (plan[k] = B's action at node k)
+    outcome: function (G, i, plan) { var s = G.subs[i]; return s.leaf ? s.leaf : s.pay[plan[i]]; },
+    // every pure-strategy Nash equilibrium of the sequential game, as { a: i, plan: [j0, j1] } (plan entries at
+    // leaves are null). B's plan is a best response if it is best at the node actually reached; anything goes elsewhere.
+    nash: function (G) {
+      var plans = [[]], out = [];
+      G.subs.forEach(function (s) { var nx = []; plans.forEach(function (pl) { (s.leaf ? [null] : [0, 1]).forEach(function (j) { nx.push(pl.concat([j])); }); }); plans = nx; });
+      plans.forEach(function (pl) {
+        for (var i = 0; i < 2; i++) {
+          var mine = tree.outcome(G, i, pl)[0], other = tree.outcome(G, 1 - i, pl)[0];
+          if (mine < other) continue;
+          var s = G.subs[i];
+          if (!s.leaf && s.pay[pl[i]][1] < s.pay[1 - pl[i]][1]) continue;
+          out.push({ a: i, plan: pl });
+        }
+      });
+      return out;
+    },
+    solve: function (p) {
+      var G = tree.game(p), tie = false;
+      var bBR = G.subs.map(function (s) {
+        if (s.leaf) return null;
+        if (s.pay[0][1] === s.pay[1][1]) tie = true;
+        return s.pay[1][1] > s.pay[0][1] ? 1 : 0;
+      });
+      var back = G.subs.map(function (s, k) { return s.leaf ? s.leaf : s.pay[bBR[k]]; });   // the payoffs each B node is replaced by
+      if (back[0][0] === back[1][0]) tie = true;
+      var aBR = back[1][0] > back[0][0] ? 1 : 0, ne = tree.nash(G);
+      var same = function (pl) { return pl.every(function (j, k) { return j === bBR[k]; }); };
+      // Nash equilibria that are not subgame perfect: B's plan is not a best choice at some node
+      var empty = ne.filter(function (e) { return !same(e.plan); }).map(function (e) {
+        var bad = []; e.plan.forEach(function (j, k) { if (j != null && j !== bBR[k]) bad.push(k); });
+        return { a: e.a, plan: e.plan, bad: bad };
+      });
+      return { G: G, bBR: bBR, back: back, aBR: aBR, pay: back[aBR], ne: ne, empty: empty, tie: tie,
+        gain: G.kind === 'market' ? back[aBR][0] - Math.min(back[0][0], back[1][0]) : null };
+    },
+    // A's best reply to any plan of B's, and whether the plan is credible (best at every node)
+    reply: function (p, plan) {
+      var s = tree.solve(p), G = s.G, v = [0, 1].map(function (i) { return tree.outcome(G, i, plan)[0]; });
+      var i = v[1] > v[0] ? 1 : 0, bad = [];
+      plan.forEach(function (j, k) { if (j != null && j !== s.bBR[k]) bad.push(k); });
+      var reached = G.subs[i], bOk = reached.leaf || reached.pay[plan[i]][1] >= reached.pay[1 - plan[i]][1];
+      return { a: i, tie: v[0] === v[1], pay: tree.outcome(G, i, plan), bad: bad, nash: !!bOk && v[i] >= v[1 - i], spne: !bad.length && i === s.aBR };
+    },
+    domain: function () { return { X: 1, Y: 1, xs: 1, ys: 1 }; },
+    score: function (p, g) {
+      var s = tree.solve(p);
+      var b0 = g.b && g.b[0] === s.bBR[0] ? 1 : 0, b1 = g.b && g.b[1] === s.bBR[1] ? 1 : 0, a = g.a === s.aBR ? 1 : 0;
+      return { total: Math.round(100 * (0.25 * b0 + 0.25 * b1 + 0.5 * a)), parts: [b0, b1, a] };
+    }
+  };
+
+  var W10 = { cournot: cournot, beach: beach, nfirm: nfirm, four: four, bertrand: bertrand, tree: tree,
     util: { lin: lin, niceAxis: niceAxis, pick: pick, range: range, distPoly: distPoly, share: share } };
   if (typeof module !== 'undefined' && module.exports) module.exports = W10;
   else root.W10 = W10;
