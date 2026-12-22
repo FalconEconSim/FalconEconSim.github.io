@@ -1,6 +1,7 @@
 /* Draw It, week 6: the cost-minimizing bundle, isocost lines, where SMC cuts AVC and ATC.
  * Textbook chapter 6 (6.2, 6.3, 6.5, 6.6). TC = wL + rK; short-run cost STC = TFC + TVC with the
- * benchmark shape STC = F + aq - bq^2 + q^3 (Maria's firm is 64 + 10q - 4q^2 + q^3). */
+ * benchmark shape STC = F + aq - bq^2 + q^3 (the chapter's benchmark firm, section 6.6.1, is
+ * 64 + 10q - 4q^2 + q^3; Maria's kitchen is q = sqrt(KL) with w = 4, r = 1). */
 (function () {
   'use strict';
   var DI = window.DrawIt, C = Kit.C, num = Kit.num, money = Kit.money, clamp = Kit.clamp;

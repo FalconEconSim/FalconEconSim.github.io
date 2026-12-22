@@ -22,11 +22,11 @@
     },
     solve: function (p) { return { L1: p.q1 / p.m, K1: p.q1 / p.n, L2: p.q2 / p.m, K2: p.q2 / p.n }; },
     domain: function (p) { var M = Math.max(p.q2 / p.m, p.q2 / p.n) * 1.3; M = Math.ceil(M / 2) * 2; return { X: M, Y: M, xs: M > 20 ? 4 : 2, ys: M > 20 ? 4 : 2 }; },
-    question: function (f) { return 'Tap the corner of the isoquant for Q = ' + f.p.q1 + ', then the corner for Q = ' + f.p.q2 + '.'; },
-    setup: function (f) { var p = f.p; return 'The firm\'s technology is <b>Q = min(' + co(p.m) + 'L, ' + co(p.n) + 'K)</b>: workers and machines are used in a fixed ratio, and an extra unit of either input alone adds nothing.'; },
+    question: function (f) { return 'Tap the corner of the isoquant for q = ' + f.p.q1 + ', then the corner for q = ' + f.p.q2 + '.'; },
+    setup: function (f) { var p = f.p; return 'The firm\'s technology is <b>q = min(' + co(p.n) + 'K, ' + co(p.m) + 'L)</b>: workers and machines are used in a fixed ratio, and an extra unit of either input alone adds nothing.'; },
     steps: [
-      { kind: 'place', key: 'a', snap: 0.5, label: function (f) { return 'Corner for Q = ' + f.p.q1; }, prompt: 'Tap the corner of this isoquant.' },
-      { kind: 'place', key: 'b', snap: 0.5, label: function (f) { return 'Corner for Q = ' + f.p.q2; }, prompt: 'Now the corner of the higher isoquant.' }
+      { kind: 'place', key: 'a', snap: 0.5, label: function (f) { return 'Corner for q = ' + f.p.q1; }, prompt: 'Tap the corner of this isoquant.' },
+      { kind: 'place', key: 'b', snap: 0.5, label: function (f) { return 'Corner for q = ' + f.p.q2; }, prompt: 'Now the corner of the higher isoquant.' }
     ],
     hover: { snap: 0.5 },
     render: function (f, S, D) {
@@ -37,7 +37,7 @@
         [[s.L1, s.K1, p.q1], [s.L2, s.K2, p.q2]].forEach(function (c) {
           D.path([[c[0], S.Y], [c[0], c[1]], [S.X, c[1]]], { c: ISO, w: 4.5, pr: t });
           D.dot(c[0], c[1], { c: C.ink, r: 8, pr: t });
-          if (f.t('lab') > 0) D.near(c[0], c[1], 'Q = ' + c[2] + ' at (' + num(c[0], 2) + ', ' + num(c[1], 2) + ')', { c: C.ink, size: S.ss, op: f.t('lab'), d: 16, ring: 120 });
+          if (f.t('lab') > 0) D.near(c[0], c[1], 'q = ' + c[2] + ' at (' + num(c[0], 2) + ', ' + num(c[1], 2) + ')', { c: C.ink, size: S.ss, op: f.t('lab'), d: 16, ring: 120 });
         });
       }
     },
@@ -45,11 +45,11 @@
       var p = f.p, s = f.sol, g = f.g, S = f.S;
       var k1 = g.a ? DI.pxScore(DI.pxDist(S, g.a.x, g.a.y, s.L1, s.K1), 12, 50) : 0, k2 = g.b ? DI.pxScore(DI.pxDist(S, g.b.x, g.b.y, s.L2, s.K2), 12, 50) : 0;
       var swapped = g.a && Math.abs(g.a.x - s.K1) < 0.6 && Math.abs(g.a.y - s.L1) < 0.6 && p.m !== p.n;
-      var msg = k1 > 0.8 && k2 > 0.8 ? 'Both corners are right, and both lie on the same ray from the origin.' : swapped ? 'You swapped L and K. With Q = min(' + co(p.m) + 'L, ' + co(p.n) + 'K), making Q needs L = Q/' + p.m + ' and K = Q/' + p.n + '.' : 'The corner is the cheapest bundle that makes exactly that Q: both terms of the min equal Q, so ' + co(p.m) + 'L = Q and ' + co(p.n) + 'K = Q.';
+      var msg = k1 > 0.8 && k2 > 0.8 ? 'Both corners are right, and both lie on the same ray from the origin.' : swapped ? 'You swapped L and K. With q = min(' + co(p.n) + 'K, ' + co(p.m) + 'L), making q needs L = q/' + p.m + ' and K = q/' + p.n + '.' : 'The corner is the cheapest bundle that makes exactly that q: both terms of the min equal q, so ' + co(p.m) + 'L = Q and ' + co(p.n) + 'K = Q.';
       return {
         total: 50 * k1 + 50 * k2, msg: msg,
-        rows: [['Q = ' + p.q1, g.a ? '(' + num(g.a.x, 1) + ', ' + num(g.a.y, 1) + ')' : '-', '(' + num(s.L1, 2) + ', ' + num(s.K1, 2) + ')'], ['Q = ' + p.q2, g.b ? '(' + num(g.b.x, 1) + ', ' + num(g.b.y, 1) + ')' : '-', '(' + num(s.L2, 2) + ', ' + num(s.K2, 2) + ')']],
-        why: 'With Q = min(' + co(p.m) + 'L, ' + co(p.n) + 'K) the isoquant is L-shaped. Its corner has ' + co(p.m) + 'L = ' + co(p.n) + 'K = Q, so for Q = ' + p.q1 + ' it is L = ' + num(s.L1, 2) + ', K = ' + num(s.K1, 2) + ', and for Q = ' + p.q2 + ' it is L = ' + num(s.L2, 2) + ', K = ' + num(s.K2, 2) + '. Every corner sits on the ray K = ' + num(p.m / p.n, 3) + 'L; bundles out on the arms have spare units that add no output.'
+        rows: [['q = ' + p.q1, g.a ? '(' + num(g.a.x, 1) + ', ' + num(g.a.y, 1) + ')' : '-', '(' + num(s.L1, 2) + ', ' + num(s.K1, 2) + ')'], ['q = ' + p.q2, g.b ? '(' + num(g.b.x, 1) + ', ' + num(g.b.y, 1) + ')' : '-', '(' + num(s.L2, 2) + ', ' + num(s.K2, 2) + ')']],
+        why: 'With q = min(' + co(p.n) + 'K, ' + co(p.m) + 'L) the isoquant is L-shaped. Its corner has ' + co(p.m) + 'L = ' + co(p.n) + 'K = q, so for q = ' + p.q1 + ' it is L = ' + num(s.L1, 2) + ', K = ' + num(s.K1, 2) + ', and for q = ' + p.q2 + ' it is L = ' + num(s.L2, 2) + ', K = ' + num(s.K2, 2) + '. Every corner sits on the ray K = ' + num(p.m / p.n, 3) + 'L; bundles out on the arms have spare units that add no output.'
       };
     }
   });
@@ -70,7 +70,7 @@
     solve: function (p) { var r = p.a + p.b, t = Math.pow(2, 1 / r), Q0 = Math.pow(p.L0, p.a) * Math.pow(p.K0, p.b); return { r: r, t: t, Q0: Q0, L1: p.L0 * t, K1: p.K0 * t }; },
     domain: function () { return { X: 18, Y: 18, xs: 2, ys: 2 }; },
     question: 'Tap the point on the ray where output is twice what it is at A.',
-    setup: function (f) { var p = f.p, s = f.sol; return 'The technology is <b>Q = L<sup>' + fr(p.a) + '</sup>K<sup>' + fr(p.b) + '</sup></b>. Bundle A = (' + p.L0 + ', ' + p.K0 + ') makes Q = ' + num(s.Q0, 3) + ' (green isoquant). The dashed ray scales both inputs by the same factor.'; },
+    setup: function (f) { var p = f.p, s = f.sol; return 'The technology is <b>q = K<sup>' + fr(p.b) + '</sup>L<sup>' + fr(p.a) + '</sup></b>. Bundle A = (' + p.L0 + ', ' + p.K0 + ') makes q = ' + num(s.Q0, 3) + ' (green isoquant). The dashed ray scales both inputs by the same factor.'; },
     steps: [{ kind: 'place', key: 'pt', snap: 0.05, label: 'Where output doubles', prompt: 'Tap a point on the dashed ray.' }],
     render: function (f, S, D) {
       var p = f.p, s = f.sol, b = f.base(), t = f.t('ans');
@@ -86,7 +86,7 @@
         D.ghost(2 * p.L0, 2 * p.K0, { op: 0.6 * t, r: 7 });
         var l = f.t('lab');
         if (l > 0) {
-          D.near(s.L1, s.K1, 'Q = ' + num(2 * s.Q0, 3) + ' at ' + num(s.t, 3) + '×A', { c: C.ink, size: S.ss, op: l, d: 18, ring: 130 });
+          D.near(s.L1, s.K1, 'q = ' + num(2 * s.Q0, 3) + ' at ' + num(s.t, 3) + '×A', { c: C.ink, size: S.ss, op: l, d: 18, ring: 130 });
           if (Math.abs(s.t - 2) > 0.05) D.near(2 * p.L0, 2 * p.K0, '2×A', { c: C.soft, size: S.ss, op: l, d: 14, ring: 60 });
         }
       }
@@ -100,13 +100,13 @@
       return {
         total: 100 * k, msg: msg,
         rows: [['Scale factor t', g ? num(g.x / p.L0, 2) : '-', num(s.t, 3)], ['Returns to scale', '', kind]],
-        why: 'Multiply both inputs by t: Q = (tL)<sup>' + fr(p.a) + '</sup>(tK)<sup>' + fr(p.b) + '</sup> = t<sup>' + num(s.r, 2) + '</sup> &times; L<sup>' + fr(p.a) + '</sup>K<sup>' + fr(p.b) + '</sup>. The exponents add to ' + num(s.r, 2) + ', so this is <b>' + kind + '</b> returns to scale. Output doubles when t<sup>' + num(s.r, 2) + '</sup> = 2, at t = 2<sup>1/' + num(s.r, 2) + '</sup> = ' + num(s.t, 3) + ': the bundle (' + num(s.L1, 2) + ', ' + num(s.K1, 2) + ').'
+        why: 'Multiply both inputs by t: q = (tL)<sup>' + fr(p.a) + '</sup>(tK)<sup>' + fr(p.b) + '</sup> = t<sup>' + num(s.r, 2) + '</sup> &times; L<sup>' + fr(p.a) + '</sup>K<sup>' + fr(p.b) + '</sup>. The exponents add to ' + num(s.r, 2) + ', so this is <b>' + kind + '</b> returns to scale. Output doubles when t<sup>' + num(s.r, 2) + '</sup> = 2, at t = 2<sup>1/' + num(s.r, 2) + '</sup> = ' + num(s.t, 3) + ': the bundle (' + num(s.L1, 2) + ', ' + num(s.K1, 2) + ').'
       };
     }
   });
 
   /* =====================================================================
-     5c  Where on the isoquant is the MRTS equal to -k?   Q = L^1/2 K^1/2, MRTS = -K/L
+     5c  Where on the isoquant is the MRTS equal to -k?   q = L^1/2 K^1/2, MRTS = -K/L
      ===================================================================== */
   var KS = [[1, 4], [1, 1], [4, 1], [4, 9], [9, 4], [1, 9], [9, 1]];
   var t5c = DI.task({
@@ -114,21 +114,21 @@
     gen: function (rng) {
       var kk = DI.pick(rng, KS), k = kk[0] / kk[1], L0 = DI.ri(rng, 1, 12), K0 = L0 * k;
       if (K0 !== Math.round(K0) || K0 < 1 || K0 > 13 || L0 > 13) return null;
-      var Q = Math.sqrt(L0 * K0);
+      var q = Math.sqrt(L0 * K0);
       if (Q !== Math.round(Q) || Q < 3 || Q > 7) return null;
       return { kn: kk[0], kd: kk[1], L0: L0, K0: K0, Q: Q };
     },
     solve: function (p) { return { k: p.kn / p.kd }; },
     domain: function () { return { X: 16, Y: 16, xs: 2, ys: 2 }; },
     question: function (f) { var p = f.p; return 'Tap the bundle on this isoquant where the MRTS is ' + (p.kn === p.kd ? '-1' : '-' + (p.kd === 1 ? p.kn : p.kn + '/' + p.kd)) + '.'; },
-    setup: function (f) { var p = f.p; return 'The technology is <b>Q = L<sup>1/2</sup>K<sup>1/2</sup></b>, so <span style="white-space:nowrap">MP<sub>L</sub> = &frac12;L<sup>-1/2</sup>K<sup>1/2</sup></span> and <span style="white-space:nowrap">MP<sub>K</sub> = &frac12;L<sup>1/2</sup>K<sup>-1/2</sup></span>. The curve is the isoquant Q = ' + p.Q + ' (LK = ' + p.Q * p.Q + '). The MRTS is its slope.'; },
+    setup: function (f) { var p = f.p; return 'The technology is <b>q = K<sup>1/2</sup>L<sup>1/2</sup></b>, so <span style="white-space:nowrap">MP<sub>L</sub> = &frac12;L<sup>-1/2</sup>K<sup>1/2</sup></span> and <span style="white-space:nowrap">MP<sub>K</sub> = &frac12;L<sup>1/2</sup>K<sup>-1/2</sup></span>. The curve is the isoquant q = ' + p.Q + ' (LK = ' + p.Q * p.Q + '). The MRTS is its slope.'; },
     steps: [{ kind: 'place', key: 'pt', snap: 0.1, label: 'The bundle with that MRTS', prompt: 'Tap the point on the isoquant.' }],
     hover: { snap: 0.5 },
     render: function (f, S, D) {
       var p = f.p, s = f.sol, b = f.base(), t = f.t('ans'), q2 = p.Q * p.Q;
       var iso = function (L) { return L > 0 ? q2 / L : Infinity; };
       D.fn(iso, q2 / S.Y, S.X, { c: ISO, w: 5, pr: b });
-      if (b > 0.9) D.curveLabel('Q = ' + p.Q, iso, [0.9, 0.8], { c: C.tGreen, pref: 'aboveOnly' });
+      if (b > 0.9) D.curveLabel('q = ' + p.Q, iso, [0.9, 0.8], { c: C.tGreen, pref: 'aboveOnly' });
       DI.tapGhost(f, D);
       if (t > 0) {
         var x0 = p.L0, y0 = p.K0, m = -s.k, xa = Math.max(0, x0 - 3.5), xb = Math.min(S.X, x0 + 3.5);

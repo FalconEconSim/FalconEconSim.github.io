@@ -1,22 +1,22 @@
 /* Week 5 economics for "Predict, then see": production. Pure functions, no DOM. Loaded by the page
  * and by verify.js in node (module.exports), so every number the page shows is a number the script
- * checked. L is labor (workers), K capital (machines), Q output.
+ * checked. L is labor (cooks), K capital (oven-hours), q output (hundreds of meals), as in Chapter 5.
  *
- * Defaults match week5-viz.html (and the fig51 film for 5.1):
- *   5.1  TP = 1.5L^2 - 0.1L^3 (the page's S-curve form, the film's curve): MPL = 3L - 0.3L^2 peaks
- *        at L = 5 (MPL 7.5); MPL = 0 at L = 10, where TP peaks at 50.
- *   5.2  Q = L^0.5 K^0.5, the Q = 4 isoquant through P = (4, 4) (the page's draggable point).
- *   5.3  Q = K^0.5 L^0.5 = 4, so K = 16/L and MRTS = K/L. Start at L = 4 (MRTS 1, the page's start);
- *        the question asks for MRTS = 4: L = 2, K = 8 (the textbook's point A).
- *   5.4  Q = K^0.6 L^0.6, K = L = 4: Q = 4^1.2 = 5.278. Double both: 8^1.2 = 12.126 (x 2.297, IRS).
- *        Double only L: 4^0.6 x 8^0.6 = 8.0 (x 2^0.6 = 1.516, diminishing MPL).
- *   5.5  Q = K^0.5 L^0.5 along the ray L = K: Q = 1, 2, 3 at L = 1, 2, 3 (CRS, equal spacing).
- *   5.6  Q = A K^0.5 L^0.5 = 4 from (L, K) = (4, 4), A = 1. Substitute to L = 2: K = 8 (on the same
- *        isoquant). Then technology A = 1.4 (the page's "Improve Technology" step): K = 16/(1.96 x 2) = 4.08.
- *   5.7  Isoquant L K = 9 (Q = 3, the page's level 3) and an isocost with w = r: cheapest at (3, 3).
- *   5.8  Q = A K^a L^b with A = 1, a = b = 0.5 at (L, K) = (4, 4): MPL = MPK = 0.5, MRTS = 1.
- *   5.9  Bakery Q = K^0.5 L^0.5 with K = 2 ovens; "Buy Machine" makes K = 3: TP = (3L)^0.5.
- *   5.10 The page's ten production functions; the first is Q = L^0.5 K^0.5, isoquant through (4, 4).
+ * Defaults follow the textbook's Chapter 5 example, Maria's meal-prep kitchen q = sqrt(KL), bundles
+ * written (L, K): A = (2, 8), B = (4, 4), C = (8, 2) on q = 4. MRTS = -MP_L/MP_K is negative (eq. 5.5).
+ *   5.1  Fig 5.1: oven time fixed at K = 8, TP = sqrt(8L), MPL = sqrt(2/L): slope 1 at A (L = 2), 0.5 at L = 8.
+ *   5.2  Fig 5.2: the q = 4 isoquant through A = (2, 8); B and C make the same output. Fig 5.3's other
+ *        shapes: q = 2K + L and q = min(K, 2L).
+ *   5.3  Example 5.3: q = 4, K = 16/L, MRTS = -K/L. Start at B (MRTS -1); the target is A, MRTS = -4.
+ *   5.4  Section 5.7.3: q = K^0.6 L^0.6 from (1, 1): double both, 2^1.2 = 2.297 (IRS); double only L,
+ *        2^0.6 = 1.516 (diminishing marginal product).
+ *   5.5  Fig 5.6a: q = K^0.5 L^0.5 along the ray L = K: q = 1, 2, 3 at L = 1, 2, 3 (CRS, equal spacing).
+ *   5.6  Fig 5.5: q = A sqrt(KL) = 4 from A = (2, 8). Substitute to 3 cooks: K = 16/3 = 5.33; then the
+ *        new method A = 4/3: K = 9/3 = 3.
+ *   5.7  Chapter 6 preview (Fig 6.2b): q = 4, w = 4, r = 1: cheapest at A = (2, 8), C = 16.
+ *   5.8  Example 5.3: q = A K^a L^b with A = 1, a = b = 0.5 at A = (2, 8): MPL 1, MPK 1/4, MRTS -4.
+ *   5.9  Section 5.3.3: oven time 8 -> 16, TP = (16L)^0.5; MPL at L = 2 rises from 1 to 1.41.
+ *   5.10 Ten production functions in the chapter's forms; the first is q = K^0.5 L^0.5 through (4, 4).
  */
 (function (root) {
   'use strict';
@@ -68,48 +68,56 @@
     return { err: err, cover: cover, s: s };
   }
 
-  /* ---------- 5.1 Total product and marginal product (has a film) ---------- */
-  // TP = aL^2 - bL^3. MPL = 2aL - 3bL^2 peaks where TP bends (L = a/3b) and is zero at TP's peak (L = 2a/3b).
+  /* ---------- 5.1 Total product and marginal product (Chapter 5 Fig 5.1, Example 5.2) ---------- */
+  // Maria's kitchen with oven time fixed at K: TP = sqrt(K L), MPL = (1/2) sqrt(K / L). The question asks where
+  // the slope of TP is m1 and where it is m2: L = K / (4 m^2). Default K = 8, m1 = 1, m2 = 0.5: L = 2 (point A)
+  // and L = 8, the two slopes Fig 5.1 marks. dTP is the whole one-cook step TP(L) - TP(L - 1) (Example 5.2).
+  var KBARS = [2, 4, 8, 9, 16, 18, 32, 36];
   var product = {
-    defaults: function () { return { a: 1.5, b: 0.1 }; },
-    gen: function (rng) { var b = pick(rng, [0.02, 0.04, 0.05, 0.1, 0.2]), Li = pick(rng, range(3, 7, 0.5)); return { a: r6(3 * b * Li), b: b }; },
-    valid: function (p) { var s = product.solve(p); return isMult(p.a, 0.01) && s.TPmax >= 8 && s.TPmax <= 600; },
+    defaults: function () { return { K: 8, m1: 1, m2: 0.5 }; },
+    // L on a 0.1 grid from 0.5 to 12 where MPL is a whole multiple of 0.05, two of them at least a factor 2 apart
+    gen: function (rng) {
+      var K = pick(rng, KBARS), ms = [];
+      range(0.5, 12, 0.1).forEach(function (L) { var m = 0.5 * Math.sqrt(K / L); if (isMult(r6(m), 0.05) && m >= 0.2 && m <= 2.5) ms.push(r6(m)); });
+      var m1 = pick(rng, ms), m2 = pick(rng, ms); if (m2 > m1) { var t = m1; m1 = m2; m2 = t; }
+      return { K: K, m1: m1, m2: m2 };
+    },
+    valid: function (p) { var s = product.solve(p); return s.L2 >= 2 * s.L1 - 1e-9 && s.L1 >= 0.5 - 1e-9 && s.L2 <= 12 + 1e-9 && isMult(s.L1, 0.1) && isMult(s.L2, 0.1); },
     random: function (rng, prev) { return draw(product.gen, product.valid, prev, rng); },
-    TP: function (p, L) { return p.a * L * L - p.b * L * L * L; },
-    MPL: function (p, L) { return 2 * p.a * L - 3 * p.b * L * L; },
-    AP: function (p, L) { return p.a * L - p.b * L * L; },
-    solve: function (p) {
-      var Li = p.a / (3 * p.b), Lz = 2 * p.a / (3 * p.b), La = p.a / (2 * p.b);
-      return { Li: Li, Lz: Lz, La: La, MPmax: p.a * p.a / (3 * p.b), TPi: product.TP(p, Li), TPmax: product.TP(p, Lz), APmax: product.AP(p, La) };
-    },
+    TP: function (p, L) { return L > 0 ? Math.sqrt(p.K * L) : 0; },
+    MPL: function (p, L) { return L > 0 ? 0.5 * Math.sqrt(p.K / L) : Infinity; },
+    dTP: function (p, L) { return L >= 1 ? product.TP(p, L) - product.TP(p, L - 1) : 0; },
+    Lat: function (p, m) { return r6(p.K / (4 * m * m)); },
+    solve: function (p) { var L1 = product.Lat(p, p.m1), L2 = product.Lat(p, p.m2); return { L1: L1, L2: L2, TP1: product.TP(p, L1), TP2: product.TP(p, L2) }; },
     domain: function (p) {
-      var s = product.solve(p), x = niceAxis(s.Lz * 1.15), y = niceAxis(s.TPmax * 1.1);
-      var mlo = product.MPL(p, x.D), m = niceAxis(s.MPmax * 1.12);
-      return { X: x.D, Y: y.D, xs: x.s, ys: y.s, mY: m.D, ms: m.s, mlo: Math.min(0, mlo) };
+      var s = product.solve(p), x = niceAxis(s.L2 * 1.15), y = niceAxis(product.TP(p, x.D) * 1.1), m = niceAxis(p.m1 * 1.6);
+      return { X: x.D, Y: y.D, xs: x.s, ys: y.s, mY: m.D, ms: m.s, mlo: 0 };
     },
-    start: function (p) { var D = product.domain(p); return { L1: Math.round(D.X * 0.1 * 10) / 10, L2: Math.round(D.X * 0.97 * 10) / 10 }; },
+    // both points start in the middle of the axis (the second step starts where the first ended)
+    start: function (p) { var D = product.domain(p); return { L1: Math.round(D.X * 0.5 * 10) / 10, L2: Math.round(D.X * 0.5 * 10) / 10 }; },
+    part: function (g, ans) { return g != null && g > 0 ? lin(Math.log(g / ans), 0.03, 0.6) : 0; },
     score: function (p, g) {
-      var s = product.solve(p), X = product.domain(p).X;
-      var s1 = g.L1 != null ? lin((g.L1 - s.Li) / X, 0.015, 0.2) : 0, s2 = g.L2 != null ? lin((g.L2 - s.Lz) / X, 0.015, 0.2) : 0;
+      var s = product.solve(p), s1 = product.part(g.L1, s.L1), s2 = product.part(g.L2, s.L2);
       return { total: Math.round(100 * (s1 + s2) / 2), parts: [s1, s2] };
     }
   };
 
   /* ---------- 5.2 Isoquant explorer: bundles that make the same output ---------- */
-  // cd: Q = L^0.5 K^0.5; linear: Q = 2L + K; leontief: Q = min(L, K/2) (the page's three panels)
+  // Chapter 5 Fig 5.3: cd q = sqrt(KL) (Maria); linear q = 2K + L; fixed proportions q = min(K, 2L)
+  // (key 'leontief' kept as the internal name). Default: Maria's bundle A = (2, 8) on q = 4 (Fig 5.2).
   var TECH = {
     cd: { name: 'Cobb-Douglas', Q: function (L, K) { return Math.sqrt(L * K); } },
-    linear: { name: 'Perfect substitutes', Q: function (L, K) { return 2 * L + K; } },
-    leontief: { name: 'Perfect complements', Q: function (L, K) { return Math.min(L, K / 2); } }
+    linear: { name: 'Perfect substitutes', Q: function (L, K) { return 2 * K + L; } },
+    leontief: { name: 'Fixed proportions', Q: function (L, K) { return Math.min(K, 2 * L); } }
   };
   var iso = {
     TECH: TECH,
-    defaults: function () { return { type: 'cd', q: 4, L: 4, K: 4 }; },
+    defaults: function () { return { type: 'cd', q: 4, L: 2, K: 8 }; },
     gen: function (rng) {
       var type = pick(rng, ['cd', 'linear', 'leontief']), q, L, K;
       if (type === 'cd') { q = pick(rng, [2, 3, 4, 5, 6]); L = pick(rng, range(1, 9, 0.5)); K = r6(q * q / L); }
-      else if (type === 'linear') { q = pick(rng, [4, 6, 8, 10]); L = pick(rng, range(0.5, q / 2 - 0.5, 0.5)); K = q - 2 * L; }
-      else { q = pick(rng, [2, 3, 4]); var arm = rng(); if (arm < 0.34) { L = q; K = 2 * q; } else if (arm < 0.67) { L = q; K = pick(rng, range(2 * q + 0.5, 9, 0.5)); } else { K = 2 * q; L = pick(rng, range(q + 0.5, 9, 0.5)); } }
+      else if (type === 'linear') { q = pick(rng, [4, 6, 8, 10]); L = pick(rng, range(1, q - 1, 1)); K = (q - L) / 2; }
+      else { q = pick(rng, [2, 4, 6, 8]); var arm = rng(); if (arm < 0.34) { L = q / 2; K = q; } else if (arm < 0.67) { L = q / 2; K = pick(rng, range(q + 0.5, 9, 0.5)); } else { K = q; L = pick(rng, range(q / 2 + 0.5, 9, 0.5)); } }
       return { type: type, q: q, L: L, K: K };
     },
     valid: function (p) {
@@ -122,17 +130,17 @@
     // K on the isoquant at L (null where the isoquant is vertical or missing)
     Kat: function (type, q, L) {
       if (type === 'cd') return L > 0 ? q * q / L : null;
-      if (type === 'linear') return q - 2 * L >= 0 ? q - 2 * L : null;
-      return L >= q ? 2 * q : null;
+      if (type === 'linear') return q - L >= 0 ? (q - L) / 2 : null;
+      return L >= q / 2 ? q : null;
     },
-    corner: function (type, q) { return type === 'leontief' ? { L: q, K: 2 * q } : null; },
+    corner: function (type, q) { return type === 'leontief' ? { L: q / 2, K: q } : null; },
     solve: function (p) { return { q: p.q, ex: iso.examples(p) }; },
-    // two other bundles on the isoquant, for the verdict
+    // two other bundles on the isoquant, for the verdict (for Maria's q = 4 these are B (4, 4) and C (8, 2))
     examples: function (p) {
       var q = p.q, c = [];
-      if (p.type === 'cd') [1, 2, 4, 8, 1.5, 3, 6].forEach(function (L) { var K = q * q / L; if (K <= 10 && L <= 10) c.push([L, K]); });
-      else if (p.type === 'linear') [0, q / 4, q / 2, q / 8].forEach(function (L) { c.push([L, q - 2 * L]); });
-      else c.push([q, 2 * q], [q + 2, 2 * q], [q, 2 * q + 1]);
+      if (p.type === 'cd') [q, 2 * q, q / 2, 1, 2, 4, 8, 1.5, 3, 6].forEach(function (L) { var K = q * q / L; if (K <= 10 && L <= 10) c.push([L, K]); });
+      else if (p.type === 'linear') [0, q / 2, q / 4, q].forEach(function (L) { c.push([L, (q - L) / 2]); });
+      else c.push([q / 2, q], [q / 2 + 2, q], [q / 2, q + 1]);
       return c.filter(function (b) { return Math.abs(b[0] - p.L) > 0.01 || Math.abs(b[1] - p.K) > 0.01; }).slice(0, 2);
     },
     domain: function () { return { X: 10, Y: 10, xs: 2, ys: 2 }; },
@@ -144,7 +152,8 @@
   };
 
   /* ---------- 5.3 MRTS along the isoquant K = Q^2 / L ---------- */
-  // Q = K^0.5 L^0.5: MRTS = MPL / MPK = K / L = Q^2 / L^2, so MRTS = m at L = Q / sqrt(m), K = Q sqrt(m)
+  // q = K^0.5 L^0.5: MRTS = -MPL / MPK = -K / L (negative, Chapter 5 eq. 5.5). m is its size |MRTS| = q^2 / L^2,
+  // so |MRTS| = m at L = q / sqrt(m), K = q sqrt(m). Default q = 4, m = 4: Maria's point A = (2, 8), MRTS = -4.
   var MS = [1 / 9, 1 / 4, 4 / 9, 9 / 4, 4, 9];
   var mrts = {
     MS: MS,
@@ -158,18 +167,19 @@
   };
 
   /* ---------- 5.4 Diminishing MPL vs returns to scale ---------- */
-  // Q = K^a L^b from K = L = 4. Scale both by lambda: Q1 lambda^(a+b). Scale only L: Q1 lambda^b.
+  // q = K^a L^b from K = L = 1 (Chapter 5 section 5.7.3: K^0.6 L^0.6, (1, 1) to (2, 2) gives 1 to 2^1.2 = 2.30).
+  // Scale both by lambda: q1 lambda^(a+b). Scale only L: q1 lambda^b.
   var dimret = {
-    K0: 4, L0: 4,
+    K0: 1, L0: 1,
     defaults: function () { return { a: 0.6, b: 0.6 }; },
     // b >= 0.3 so doubling labor alone visibly raises output (by 23% or more)
     gen: function (rng) { return { a: pick(rng, EXP), b: pick(rng, EXP) }; },
     valid: function (p) { var s = p.a + p.b; return p.b >= 0.3 - 1e-9 && s >= 0.5 - 1e-9 && s <= 1.7 + 1e-9 && (Math.abs(s - 1) < 1e-9 || Math.abs(s - 1) >= 0.2 - 1e-9); },
     random: function (rng, prev) { return draw(dimret.gen, dimret.valid, prev, rng); },
-    both: function (p, lam) { return cd(1, p.a, p.b, lam * 4, lam * 4); },
-    onlyL: function (p, lam) { return cd(1, p.a, p.b, lam * 4, 4); },
+    both: function (p, lam) { return cd(1, p.a, p.b, lam, lam); },
+    onlyL: function (p, lam) { return cd(1, p.a, p.b, lam, 1); },
     solve: function (p) {
-      var Q1 = cd(1, p.a, p.b, 4, 4), Qb = dimret.both(p, 2), Ql = dimret.onlyL(p, 2), s = r6(p.a + p.b);
+      var Q1 = cd(1, p.a, p.b, 1, 1), Qb = dimret.both(p, 2), Ql = dimret.onlyL(p, 2), s = r6(p.a + p.b);
       return { Q1: Q1, Qb: Qb, Ql: Ql, rb: Qb / Q1, rl: Ql / Q1, rts: s > 1 ? 'IRS' : s < 1 ? 'DRS' : 'CRS', s: s };
     },
     domain: function (p) { var s = dimret.solve(p), y = niceAxis(Math.max(s.Qb, 2 * s.Q1) * 1.25); return { X: 2.5, Y: y.D, xs: 0.5, ys: y.s }; },
@@ -209,11 +219,12 @@
   };
 
   /* ---------- 5.6 Input substitution vs technological change ---------- */
-  // Q = A K^0.5 L^0.5 = 4: K = 16 / (A^2 L). Start (4, 4) with A = 1.
+  // Chapter 5 section 5.6, Fig 5.5: q = A K^0.5 L^0.5 = 4 (400 meals): K = 16 / (A^2 L). Maria starts at A = (2, 8)
+  // with A = 1. Default: substitute to 3 cooks (K = 16/3 = 5.33), then the batch-cooking method A = 4/3: K = 9/L = 3.
   var tech = {
-    Q: 4, L0: 4, K0: 4,
-    defaults: function () { return { L1: 2, A: 1.4 }; },
-    gen: function (rng) { return { L1: pick(rng, [2, 2.5, 3, 5, 6, 8]), A: pick(rng, [1.2, 1.25, 1.4, 1.5, 1.6, 2]) }; },
+    Q: 4, L0: 2, K0: 8,
+    defaults: function () { return { L1: 3, A: 4 / 3 }; },
+    gen: function (rng) { return { L1: pick(rng, [2.5, 3, 4, 5, 6, 8]), A: pick(rng, [1.2, 1.25, 4 / 3, 1.5, 1.6, 2]) }; },
     valid: function (p) { var s = tech.solve(p); return s.K1 <= 8.5 && s.K2 >= 0.4 && s.K1 - s.K2 >= 0.6; },
     random: function (rng, prev) { return draw(tech.gen, tech.valid, prev, rng); },
     K: function (A, L) { return 16 / (A * A * L); },
@@ -227,11 +238,13 @@
   };
 
   /* ---------- 5.7 Consumer-production analogy: the cheapest bundle on an isoquant ---------- */
-  // Q = (L K)^0.5 = q, isocost wL + rK = C. Tangency MRTS = K/L = w/r: L* = q sqrt(r/w), K* = q sqrt(w/r)
+  // A preview of Chapter 6 (Fig 6.2b, Example 6.2). q = (L K)^0.5, isocost wL + rK = C (hundreds of dollars).
+  // Tangency MP_L/MP_K = K/L = w/r (|MRTS| = w/r): L* = q sqrt(r/w), K* = q sqrt(w/r).
+  // Default: Maria, q = 4, w = 4, r = 1: A = (2, 8), C = 16 ($1,600).
   var PRICES = [[10, 10], [20, 5], [5, 20], [18, 8], [8, 18], [12, 3], [3, 12], [9, 4], [4, 9], [16, 4], [4, 16], [27, 3], [3, 27]];
   var analogy = {
     PRICES: PRICES,
-    defaults: function () { return { q: 3, w: 10, r: 10 }; },
+    defaults: function () { return { q: 4, w: 4, r: 1 }; },
     gen: function (rng) { var pr = pick(rng, PRICES); return { q: pick(rng, [2, 3, 4, 5, 6]), w: pr[0], r: pr[1] }; },
     valid: function (p) { var s = analogy.solve(p); return s.L >= 0.8 && s.K >= 0.8 && s.L <= 8.5 && s.K <= 8.5 && s.C / p.w <= 30 && s.C / p.r <= 30; },
     random: function (rng, prev) { return draw(analogy.gen, analogy.valid, prev, rng); },
@@ -255,9 +268,10 @@
   };
 
   /* ---------- 5.8 Cobb-Douglas lab: the isoquant's slope at a point ---------- */
-  // Q = A K^a L^b: MPL = bQ/L, MPK = aQ/K, MRTS = MPL/MPK = (b/a)(K/L). A does not change it.
+  // q = A K^a L^b: MPL = bq/L, MPK = aq/K, MRTS = -MPL/MPK = -(b/a)(K/L). mrts below is its size |MRTS|.
+  // A does not change it. Default: Maria's q = sqrt(KL) at A = (2, 8): MPL 1, MPK 1/4, MRTS -4 (Example 5.3).
   var lab = {
-    defaults: function () { return { A: 1, a: 0.5, b: 0.5, L: 4, K: 4 }; },
+    defaults: function () { return { A: 1, a: 0.5, b: 0.5, L: 2, K: 8 }; },
     gen: function (rng) { return { A: pick(rng, [1, 1.5, 2]), a: pick(rng, range(0.2, 0.8, 0.1)), b: pick(rng, range(0.2, 0.8, 0.1)), L: pick(rng, [2, 3, 4, 5, 6]), K: pick(rng, [2, 3, 4, 5, 6]) }; },
     valid: function (p) { var m = lab.solve(p).mrts; return m >= 0.15 && m <= 6 && Math.abs(Math.log(m)) >= Math.log(1.25) && Math.abs(Math.log(p.b / p.a)) >= Math.log(1.3); },
     random: function (rng, prev) { return draw(lab.gen, lab.valid, prev, rng); },
@@ -273,17 +287,19 @@
     score: function (p, g) { var s = lab.solve(p); return { total: g.m > 0 ? Math.round(100 * lin(Math.log(g.m / s.mrts), 0.06, 0.9)) : 0 }; }
   };
 
-  /* ---------- 5.9 Bakery: buy a machine, the TP curve shifts ---------- */
-  // TP = K^0.5 L^0.5 with K ovens; the page's "MPL of last worker" is TP(L) - TP(L - 1)
+  /* ---------- 5.9 Maria's kitchen: more oven time shifts the TP curve (Chapter 5 section 5.3.3) ---------- */
+  // TP = K^0.5 L^0.5 with K oven-hours. Default: K 8 -> 16 ("more capital helps labor": MPL at L = 2 from 1 to 1.41).
+  // dTP is what the L-th cook adds, TP(L) - TP(L - 1) (the whole step of Example 5.2); MPL is the slope.
   var bakery = {
-    defaults: function () { return { K0: 2, K1: 3 }; },
-    gen: function (rng) { var K0 = pick(rng, [1, 2, 3, 4, 5]), d = pick(rng, [1, 1, 2, -1, -2]); return { K0: K0, K1: K0 + d }; },
-    // the shift must be big enough to see: K changes by a factor of 1.3 or more
-    valid: function (p) { return p.K1 >= 1 && p.K1 <= 7 && Math.abs(Math.log(p.K1 / p.K0)) >= Math.log(1.3); },
+    defaults: function () { return { K0: 8, K1: 16 }; },
+    gen: function (rng) { var K0 = pick(rng, [2, 4, 6, 8, 9, 12, 16]), f = pick(rng, [2, 2, 1.5, 0.5, 0.75]); return { K0: K0, K1: K0 * f }; },
+    // the shift must be big enough to see: K changes by a factor of 1.3 or more; whole oven-hours
+    valid: function (p) { return Number.isInteger(p.K1) && p.K1 >= 1 && p.K1 <= 20 && Math.abs(Math.log(p.K1 / p.K0)) >= Math.log(1.3); },
     random: function (rng, prev) { return draw(bakery.gen, bakery.valid, prev, rng); },
     TP: function (K, L) { return K > 0 && L > 0 ? Math.sqrt(K * L) : 0; },
-    MPL: function (K, L) { return L >= 1 ? bakery.TP(K, L) - bakery.TP(K, L - 1) : 0; },
-    solve: function (p) { return { at4: bakery.TP(p.K1, 4), at9: bakery.TP(p.K1, 9), old4: bakery.TP(p.K0, 4), old9: bakery.TP(p.K0, 9), up: p.K1 > p.K0 }; },
+    dTP: function (K, L) { return L >= 1 ? bakery.TP(K, L) - bakery.TP(K, L - 1) : 0; },
+    MPL: function (K, L) { return L > 0 ? 0.5 * Math.sqrt(K / L) : 0; },
+    solve: function (p) { return { at2: bakery.TP(p.K1, 2), at8: bakery.TP(p.K1, 8), old2: bakery.TP(p.K0, 2), old8: bakery.TP(p.K0, 8), up: p.K1 > p.K0 }; },
     domain: function (p) { var y = niceAxis(Math.max(8, bakery.TP(Math.max(p.K0, p.K1), 12) * 1.12)); return { X: 12, Y: y.D, xs: 2, ys: y.s }; },
     BINS: 48,
     truth: function (p, K) { var out = []; for (var i = 0; i <= 160; i++) { var L = 12 * i / 160; out.push([L, bakery.TP(K == null ? p.K1 : K, L)]); } return out; },
@@ -292,18 +308,19 @@
   };
 
   /* ---------- 5.10 Isoquant shape identifier ---------- */
-  // the page's ten functions. kind: cd (Q = A L^b K^a), linear (Q = cL L + cK K), leontief (Q = min(cL L, cK K))
+  // ten functions in the chapter's forms (section 5.4.2): cd q = A K^a L^b, linear q = aK + bL (here cK K + cL L),
+  // fixed proportions q = min(aK, bL) (here min(cK K, cL L)); the first three are Fig 5.3's.
   var FUNS = [
-    { fn: 'Q = L^0.5 K^0.5', kind: 'cd', A: 1, b: 0.5, a: 0.5 },
-    { fn: 'Q = L + 2K', kind: 'linear', cL: 1, cK: 2 },
-    { fn: 'Q = min(L, K)', kind: 'leontief', cL: 1, cK: 1 },
-    { fn: 'Q = L^0.3 K^0.7', kind: 'cd', A: 1, b: 0.3, a: 0.7 },
-    { fn: 'Q = 3L + K', kind: 'linear', cL: 3, cK: 1 },
-    { fn: 'Q = min(2L, K)', kind: 'leontief', cL: 2, cK: 1 },
-    { fn: 'Q = L^0.6 K^0.6', kind: 'cd', A: 1, b: 0.6, a: 0.6 },
-    { fn: 'Q = 0.5L + 1.5K', kind: 'linear', cL: 0.5, cK: 1.5 },
-    { fn: 'Q = min(L, 2K)', kind: 'leontief', cL: 1, cK: 2 },
-    { fn: 'Q = 2L^0.4 K^0.4', kind: 'cd', A: 2, b: 0.4, a: 0.4 }
+    { fn: 'q = K^0.5 L^0.5', kind: 'cd', A: 1, b: 0.5, a: 0.5 },
+    { fn: 'q = 2K + L', kind: 'linear', cL: 1, cK: 2 },
+    { fn: 'q = min(K, 2L)', kind: 'leontief', cL: 2, cK: 1 },
+    { fn: 'q = K^0.7 L^0.3', kind: 'cd', A: 1, b: 0.3, a: 0.7 },
+    { fn: 'q = K + 3L', kind: 'linear', cL: 3, cK: 1 },
+    { fn: 'q = min(K, L)', kind: 'leontief', cL: 1, cK: 1 },
+    { fn: 'q = K^0.6 L^0.6', kind: 'cd', A: 1, b: 0.6, a: 0.6 },
+    { fn: 'q = 1.5K + 0.5L', kind: 'linear', cL: 0.5, cK: 1.5 },
+    { fn: 'q = min(2K, L)', kind: 'leontief', cL: 1, cK: 2 },
+    { fn: 'q = 2K^0.4 L^0.4', kind: 'cd', A: 2, b: 0.4, a: 0.4 }
   ];
   var PTS = [[4, 4], [3, 3], [5, 5], [3, 5], [5, 3], [4, 6], [6, 4], [3, 4], [4, 3]];
   var shapes = {

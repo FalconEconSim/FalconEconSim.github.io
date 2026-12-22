@@ -4,7 +4,7 @@
  * by brute-force grid search, isoquant slopes by implicit differentiation done numerically, the
  * cheapest bundle by searching the isoquant, every answer bundle put back into Q(L, K), frame fit,
  * perfect guesses score 100, answers reachable on the handles' grids, untouched starting guesses
- * and the classic mistakes score low, defaults equal week5-viz.html. Float tolerance 1e-6. */
+ * and the classic mistakes score low, defaults equal the textbook's Chapter 5 numbers (Maria's kitchen). Float tolerance 1e-6. */
 'use strict';
 const W = require('./models.js');
 const N = +process.argv[2] || 20000;
@@ -21,27 +21,32 @@ const cdQ = (A, a, b, L, K) => A * Math.pow(K, a) * Math.pow(L, b);
 // MRTS from the production function alone: (dQ/dL) / (dQ/dK)
 const mrtsNum = (Q, L, K) => d1(l => Q(l, K), L) / d1(k => Q(L, k), K);
 const many = (M, i) => (i ? M.random(rng) : M.defaults());
+const isMult = (v, step) => Math.abs(v / step - Math.round(v / step)) < 1e-9;
 
-/* 5.1 TP and MPL */
+/* 5.1 TP and MPL: Maria's TP = sqrt(K L) with K fixed (Fig 5.1, Example 5.2) */
 (function () {
   const M = W.product, d = M.defaults(), s0 = M.solve(d);
-  ok(d.a === 1.5 && d.b === 0.1 && close(s0.Li, 5) && close(s0.Lz, 10) && close(s0.MPmax, 7.5) && close(s0.TPmax, 50) && close(s0.La, 7.5) && close(s0.APmax, 5.625), '5.1', 'defaults = page and film (MPL peak 7.5 at 5, TP max 50 at 10, AP max 5.625 at 7.5)', s0);
+  ok(d.K === 8 && close(s0.L1, 2) && close(s0.L2, 8) && close(M.TP(d, 2), 4) && close(M.TP(d, 8), 8), '5.1', 'defaults = Fig 5.1 (K = 8: slope 1 at A, L = 2, TP 4; slope 0.5 at L = 8, TP 8)', s0);
+  // Example 5.2's table in meals (hundreds x 100): TP 283 ... 800, dTP 283, 117, 90, ..., 52; MPL 141, 100, 82, ..., 50
+  const tp = [283, 400, 490, 566, 632, 693, 748, 800], dtp = [283, 117, 90, 76, 66, 61, 55, 52], mp = [141, 100, 82, 71, 63, 58, 53, 50];
+  for (let L = 1; L <= 8; L++) {
+    ok(Math.round(100 * M.TP(d, L)) === tp[L - 1], '5.1', 'Example 5.2 TP column', [L, 100 * M.TP(d, L)]);
+    ok(Math.round(100 * M.dTP(d, L)) === dtp[L - 1] || Math.abs(100 * M.dTP(d, L) - dtp[L - 1]) <= 1, '5.1', 'Example 5.2 dTP column (within rounding)', [L, 100 * M.dTP(d, L)]);
+    ok(Math.round(100 * M.MPL(d, L)) === mp[L - 1], '5.1', 'Example 5.2 MPL column', [L, 100 * M.MPL(d, L)]);
+  }
+  ok(close(M.MPL({ K: 16 }, 2), Math.SQRT2), '5.1', 'section 5.3.3: K 8 -> 16 raises MPL at L = 2 from 1 to 1.41', 0);
   for (let i = 0; i < N; i++) {
-    const p = many(M, i), s = M.solve(p), D = M.domain(p), TP = L => p.a * L * L - p.b * L * L * L;
+    const p = many(M, i), s = M.solve(p), D = M.domain(p), TP = L => Math.sqrt(p.K * L);
     ok(close(d1(TP, 3.3), M.MPL(p, 3.3), 1e-5), '5.1', 'MPL = numerical slope of TP', p);
-    const MPL = L => d1(TP, L);
-    ok(Math.abs(argmax(MPL, 0, D.X, 6000) - s.Li) < D.X / 1500, '5.1', 'MPL peak by grid search', p);
-    ok(Math.abs(argmax(TP, 0, D.X, 6000) - s.Lz) < D.X / 1500 && Math.abs(MPL(s.Lz)) < 1e-4 * s.MPmax, '5.1', 'TP peak where MPL = 0', p);
-    ok(Math.abs(argmax(L => TP(L) / L, 0.01, D.X, 6000) - s.La) < D.X / 1000 && close(MPL(s.La), TP(s.La) / s.La, 1e-5), '5.1', 'AP peak where MPL = AP', p);
-    ok(close(TP(s.Lz), s.TPmax) && close(MPL(s.Li), s.MPmax, 1e-5), '5.1', 'values', p);
-    ok(ticksOk(D) && s.Lz <= 0.9 * D.X && s.TPmax <= 0.95 * D.Y && s.MPmax <= 0.95 * D.mY && M.MPL(p, D.X) >= D.mlo - 1e-9 && TP(D.X) >= 0, '5.1', 'frame fits', D);
-    ok(Math.abs(D.mlo) < 3 * D.mY, '5.1', 'MPL panel not dominated by the negative part', D);
-    ok(M.score(p, { L1: s.Li, L2: s.Lz }).total === 100, '5.1', 'perfect scores 100', p);
-    ok(M.score(p, { L1: Math.round(s.Li * 10) / 10, L2: Math.round(s.Lz * 10) / 10 }).total === 100, '5.1', 'answers reachable on the 0.1 grid', p);
+    ok(close(d1(TP, s.L1), p.m1, 1e-5) && close(d1(TP, s.L2), p.m2, 1e-5), '5.1', 'slope of TP at the answers = the asked MPL', p);
+    ok(p.m1 > p.m2 && s.L2 >= 2 * s.L1 - 1e-9, '5.1', 'steeper slope first, answers a factor 2 apart', p);
+    ok(ticksOk(D) && s.L2 <= 0.9 * D.X && TP(D.X) <= 0.95 * D.Y && p.m1 <= 0.8 * D.mY, '5.1', 'frame fits', D);
+    ok(M.score(p, { L1: s.L1, L2: s.L2 }).total === 100, '5.1', 'perfect scores 100', p);
+    ok(M.score(p, { L1: Math.round(s.L1 * 10) / 10, L2: Math.round(s.L2 * 10) / 10 }).total === 100, '5.1', 'answers reachable on the 0.1 grid', p);
     const st = M.start(p);
-    ok(M.score(p, { L1: st.L1, L2: st.L2 }).total < 40, '5.1', 'untouched starts score low', p);
-    ok(M.score(p, { L1: s.Lz, L2: s.Li }).total < 40, '5.1', 'swapped answers score low', p);
-    ok(Number.isInteger(Math.round(p.a * 100)) && Math.abs(p.a * 100 - Math.round(p.a * 100)) < 1e-9, '5.1', 'a has two decimals', p);
+    ok(M.score(p, { L1: st.L1, L2: st.L2 }).total < 40, '5.1', 'untouched starts score low', [p, M.score(p, { L1: st.L1, L2: st.L2 }).total]);
+    ok(M.score(p, { L1: s.L2, L2: s.L1 }).total < 40, '5.1', 'swapped answers score low', p);
+    ok(isMult(Math.round(p.m1 * 1e6) / 1e6, 0.05) && isMult(Math.round(p.m2 * 1e6) / 1e6, 0.05), '5.1', 'asked slopes are multiples of 0.05', p);
   }
   report('5.1 TP/MPL', N);
 })();
@@ -49,8 +54,11 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.2 isoquants */
 (function () {
   const M = W.iso, d = M.defaults();
-  ok(d.type === 'cd' && d.q === 4 && d.L === 4 && d.K === 4, '5.2', 'defaults = page (Q = 4 isoquant, P at (4, 4))', d);
-  const Qf = { cd: (L, K) => Math.sqrt(L) * Math.sqrt(K), linear: (L, K) => 2 * L + K, leontief: (L, K) => Math.min(L, K / 2) };
+  ok(d.type === 'cd' && d.q === 4 && d.L === 2 && d.K === 8, '5.2', 'defaults = Fig 5.2 (q = 4 isoquant through A = (2, 8))', d);
+  const ex0 = M.solve(d).ex;
+  ok(ex0[0][0] === 4 && ex0[0][1] === 4 && ex0[1][0] === 8 && ex0[1][1] === 2, '5.2', 'verdict examples are B (4, 4) and C (8, 2)', ex0);
+  // Fig 5.3: q = sqrt(KL), q = 2K + L, q = min(K, 2L)
+  const Qf = { cd: (L, K) => Math.sqrt(L) * Math.sqrt(K), linear: (L, K) => 2 * K + L, leontief: (L, K) => Math.min(K, 2 * L) };
   const types = {};
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), Q = (L, K) => Qf[p.type](L, K); types[p.type] = (types[p.type] || 0) + 1;
@@ -74,7 +82,7 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.3 MRTS */
 (function () {
   const M = W.mrts, d = M.defaults(), s0 = M.solve(d);
-  ok(d.q === 4 && close(s0.L, 2) && close(s0.K, 8) && s0.L0 === 4, '5.3', 'defaults: Q = 4, start L = 4, MRTS 4 at (2, 8)', s0);
+  ok(d.q === 4 && close(s0.L, 2) && close(s0.K, 8) && s0.L0 === 4, '5.3', 'defaults: q = 4, start B (L = 4), MRTS -4 at A = (2, 8)', s0);
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), D = M.domain(p), Q = (L, K) => cdQ(1, 0.5, 0.5, L, K);
     ok(close(Q(s.L, s.K), p.q), '5.3', 'answer on the isoquant', p);
@@ -92,12 +100,12 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.4 diminishing MPL vs RTS */
 (function () {
   const M = W.dimret, d = M.defaults(), s0 = M.solve(d);
-  ok(d.a === 0.6 && d.b === 0.6 && close(s0.Q1, 5.278031643, 1e-8) && close(s0.Qb, 12.12573253, 1e-8) && close(s0.Ql, 8, 1e-9), '5.4', 'defaults: a = b = 0.6, Q 5.28 -> 12.13 (both) and 8.00 (only L)', s0);
+  ok(d.a === 0.6 && d.b === 0.6 && close(s0.Q1, 1) && close(s0.Qb, Math.pow(2, 1.2), 1e-9) && close(s0.Qb, 2.2974, 1e-4) && close(s0.Ql, 1.5157, 1e-4), '5.4', 'defaults = section 5.7.3: K^0.6 L^0.6, (1, 1) to (2, 2): 1 -> 2.30; only L: 1.52', s0);
   const seen = {};
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), D = M.domain(p), Q = (L, K) => cdQ(1, p.a, p.b, L, K);
     seen[s.rts] = 1;
-    ok(close(Q(4, 4), s.Q1) && close(Q(8, 8), s.Qb) && close(Q(8, 4), s.Ql), '5.4', 'outputs from Q(L, K)', p);
+    ok(close(Q(1, 1), s.Q1) && close(Q(2, 2), s.Qb) && close(Q(2, 1), s.Ql), '5.4', 'outputs from q(L, K)', p);
     ok(close(s.rb, Math.pow(2, p.a + p.b)) && close(s.rl, Math.pow(2, p.b)), '5.4', 'multipliers', p);
     ok(s.rl < 2, '5.4', 'doubling only L less than doubles (b < 1)', p);
     ok((s.rts === 'IRS') === (s.Qb > 2 * s.Q1 + 1e-9) && (s.rts === 'DRS') === (s.Qb < 2 * s.Q1 - 1e-9), '5.4', 'RTS label matches the doubling test', p);
@@ -138,11 +146,11 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.6 substitution vs technology */
 (function () {
   const M = W.tech, d = M.defaults(), s0 = M.solve(d);
-  ok(d.L1 === 2 && d.A === 1.4 && close(s0.K1, 8) && close(s0.K2, 16 / (1.96 * 2)), '5.6', 'defaults: (4, 4) -> (2, 8), then A 1.4 -> K 4.08', s0);
+  ok(d.L1 === 3 && close(d.A, 4 / 3) && close(s0.K1, 16 / 3) && close(s0.K2, 3) && close(M.K(1, 6), 8 / 3), '5.6', 'defaults = Fig 5.5: A (2, 8) -> 3 cooks need 5.33 oven-hours; with q = (4/3)sqrt(KL), K = 9/L = 3; (6, 2.67) on the old isoquant', s0);
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), D = M.domain(p);
-    ok(close(cdQ(1, 0.5, 0.5, 4, 4), 4) && close(cdQ(1, 0.5, 0.5, p.L1, s.K1), 4) && close(cdQ(p.A, 0.5, 0.5, p.L1, s.K2), 4), '5.6', 'every bundle makes Q = 4', p);
-    ok(s.K1 <= 0.85 * D.Y && s.K2 >= 0.04 * D.Y && p.L1 <= 0.85 * D.X && p.L1 !== 4, '5.6', 'inside the frame', p);
+    ok(close(cdQ(1, 0.5, 0.5, M.L0, M.K0), 4) && close(cdQ(1, 0.5, 0.5, p.L1, s.K1), 4) && close(cdQ(p.A, 0.5, 0.5, p.L1, s.K2), 4), '5.6', 'every bundle makes Q = 4', p);
+    ok(s.K1 <= 0.85 * D.Y && s.K2 >= 0.04 * D.Y && p.L1 <= 0.85 * D.X && p.L1 !== M.L0, '5.6', 'inside the frame', p);
     ok(M.score(p, { K1: s.K1, K2: s.K2 }).total === 100 && M.score(p, { K1: Math.round(s.K1 * 100) / 100, K2: Math.round(s.K2 * 100) / 100 }).total === 100, '5.6', 'perfect and 0.01-grid answers score 100', p);
     ok(M.score(p, { K1: s.K1, K2: s.Kwrong }).total < 90, '5.6', 'the 1/A mistake costs points', p);
     ok(M.score(p, { K1: s.K1, K2: s.K1 }).total < 60, '5.6', 'ignoring the technology scores under 60', p);
@@ -153,7 +161,8 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.7 cheapest bundle */
 (function () {
   const M = W.analogy, d = M.defaults(), s0 = M.solve(d);
-  ok(d.q === 3 && d.w === d.r && close(s0.L, 3) && close(s0.K, 3), '5.7', 'defaults: level 3, equal prices, optimum (3, 3)', s0);
+  ok(d.q === 4 && d.w === 4 && d.r === 1 && close(s0.L, 2) && close(s0.K, 8) && close(s0.C, 16), '5.7', 'defaults = Chapter 6 Fig 6.2b: q = 4, w = 4, r = 1, A = (2, 8), C = 16; B (4, 4) costs 20', s0);
+  ok(close(M.cost(d, 4, 4), 20), '5.7', 'bundle B costs 20 (Example 6.3)', 0);
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), D = M.domain(p), cost = (L) => p.w * L + p.r * p.q * p.q / L;
     ok(close(Math.sqrt(s.L * s.K), p.q), '5.7', 'optimum on the isoquant', p);
@@ -178,7 +187,7 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.8 Cobb-Douglas lab */
 (function () {
   const M = W.lab, d = M.defaults(), s0 = M.solve(d);
-  ok(d.A === 1 && d.a === 0.5 && d.b === 0.5 && d.L === 4 && d.K === 4 && close(s0.Q, 4) && close(s0.MPL, 0.5) && close(s0.MPK, 0.5) && close(s0.mrts, 1), '5.8', 'defaults = page (Q 4, MPL = MPK = 0.5, MRTS 1)', s0);
+  ok(d.A === 1 && d.a === 0.5 && d.b === 0.5 && d.L === 2 && d.K === 8 && close(s0.Q, 4) && close(s0.MPL, 1) && close(s0.MPK, 0.25) && close(s0.mrts, 4), '5.8', 'defaults = Example 5.3 (A = (2, 8): q 4, MPL 1, MPK 1/4, MRTS -4)', s0);
   for (let i = 0; i < N; i++) {
     const p = many(M, i), s = M.solve(p), Q = (L, K) => cdQ(p.A, p.a, p.b, L, K);
     ok(close(d1(L => Q(L, p.K), p.L), s.MPL, 1e-5) && close(d1(K => Q(p.L, K), p.K), s.MPK, 1e-5), '5.8', 'MPL and MPK numerically', p);
@@ -195,12 +204,14 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.9 bakery */
 (function () {
   const M = W.bakery, d = M.defaults(), s0 = M.solve(d);
-  ok(d.K0 === 2 && d.K1 === 3 && close(s0.at4, Math.sqrt(12)) && close(s0.old4, Math.sqrt(8)), '5.9', 'defaults: K = 2 ovens, buy one', s0);
-  ok(close(M.MPL(2, 1), Math.SQRT2) && close(M.MPL(2, 2), 2 - Math.SQRT2), '5.9', 'page MPL of last worker (1.414, then 0.586)', 0);
+  ok(d.K0 === 8 && d.K1 === 16 && close(s0.old2, 4) && close(s0.at2, Math.sqrt(32)) && close(s0.old8, 8) && close(s0.at8, Math.sqrt(128)), '5.9', 'defaults = section 5.3.3: oven time 8 -> 16', s0);
+  ok(close(M.MPL(8, 2), 1) && close(M.MPL(16, 2), Math.SQRT2), '5.9', 'MPL at L = 2 rises from 1 to 1.41', 0);
+  ok(close(M.dTP(8, 3), Math.sqrt(24) - 4) && Math.round(100 * M.dTP(8, 3)) === 90, '5.9', 'the third cook adds 90 meals (Example 5.2)', 0);
+  ok(close(d1(L => M.TP(5, L), 3), M.MPL(5, 3), 1e-5), '5.9', 'MPL = slope of TP', 0);
   for (let i = 0; i < N; i++) {
     const p = many(M, i), D = M.domain(p), bins = n => { const out = []; for (let j = 0; j <= 48; j++) { const L = 12 * j / 48; out.push({ x: L, y: n(L) }); } return out; };
     ok(D.X === 12 && M.TP(Math.max(p.K0, p.K1), 12) <= 0.95 * D.Y && ticksOk(D), '5.9', 'curves fit the frame', [p, D]);
-    for (let L = 1; L <= 12; L++) ok(M.MPL(p.K1, L) > 0 && (L === 1 || M.MPL(p.K1, L) < M.MPL(p.K1, L - 1)), '5.9', 'MPL positive and diminishing', [p, L]);
+    for (let L = 1; L <= 12; L++) ok(M.dTP(p.K1, L) > 0 && (L === 1 || M.dTP(p.K1, L) < M.dTP(p.K1, L - 1)) && M.dTP(p.K1, L) < M.MPL(p.K1, L - 1 || 1e-9) && M.dTP(p.K1, L) > M.MPL(p.K1, L), '5.9', 'dTP positive, diminishing, between MPL at L - 1 and at L', [p, L]);
     ok((p.K1 > p.K0) === (M.MPL(p.K1, 5) > M.MPL(p.K0, 5)), '5.9', 'more capital raises MPL', p);
     ok(M.score(p, { drawn: bins(L => M.TP(p.K1, L)) }).total >= 97, '5.9', 'drawing the true curve scores 97+', p);
     ok(M.score(p, { drawn: bins(L => M.TP(p.K0, L)) }).total < 60, '5.9', 'redrawing the old curve scores under 60', p);
@@ -211,7 +222,8 @@ const many = (M, i) => (i ? M.random(rng) : M.defaults());
 /* 5.10 shapes */
 (function () {
   const M = W.shapes, d = M.defaults();
-  ok(d.i === 0 && M.FUNS.length === 10 && M.FUNS[0].fn === 'Q = L^0.5 K^0.5', '5.10', 'defaults: the page\'s first function, ten in all', d);
+  ok(d.i === 0 && M.FUNS.length === 10 && M.FUNS[0].fn === 'q = K^0.5 L^0.5' && M.FUNS[1].fn === 'q = 2K + L' && M.FUNS[2].fn === 'q = min(K, 2L)', '5.10', 'defaults: Maria first, then Fig 5.3b and 5.3c, ten in all', d);
+  ok(close(M.Q(M.FUNS[1], 2, 3), 8) && close(M.Q(M.FUNS[2], 2, 4), 4) && close(M.Q(M.FUNS[2], 3, 4), 4) && close(M.Q(M.FUNS[2], 2, 5), 4), '5.10', 'Fig 5.3 forms: 2K + L, min(K, 2L) with corner on K = 2L', 0);
   // the three keyboard sketches through P (same as figs.js)
   function sketches(L0, K0, p) {
     const a = [], b = [], c = [];

@@ -25,8 +25,8 @@
     return [x - d, y + m * d, x + d, y - m * d];
   }
   function exps(v) { return num(v, 2); }
-  // "Q = A K^a L^b" as HTML
-  function cdHTML(A, a, b) { return 'Q = ' + (A === 1 ? '' : num(A, 2)) + 'K<sup>' + exps(a) + '</sup>L<sup>' + exps(b) + '</sup>'; }
+  // "q = A K^a L^b" as HTML (the chapter's form: a on K, b on L)
+  function cdHTML(A, a, b) { return 'q = ' + (A === 1 ? '' : num(A, 2)) + 'K<sup>' + exps(a) + '</sup>L<sup>' + exps(b) + '</sup>'; }
   function rtsName(s) { return s > 1 + 1e-9 ? 'increasing returns to scale' : s < 1 - 1e-9 ? 'decreasing returns to scale' : 'constant returns to scale'; }
   function rtsShort(s) { return s > 1 + 1e-9 ? 'IRS' : s < 1 - 1e-9 ? 'DRS' : 'CRS'; }
   function times(v) { return '&times;' + num(v, 2); }
@@ -44,21 +44,21 @@
   function xy(L, K, dp) { dp = dp == null ? 2 : dp; return 'L = ' + fixed(L, dp) + ', K = ' + fixed(K, dp); }
 
   /* =====================================================================
-     5.1  Total product and marginal product (has a film)
+     5.1  Total product and marginal product (textbook Fig 5.1, Example 5.2; has a film)
      ===================================================================== */
   var TPM = M.product, EXB = 250;
-  function tpPts(f) { var X = f.dom.X, out = []; for (var i = 0; i <= 200; i++) { var L = X * i / 200; out.push([L, TPM.TP(f.p, L)]); } return out; }
+  function tpPts(f) { var X = f.dom.X, out = []; for (var i = 1; i <= 200; i++) { var L = X * i / 200; out.push([L, TPM.TP(f.p, L)]); } return out; }
   function tpHandle(f, get, put, o) {
     var L = get(f), X = f.dom.X;
     return { x: L, y: TPM.TP(f.p, L), c: o.c || PLUM, step: o.step, active: o.active,
       // rule 1: where the point is on TP; in Explore also the slope there (in the question the slope is the answer)
-      tag: function (f) { var L = get(f), t = 'L = ' + fixed(L, 1) + ', TP = ' + fixed(TPM.TP(f.p, L), 2); return f.exploring ? t + '\nMPL = ' + fixed(TPM.MPL(f.p, L), 2) : t; },
+      tag: function (f) { var L = get(f), t = 'L = ' + fixed(L, 1) + ', TP = ' + fixed(TPM.TP(f.p, L), 2); return f.exploring ? t + '\nMP_L = ' + fixed(TPM.MPL(f.p, L), 2) : t; },
       set: function (f, x, y) { put(f, clamp(r1(nearestOn(f.S, tpPts(f), x, y).x), 0.1, X)); },
       key: function (f, dx, dy) { put(f, clamp(r1(L + (dx + dy) * 0.1), 0.1, X)); if (f.exploring) { f.ex.touched = true; f.resolve(); } } };
   }
   // the MPL panel under the TP plot (pixel space, same x scale)
   function mplPanel(f, S) {
-    var d = f.dom, top = S.y0 + 86, bot = S.H - 42, lo = Math.floor(d.mlo / d.ms - 1e-9) * d.ms, hi = d.mY;
+    var d = f.dom, top = S.y0 + 86, bot = S.H - 42, lo = 0, hi = d.mY;
     return { top: top, bot: bot, lo: lo, hi: hi, y: function (v) { return bot - (v - lo) / (hi - lo) * (bot - top); } };
   }
   function drawPanel(f, S, D, P) {
@@ -73,43 +73,39 @@
     s += K.pline(S.x0, P.y(0), S.x1 + 4, P.y(0), { c: C.ink, w: 2.5, cap: 'square' });
     s += K.pline(S.x0, P.bot, S.x0, P.top - 4, { c: C.ink, w: 2.5, cap: 'square' });
     s += K.pline(S.x0, P.bot, S.x1, P.bot, { c: C.line, w: 1.5 });
-    s += K.text(4, P.top - 16, 'MPL, the slope of TP', { size: S.narrow ? 16 : 17, weight: 600, c: C.soft, anchor: 'start', halo: false });
+    s += K.text(4, P.top - 16, 'MP_L, the slope of TP', { size: S.narrow ? 16 : 17, weight: 600, c: C.soft, anchor: 'start', halo: false });
     D.add('over', s);   // not 'under': that layer is clipped to the TP plot
   }
   function panelCurve(f, S, D, P, fn, o) {
     var X = f.dom.X, pts = [], n = 160, pr = o.pr == null ? 1 : o.pr;
-    for (var i = 0; i <= n * pr; i++) { var L = X * i / n, v = fn(L); if (v >= P.lo && v <= P.hi) pts.push([S.x(L), P.y(v)]); }
+    for (var i = 1; i <= n * pr; i++) { var L = X * i / n, v = fn(L); if (v >= P.lo && v <= P.hi) pts.push([S.x(L), P.y(v)]); }
     if (pts.length > 1) D.add('over', K.polyline(pts, { c: o.c, w: o.w || 4.5, op: o.op, dash: o.dash }));
   }
-  function phase(p, s, L) {
-    if (L < s.Li - 0.05) return 'MPL rising: each worker adds more than the last';
-    if (L <= s.Li + 0.05) return 'MPL at its peak: diminishing returns start here';
-    if (L < s.Lz - 0.05) return 'diminishing marginal returns: MPL falling but positive';
-    if (L <= s.Lz + 0.05) return 'MPL = 0: total product at its maximum';
-    return 'MPL negative: another worker lowers output';
-  }
-  function tpEq(p) { return 'TP = ' + num(p.a, 2) + 'L² − ' + num(p.b, 2) + 'L³'; }
+  function tpEq(p) { return 'TP = √(' + num(p.K, 0) + 'L)'; }
+  function tpHTML(p) { return 'TP = &radic;(' + num(p.K, 0) + 'L)'; }
+  function maria51(p) { return p.K === 8 && p.m1 === 1 && p.m2 === 0.5; }
   var f51 = {
-    key: 'f51', num: '5.1', topic: 'Total product and marginal product', short: 'TP and MPL', model: TPM,
-    axes: { xtitle: 'Workers L', ytitle: 'Total product TP' }, aspect: 0.5, narrowAspect: 0.92, extraBottom: EXB,
+    key: 'f51', num: '5.1', topic: 'Total product and marginal product', short: 'TP and MP_L', model: TPM,
+    axes: { xtitle: 'Cooks L', ytitle: 'TP (hundreds of meals)', xname: 'L', yname: 'TP' }, aspect: 0.5, narrowAspect: 0.92, extraBottom: EXB,
     // rule 2: coordinates while asking; in Explore also MPL at that L (in the question MPL is what is asked)
-    hover: { value: function (f, x) { return f.exploring ? TPM.MPL(f.p, x) : null; }, label: 'MPL', dp: 2 },
-    film: { name: 'fig51-product-curves', label: 'Animation: total, marginal and average product', title: 'Watch first, 46 seconds',
-      caption: 'A tangent slides along TP = 1.5L&sup2; &minus; 0.1L&sup3; while its slope traces marginal product below. MPL peaks at L = 5 and then falls; a ray from the origin traces average product, which peaks at L = 7.5 where MPL crosses it.' },
-    question: 'Where do diminishing marginal returns set in, and where does one more worker add nothing at all?',
+    hover: { value: function (f, x) { return f.exploring && x > 0 ? TPM.MPL(f.p, x) : null; }, label: 'MP_L', dp: 2 },
+    film: { name: 'fig51-product-curves', label: 'Animation: total, marginal and average product (a general S-shaped TP)', title: 'Watch first, 46 seconds',
+      caption: 'Made before the course moved to the textbook\'s example: a general S-shaped TP = 1.5L&sup2; &minus; 0.1L&sup3;, not Maria\'s kitchen. A tangent slides along TP while its slope traces marginal product below; MP peaks at L = 5, falls, and reaches zero at L = 10 (the crowded workplace of &sect;5.3.3). The average product part is beyond the chapter.' },
+    question: function (f) { var p = f.p; return 'Where is the slope of TP, the marginal product MP<sub>L</sub>, equal to ' + num(p.m1, 2) + ', and where is it ' + num(p.m2, 2) + '?'; },
     setup: function (f) {
       var p = f.p;
-      return 'Capital is fixed, so output depends only on the number of workers: <b>TP = ' + num(p.a, 2) + 'L<sup>2</sup> &minus; ' + num(p.b, 2) + 'L<sup>3</sup></b>. Marginal product MPL is the slope of TP, the extra output from one more worker. The dashed plum line is the tangent at your point.';
+      return (maria51(p) ? 'Maria\'s oven time is fixed at <b>K&#772; = 8</b> hours a day, so her total product is <b>' + tpHTML(p) + '</b> hundred meals (textbook Fig 5.1). ' : 'Capital is fixed at <b>K&#772; = ' + num(p.K, 0) + '</b>, so total product is <b>' + tpHTML(p) + '</b> (q = &radic;(KL)). ') +
+        'Marginal product MP<sub>L</sub> is the slope of TP, the extra output from one more cook at that point. The dashed plum line is the tangent at your point.';
     },
     steps: [
-      { kind: 'drag', label: 'Where MPL peaks', prompt: 'Slide the plum point along TP to where the curve is steepest, the point where each extra worker starts adding less.',
+      { kind: 'drag', label: function (f) { return 'Where MP<sub>L</sub> = ' + num(f.p.m1, 2); }, prompt: function (f) { return 'Slide the plum point along TP to where the tangent has slope ' + num(f.p.m1, 2) + '.'; },
         check: function (f) {
           if (Math.abs(f.g.L1 - TPM.start(f.p).L1) < 0.05) return 'Slide it along the curve first.';
-          if (f.g.L2 == null) f.g.L2 = Math.abs(TPM.start(f.p).L2 - f.g.L1) < 0.1 * f.dom.X ? r1(f.dom.X * 0.55) : TPM.start(f.p).L2;
+          if (f.g.L2 == null) f.g.L2 = f.g.L1;
           return true;
         } },
-      { kind: 'drag', label: 'Where MPL = 0', prompt: 'Now slide the second point to where one more worker adds nothing to output.',
-        check: function (f) { return Math.abs(f.g.L2 - f.g.L1) < 0.3 ? 'Pick a different spot from your first point.' : true; } }
+      { kind: 'drag', label: function (f) { return 'Where MP<sub>L</sub> = ' + num(f.p.m2, 2); }, prompt: function (f) { return 'Now slide the second point to where the slope is ' + num(f.p.m2, 2) + ', a flatter part of the curve.'; },
+        check: function (f) { return Math.abs(f.g.L2 - f.g.L1) < 0.3 ? 'Slide it: a different slope is at a different point.' : true; } }
     ],
     kbdHint: KBD_CURVE,
     initGuess: function (f) { return { L1: TPM.start(f.p).L1, L2: null }; },
@@ -127,7 +123,7 @@
       var p = f.p, s = f.sol, b = f.base(), g = f.g, P = mplPanel(f, S), TP = function (L) { return TPM.TP(p, L); }, MPL = function (L) { return TPM.MPL(p, L); };
       drawPanel(f, S, D, P);
       D.fn(TP, 0, f.dom.X, { c: BLUE, w: 5, pr: b });
-      if (b > 0.9) D.curveLabel(S.narrow ? 'TP' : tpEq(p), TP, [0.25, 0.18, 0.32], { c: BLT, pref: 'aboveOnly' });
+      if (b > 0.9) D.curveLabel(S.narrow ? 'TP' : tpEq(p), TP, [0.8, 0.7, 0.9], { c: BLT, pref: 'aboveOnly' });
       function guess(L, lab, op) {
         var y = TP(L), t = tanSeg(S, L, y, -MPL(L), S.narrow ? 70 : 110);
         D.line(t[0], t[1], t[2], t[3], { c: PLUM, w: 3, dash: '8 6', op: op * 0.75, layer: 'over' });
@@ -137,63 +133,57 @@
       if (f.predicting) {
         guess(g.L1, busy(f, onStep(0)) ? null : 'L = ' + num(g.L1, 1), 1);
         if (g.L2 != null) guess(g.L2, busy(f, onStep(1)) ? null : 'L = ' + num(g.L2, 1), 1);
-        D.add('over', K.text((S.x0 + S.x1) / 2, (P.top + P.bot) / 2, 'MPL draws in here when you reveal', { size: S.ss, weight: 600, c: C.mute, anchor: 'middle' }));
+        D.add('over', K.text((S.x0 + S.x1) / 2, (P.top + P.bot) / 2, 'MP_L draws in here when you reveal', { size: S.ss, weight: 600, c: C.mute, anchor: 'middle' }));
         return;
       }
-      var mp = f.t('mpl'), pk = f.t('peak'), zr = f.t('zero');
+      var mp = f.t('mpl'), m1 = f.t('one'), m2 = f.t('two');
       if (f.ghostOn()) {
         [g.L1, g.L2].forEach(function (L) { if (L == null) return; D.ghost(L, TP(L), { op: f.gOp() }); D.add('over', K.pline(S.x(L), P.top, S.x(L), P.bot, { c: PLUM, w: 2.5, dash: '4 6', op: 0.6 * f.gOp() })); });
         youTag(f, D, g.L1, TP(g.L1));
       }
-      if (f.exploring && f.ex.ap) {
-        panelCurve(f, S, D, P, function (L) { return L > 0 ? TPM.AP(p, L) : null; }, { c: BUN, w: 4 });
-        D.add('over', K.text(S.x(s.La * 1.25 > f.dom.X ? s.La * 0.6 : s.La * 1.25), P.y(TPM.AP(p, s.La * 1.25 > f.dom.X ? s.La * 0.6 : s.La * 1.25)) - 10, 'AP', { size: S.fs, c: BUNT }));
-      }
       panelCurve(f, S, D, P, MPL, { c: MARG, pr: mp });
-      if (mp > 0.95) D.add('over', K.text(S.x(s.Li * 0.35) + 6, P.y(MPL(s.Li * 0.35)) - 14, 'MPL', { size: S.fs, c: MARGT, anchor: 'end' }));
-      if (pk > 0) {
-        D.dot(s.Li, s.TPi, { c: C.ink, r: 9, pr: pk });
-        D.add('over', K.pline(S.x(s.Li), S.y(s.TPi), S.x(s.Li), P.y(s.MPmax), { c: C.ink, w: 2.5, dash: '6 6', op: 0.7 * pk }));
-        D.add('over', K.dot(S.x(s.Li), P.y(s.MPmax), { c: MARG, r: 8, pr: pk }));
-        D.add('over', K.text(S.x(s.Li) + 14, P.y(s.MPmax) + 6, 'MPL peak ' + num(s.MPmax, 2), { size: S.ls, c: MARGT, op: pk }));
-        D.near(s.Li, s.TPi, S.narrow ? 'steepest: L = ' + num(s.Li, 2) : 'steepest point: L = ' + num(s.Li, 2), { c: C.ink, op: pk, d: 22, prio: 0, ring: 120 });
+      if (mp > 0.95) { var Lm = Math.min(f.dom.X * 0.92, 0.35 * s.L1 + 0.65 * s.L2); D.add('over', K.text(S.x(Lm), P.y(MPL(Lm)) - 14, 'MP_L', { size: S.fs, c: MARGT, anchor: 'middle' })); }
+      function mark(L, m, tt, name) {
+        if (tt <= 0) return;
+        var y = TP(L), t = tanSeg(S, L, y, -m, S.narrow ? 70 : 110);
+        D.line(t[0], t[1], t[2], t[3], { c: C.ink, w: 3, op: 0.8 * tt, layer: 'over' });
+        D.dot(L, y, { c: C.ink, r: 9, pr: tt });
+        D.add('over', K.pline(S.x(L), S.y(y), S.x(L), P.y(m), { c: C.ink, w: 2.5, dash: '6 6', op: 0.7 * tt }));
+        D.add('over', K.dot(S.x(L), P.y(m), { c: MARG, r: 8, pr: tt }));
+        var lft = S.x(L) + 170 > S.x1;
+        D.add('over', K.text(S.x(L) + (lft ? -14 : 14), P.y(m) - 12, 'MP_L = ' + num(m, 2), { size: S.ls, c: MARGT, op: tt, anchor: lft ? 'end' : 'start' }));
+        D.near(L, y, (name ? name + ': ' : '') + 'slope ' + num(m, 2) + ' at L = ' + num(L, 2), { c: C.ink, op: tt, d: 22, prio: 0, ring: 120 });
       }
-      if (zr > 0) {
-        D.dot(s.Lz, s.TPmax, { c: C.ink, r: 9, pr: zr });
-        D.add('over', K.pline(S.x(s.Lz), S.y(s.TPmax), S.x(s.Lz), P.y(0), { c: C.ink, w: 2.5, dash: '6 6', op: 0.7 * zr }));
-        D.add('over', K.dot(S.x(s.Lz), P.y(0), { c: MARG, r: 8, pr: zr }));
-        D.add('over', K.text(S.x(s.Lz) - 14, P.y(0) - 12, 'MPL = 0', { size: S.ls, c: MARGT, anchor: 'end', op: zr }));
-        D.near(s.Lz, s.TPmax, 'TP max ' + num(s.TPmax, 2) + ' at L = ' + num(s.Lz, 2), { c: C.ink, op: zr, d: 22, prio: 0, ring: 120 });
-      }
+      mark(s.L1, p.m1, m1, maria51(p) ? 'A' : '');
+      mark(s.L2, p.m2, m2, '');
       if (f.exploring) {
         var L = f.ex.L, y = TP(L), m = MPL(L), t = tanSeg(S, L, y, -m, S.narrow ? 80 : 130);
         D.line(t[0], t[1], t[2], t[3], { c: MARG, w: 3.5, dash: '9 6', layer: 'over' });
         D.drop(L, y, { y: false });
         D.add('over', K.pline(S.x(L), P.top, S.x(L), P.bot, { c: C.soft, w: 2, dash: '4 6', op: 0.7 }));
         if (m >= P.lo && m <= P.hi) D.add('over', K.dot(S.x(L), P.y(m), { c: MARG, r: 9 }));
-        if (f.ex.ap && L > 0) {
-          D.line(0, 0, L * 1.15, y * 1.15, { c: BUN, w: 3, dash: '3 6', layer: 'over' });
-          var ap = TPM.AP(p, L); if (ap >= P.lo && ap <= P.hi) D.add('over', K.dot(S.x(L), P.y(ap), { c: BUN, r: 7 }));
-        }
-        if (!busy(f, isEx)) D.near(L, y, 'slope = MPL = ' + num(m, 2), { c: MARGT, d: 22, prio: 0, ring: 110 });
+        if (!busy(f, isEx)) D.near(L, y, 'slope = MP_L = ' + num(m, 2), { c: MARGT, d: 22, prio: 0, ring: 110 });
       }
     },
-    reveal: function () { return [['ghost', 0, 400], ['mpl', 300, 1300], ['peak', 1550, 650], ['zero', 2150, 650]]; },
+    reveal: function () { return [['ghost', 0, 400], ['mpl', 300, 1300], ['one', 1550, 650], ['two', 2150, 650]]; },
     verdict: function (f) {
-      var p = f.p, s = f.sol, g = f.g;
+      var p = f.p, s = f.sol, g = f.g, h = num(p.K / 4, 2);
       return {
-        rows: [['MPL peaks at L', num(g.L1, 1), num(s.Li, 2)], ['MPL = 0 at L', g.L2 == null ? '' : num(g.L2, 1), num(s.Lz, 2)], ['Output there', g.L2 == null ? '' : num(TPM.TP(p, g.L2), 2), num(s.TPmax, 2)]],
-        why: 'MPL is the slope of TP: MPL = ' + num(2 * p.a, 2) + 'L &minus; ' + num(3 * p.b, 2) + 'L<sup>2</sup>. It is highest where TP is steepest, at the bend: ' + num(2 * p.a, 2) + ' &minus; ' + num(6 * p.b, 2) + 'L = 0 gives <b>L = ' + num(s.Li, 2) +
-          '</b> (MPL ' + num(s.MPmax, 2) + '). Past that each worker adds less: diminishing marginal returns. MPL reaches zero at <b>L = ' + num(s.Lz, 2) + '</b>, where TP tops out at ' + num(s.TPmax, 2) + '; one more worker would lower output.'
+        rows: [['MP<sub>L</sub> = ' + num(p.m1, 2) + ' at L', num(g.L1, 1), num(s.L1, 2)], ['MP<sub>L</sub> = ' + num(p.m2, 2) + ' at L', g.L2 == null ? '' : num(g.L2, 1), num(s.L2, 2)]],
+        why: 'MP<sub>L</sub> is the slope of TP: MP<sub>L</sub> = &frac12;&radic;(K&#772;/L) = &radic;(' + h + '/L). It equals ' + num(p.m1, 2) + ' at <b>L = ' + num(s.L1, 2) + '</b> and ' + num(p.m2, 2) + ' at <b>L = ' + num(s.L2, 2) + '</b>. ' +
+          (maria51(p) ? 'That is textbook Fig 5.1: at A (2 cooks) one more cook adds 100 meals; at 8 cooks only 50. ' : '') +
+          'MP<sub>L</sub> keeps falling as cooks share the fixed oven time: the law of diminishing marginal product. Here it never reaches zero; a kitchen crowded enough would get there (&sect;5.3.3, Brooks&rsquo;s law).'
       };
     },
     explore: {
-      init: function (f) { f.ex.L = r1(f.sol.Li * 0.6); f.ex.ap = false; },
-      hint: 'Drag the green point along TP. The dashed tangent is the slope; its value is the dot on MPL below. Switch on AP to see average product: MPL crosses it at its peak.',
-      controls: [{ kind: 'seg', label: 'Curves below', options: [[false, 'MPL'], [true, 'MPL and AP']], get: function (f) { return !!f.ex.ap; }, set: function (f, v) { f.ex.ap = v; } }],
+      init: function (f) { f.ex.L = r1((f.sol.L1 + f.sol.L2) / 2); },
+      hint: 'Drag the green point along TP. The dashed tangent is the slope; its value is the dot on MP<sub>L</sub> below. Double the oven time to see more capital raise MP<sub>L</sub> at every L.',
+      controls: [{ kind: 'seg', label: 'Oven time K̄', options: [[8, '8 hours'], [16, '16 hours']], get: function (f) { return f.p.K; }, set: function (f, v) { f.p.K = v; } }],
       readout: function (f) {
-        var p = f.p, s = f.sol, L = f.ex.L;
-        return 'At L = ' + num(L, 1) + ': TP = <b>' + num(TPM.TP(p, L), 2) + '</b>, MPL = <b class="c-orange">' + num(TPM.MPL(p, L), 2) + '</b>' + (f.ex.ap ? ', AP = <b class="c-green">' + num(TPM.AP(p, L), 2) + '</b> (AP peaks at L = ' + num(s.La, 2) + ', where AP = MPL = ' + num(s.APmax, 2) + ')' : '') + '. ' + phase(p, s, L) + '.';
+        var p = f.p, L = f.ex.L, Li = Math.round(L), step = Math.abs(L - Li) < 1e-9 && Li >= 1;
+        return 'At L = ' + num(L, 1) + ': TP = <b>' + num(TPM.TP(p, L), 2) + '</b> (' + num(100 * TPM.TP(p, L), 0) + ' meals), MP<sub>L</sub> = <b class="c-orange">' + num(TPM.MPL(p, L), 2) + '</b>' +
+          (step ? '; the ' + Li + (Li === 1 ? 'st' : Li === 2 ? 'nd' : Li === 3 ? 'rd' : 'th') + ' cook adds &Delta;TP = ' + num(TPM.dTP(p, Li), 2) + ', a whole one-cook step, between MP<sub>L</sub> at ' + (Li - 1) + ' and at ' + Li : '') +
+          '. Diminishing marginal product: MP<sub>L</sub> falls as cooks are added.';
       }
     }
   };
@@ -201,42 +191,48 @@
   /* =====================================================================
      5.2  Isoquant explorer: other bundles that make the same output
      ===================================================================== */
-  var ISO = M.iso, LVL = { cd: 4, linear: 8, leontief: 3 };
+  var ISO = M.iso, LVL = { cd: 4, linear: 8, leontief: 4 };
+  var AXM = { xtitle: 'Cooks L', ytitle: 'Oven-hours K' };
   function isoPts(type, q, X, Y) {
-    if (type === 'linear') return [[0, q], [q / 2, 0]];
-    if (type === 'leontief') return [[q, Y * 1.3], [q, 2 * q], [X * 1.3, 2 * q]];
+    if (type === 'linear') return [[0, q / 2], [q, 0]];
+    if (type === 'leontief') return [[q / 2, Y * 1.3], [q / 2, q], [X * 1.3, q]];
     var out = []; for (var i = 0; i <= 200; i++) { var L = q * q / (Y * 1.3) + (X - q * q / (Y * 1.3)) * i / 200; out.push([L, q * q / L]); } return out;
   }
   function techHTML(type, mode) {
-    var x = mode === 'ic' ? 'X' : 'L', y = mode === 'ic' ? 'Y' : 'K', q = mode === 'ic' ? 'U' : 'Q';
-    if (type === 'cd') return q + ' = ' + x + '<sup>0.5</sup>' + y + '<sup>0.5</sup>';
-    if (type === 'linear') return q + ' = 2' + x + ' + ' + y;
-    return q + ' = min(' + x + ', ' + y + '/2)';
+    // Fig 5.3's forms; the consumer reading maps L to X and K to Y
+    var x = mode === 'ic' ? 'X' : 'L', y = mode === 'ic' ? 'Y' : 'K', q = mode === 'ic' ? 'U' : 'q';
+    if (type === 'cd') return q + ' = ' + (mode === 'ic' ? x + '<sup>0.5</sup>' + y + '<sup>0.5</sup>' : '&radic;(KL)');
+    if (type === 'linear') return q + ' = 2' + y + ' + ' + x;
+    return q + ' = min(' + y + ', 2' + x + ')';
   }
+  // MRTS = -MP_L/MP_K, negative (textbook eq. 5.5)
   function isoMRTS(type, q, L, K) {
-    if (type === 'cd') return { v: K / L, t: num(K / L, 2) };
-    if (type === 'linear') return { v: 2, t: '2' };
-    if (Math.abs(L - q) < 0.05 && Math.abs(K - 2 * q) < 0.1) return { v: NaN, t: 'not defined at the corner' };
-    return K > 2 * q ? { v: Infinity, t: 'infinite (capital is in excess)' } : { v: 0, t: '0 (labor is in excess)' };
+    if (type === 'cd') return { v: -K / L, t: '−' + num(K / L, 2) };
+    if (type === 'linear') return { v: -0.5, t: '−1/2' };
+    if (Math.abs(L - q / 2) < 0.05 && Math.abs(K - q) < 0.1) return { v: NaN, t: 'not defined at the corner' };
+    return K > q ? { v: -Infinity, t: 'unbounded (extra capital cannot replace a worker)' } : { v: 0, t: '0 (extra labor saves no capital)' };
   }
+  function maria52(p) { return p.type === 'cd' && p.q === 4 && p.L === 2 && p.K === 8; }
   function isoWhy(p) {
     var q = p.q, ex = ISO.examples(p), e = ex.map(function (b) { return pt(b[0], b[1]); }).join(' and ');
-    if (p.type === 'cd') return 'Output is &radic;(L K), so every bundle with L &times; K = ' + num(q * q) + ' makes Q = ' + q + ': ' + e + ' work as well as A. Together they trace a smooth isoquant bowed toward the origin.';
-    if (p.type === 'linear') return 'Q = 2L + K: one worker does the work of two machines, so giving up 2 K for 1 more L keeps output at ' + q + '. Every bundle on the straight line K = ' + q + ' &minus; 2L works, such as ' + e + '.';
-    return 'Q = min(L, K/2): each unit of output needs 1 worker and 2 machines. More of one input without the other adds nothing, so the isoquant is L-shaped with its corner at ' + pt(q, 2 * q) + '. Bundles such as ' + e + ' also make ' + q + ', the corner with no input wasted.';
+    if (maria52(p)) return 'Maria\'s q = &radic;(KL): every bundle with L &times; K = 16 makes q = 4 (400 meals), so the isoquant is K = 16/L. Bundles B = (4, 4) and C = (8, 2) work as well as A = (2, 8), as in textbook Fig 5.2. Together they trace a smooth isoquant bowed toward the origin.';
+    if (p.type === 'cd') return 'Output is &radic;(KL), so every bundle with L &times; K = ' + num(q * q) + ' makes q = ' + q + ': ' + e + ' work as well as A. Together they trace a smooth isoquant bowed toward the origin.';
+    if (p.type === 'linear') return 'q = 2K + L (perfect substitutes): one unit of capital does the work of two workers, so 1 more L for &frac12; less K keeps output at ' + q + '. Every bundle on the straight line K = (' + q + ' &minus; L)/2 works, such as ' + e + '.';
+    return 'q = min(K, 2L) (fixed proportions): each unit of output needs &frac12; a worker and 1 unit of capital. More of one input without the other adds nothing, so the isoquant is L-shaped with its corner on the ray K = 2L, at ' + pt(q / 2, q) + '. Bundles such as ' + e + ' also make ' + q + '; only the corner wastes no input.';
   }
   function placeB(key) { return function (f, X, Y) { f.g[key] = { x: r1(X), y: r1(Y) }; }; }
   function farFrom(a, b) { return !a || !b || Math.hypot(a.x - b.x, a.y - b.y) >= 0.4; }
   var f52 = {
     key: 'f52', num: '5.2', topic: 'Isoquants', short: 'Isoquant explorer', model: ISO,
-    axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : AXLK; }, aspect: 0.86, narrowAspect: 1.02,
+    axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : f.p.type === 'cd' ? AXM : AXLK; }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2, the isoquant twin of Naveen's 2.1 request: output Q(L, K) at the bundle under the pointer, always
     // (U in the consumer reading); snapped to 0.1 like the taps
-    hover: { snap: 0.1, value: function (f, x, y) { return ISO.Q(f.p, x, y); }, label: function (f) { return f.exploring && f.ex.mode === 'ic' ? 'U' : 'Q'; }, dp: 2 },
-    question: function (f) { return 'Bundle A makes Q = ' + f.p.q + '. Find two other bundles that make exactly the same output.'; },
+    hover: { snap: 0.1, value: function (f, x, y) { return ISO.Q(f.p, x, y); }, label: function (f) { return f.exploring && f.ex.mode === 'ic' ? 'U' : 'q'; }, dp: 2 },
+    question: function (f) { return 'Bundle A makes q = ' + f.p.q + '. Find two other bundles that make exactly the same output.'; },
     setup: function (f) {
       var p = f.p;
-      return 'The firm\'s technology is <b>' + techHTML(p.type, 'iq') + '</b>' + (p.type === 'cd' ? '' : p.type === 'linear' ? ' (perfect substitutes)' : ' (perfect complements)') + '. Bundle A uses L = ' + num(p.L, 2) + ' workers and K = ' + num(p.K, 2) + ' machines. Every bundle that makes the same output lies on one isoquant. Point at any bundle to see its output.';
+      if (maria52(p)) return 'Maria\'s kitchen: <b>q = &radic;(KL)</b>, with L cooks and K oven-hours a day, q in hundreds of meals. Bundle A = (L, K) = (2, 8) makes q = 4, 400 meals. Every bundle that makes the same output lies on one isoquant. Point at any bundle to see its output.';
+      return 'The firm\'s technology is <b>' + techHTML(p.type, 'iq') + '</b>' + (p.type === 'cd' ? '' : p.type === 'linear' ? ' (perfect substitutes)' : ' (fixed proportions)') + '. Bundle A uses L = ' + num(p.L, 2) + ' and K = ' + num(p.K, 2) + '. Every bundle that makes the same output lies on one isoquant. Point at any bundle to see its output.';
     },
     steps: [
       { kind: 'place', key: 'b1', snap: 0.1, label: 'A second bundle', prompt: 'Tap a bundle that makes the same output as A. Drag it to adjust.', place: placeB('b1'),
@@ -254,12 +250,12 @@
       return [{ x: P.x, y: P.y, c: BUN, active: true,
         set: function (f, X, Y) { var n = nearestOn(f.S, isoPts(f.p.type, f.p.q, f.dom.X, f.dom.Y), X, Y); f.ex.P = { x: n.x, y: n.y }; },
         key: function (f, dx, dy) {
-          var n = nearestOn(f.S, pts, P.x + (dx - dy) * 0.25 * (p.type === 'leontief' && P.y > 2 * p.q + 0.01 ? 0 : 1), P.y + (dy - dx) * 0.25 * (p.type === 'leontief' && P.y <= 2 * p.q + 0.01 && P.x > p.q + 0.01 ? 0 : 1));
+          var n = nearestOn(f.S, pts, P.x + (dx - dy) * 0.25 * (p.type === 'leontief' && P.y > p.q + 0.01 ? 0 : 1), P.y + (dy - dx) * 0.25 * (p.type === 'leontief' && P.y <= p.q + 0.01 && P.x > p.q / 2 + 0.01 ? 0 : 1));
           f.ex.P = { x: n.x, y: n.y }; f.ex.touched = true;
         } }];
     },
     render: function (f, S, D) {
-      var p = f.p, b = f.base(), g = f.g, ic = f.exploring && f.ex.mode === 'ic', Qn = ic ? 'U' : 'Q';
+      var p = f.p, b = f.base(), g = f.g, ic = f.exploring && f.ex.mode === 'ic', Qn = ic ? 'U' : 'q';
       var cv = f.t('curve'), ck = f.t('check');
       if (f.exploring) {
         [p.q / 2, p.q, 1.5 * p.q].forEach(function (q, i) {
@@ -268,14 +264,18 @@
           D.pathLabel(Qn + ' = ' + num(q, 2), pts, p.type === 'leontief' ? [0.05, 0.15] : [0.06, 0.12, 0.2], { c: i === 1 ? BLT : '#3b6f96', size: S.ss, ring: 80 });
         });
         var P = f.ex.P, mr = isoMRTS(p.type, p.q, P.x, P.y);
+        // Maria's kitchens A, B, C on q = 4 (textbook Fig 5.2)
+        if (p.type === 'cd' && p.q === 4 && !ic) [[2, 8, 'A'], [4, 4, 'B'], [8, 2, 'C']].forEach(function (z) { if (Math.hypot(P.x - z[0], P.y - z[1]) > 0.6) { D.dot(z[0], z[1], { c: C.ink, r: 6, op: 0.8 }); D.near(z[0], z[1], z[2], { c: C.soft, d: 14, prio: 2, ring: 50 }); } });
         if (p.type === 'cd') { var t = tanSeg(S, P.x, P.y, P.y / P.x, 110); D.line(t[0], t[1], t[2], t[3], { c: MARG, w: 3, dash: '8 6', layer: 'over' }); }
         if (f.ghostOn()) ['b1', 'b2'].forEach(function (k) { if (g[k]) D.ghost(g[k].x, g[k].y, { op: f.gOp() }); });
-        D.near(P.x, P.y, (ic ? 'MRS' : 'MRTS') + ' = ' + (isFinite(mr.v) ? mr.t : mr.v === Infinity ? '∞' : 'n/a'), { c: MARGT, d: 24, prio: 0, ring: 100 });
+        D.near(P.x, P.y, (ic ? 'MRS' : 'MRTS') + ' = ' + (isFinite(mr.v) ? mr.t : mr.v === -Infinity ? '−∞' : 'n/a'), { c: MARGT, d: 24, prio: 0, ring: 100 });
         return;
       }
-      if (cv > 0) { var tp = isoPts(p.type, p.q, S.X, S.Y); D.path(tp, { c: BLUE, w: 5, pr: cv }); if (cv > 0.9) D.pathLabel('Q = ' + p.q, tp, p.type === 'leontief' ? [0.05, 0.1] : [0.08, 0.15, 0.9], { c: BLT, ring: 90 }); }
+      if (cv > 0) { var tp = isoPts(p.type, p.q, S.X, S.Y); D.path(tp, { c: BLUE, w: 5, pr: cv }); if (cv > 0.9) D.pathLabel('q = ' + p.q, tp, p.type === 'leontief' ? [0.05, 0.1] : [0.08, 0.15, 0.9], { c: BLT, ring: 90 }); }
       D.dot(p.L, p.K, { c: C.ink, r: 9, pr: b });
       if (b > 0.5) D.near(p.L, p.K, 'A ' + pt(p.L, p.K, 1), { c: C.ink, d: 20, prio: 0, ring: 90 });
+      // Maria's other two kitchens on q = 4 (textbook Fig 5.2), once the isoquant has drawn in
+      if (maria52(p) && cv > 0.9 && !f.predicting) [[4, 4, 'B'], [8, 2, 'C']].forEach(function (z) { D.dot(z[0], z[1], { c: C.ink, r: 7, op: seg(cv, 0.9, 1) }); D.near(z[0], z[1], z[2] + ' ' + pt(z[0], z[1], 0), { c: C.ink, d: 18, prio: 0, ring: 80, op: seg(cv, 0.9, 1) }); });
       if (f.predicting) {
         if (g.b1 && !busy(f, onStep(0))) D.near(g.b1.x, g.b1.y, pt(g.b1.x, g.b1.y, 1), { c: PLUM, d: 22 });
         if (g.b2 && !busy(f, onStep(1))) D.near(g.b2.x, g.b2.y, pt(g.b2.x, g.b2.y, 1), { c: PLUM, d: 22 });
@@ -284,21 +284,21 @@
       if (f.ghostOn()) ['b1', 'b2'].forEach(function (k) {
         var q = g[k]; if (!q) return;
         D.ghost(q.x, q.y, { op: f.gOp() });
-        if (ck > 0) { var Q = ISO.Q(p, q.x, q.y), okk = Math.abs(Q - p.q) / p.q <= 0.04; D.near(q.x, q.y, 'Q = ' + num(Q, 2), { c: okk ? C.tGreen : C.tRed, op: ck, d: 22, ring: 90 }); }
+        if (ck > 0) { var Q = ISO.Q(p, q.x, q.y), okk = Math.abs(Q - p.q) / p.q <= 0.04; D.near(q.x, q.y, 'q = ' + num(Q, 2), { c: okk ? C.tGreen : C.tRed, op: ck, d: 22, ring: 90 }); }
       });
     },
     reveal: function () { return [['ghost', 0, 400], ['curve', 300, 1200], ['check', 1500, 500]]; },
     verdict: function (f) {
       var p = f.p, g = f.g;
-      function row(k, n) { var q = g[k]; return [n, q ? pt(q.x, q.y, 1) + ': Q = ' + num(ISO.Q(p, q.x, q.y), 2) : '', 'Q = ' + p.q]; }
+      function row(k, n) { var q = g[k]; return [n, q ? pt(q.x, q.y, 1) + ': q = ' + num(ISO.Q(p, q.x, q.y), 2) : '', 'q = ' + p.q]; }
       return { rows: [row('b1', 'Second bundle'), row('b2', 'Third bundle')], why: isoWhy(p) };
     },
     explore: {
       init: function (f) { f.ex.mode = 'iq'; f.ex.P = { x: f.p.L, y: f.p.K }; },
       hint: function (f) { return 'Drag the green point along the isoquant and watch its slope. Switch the technology, or read the same picture as a consumer\'s indifference curves.'; },
       controls: [
-        { kind: 'seg', label: 'Technology', options: [['cd', 'Cobb-Douglas'], ['linear', 'Substitutes'], ['leontief', 'Complements']], get: function (f) { return f.p.type; },
-          set: function (f, v) { f.p.type = v; f.p.q = LVL[v]; var P0 = { cd: [4, 4], linear: [2, 4], leontief: [3, 6] }[v]; f.p.L = P0[0]; f.p.K = P0[1]; f.ex.P = { x: P0[0], y: P0[1] }; } },
+        { kind: 'seg', label: 'Technology', options: [['cd', 'Cobb-Douglas'], ['linear', 'Substitutes'], ['leontief', 'Fixed proportions']], get: function (f) { return f.p.type; },
+          set: function (f, v) { f.p.type = v; f.p.q = LVL[v]; var P0 = { cd: [2, 8], linear: [2, 3], leontief: [2, 4] }[v]; f.p.L = P0[0]; f.p.K = P0[1]; f.ex.P = { x: P0[0], y: P0[1] }; } },
         { kind: 'seg', label: 'Read it as', options: [['iq', 'A firm'], ['ic', 'A consumer']], get: function (f) { return f.ex.mode; }, set: function (f, v) { f.ex.mode = v; } }
       ],
       readout: function (f) {
@@ -314,6 +314,7 @@
      ===================================================================== */
   var MR = M.mrts;
   function mTxt(m) { var r = { '0.111111': '1/9', '0.25': '1/4', '0.444444': '4/9', '2.25': '9/4' }[String(Math.round(m * 1e6) / 1e6)]; return r || num(m, 2); }
+  function neg(v, dp) { return '−' + fixed(v, dp == null ? 2 : dp); }
   function hypPts(q, X, Y) { var out = [], a = q * q / (Y * 1.2); for (var i = 0; i <= 240; i++) { var L = a + (X - a) * i / 240; out.push([L, q * q / L]); } return out; }
   function hypHandle(f, get, put, o) {
     var L = get(f), q = f.p.q, lo = Math.max(0.3, q * q / f.dom.Y), hi = f.dom.X;
@@ -324,60 +325,62 @@
   }
   var f53 = {
     key: 'f53', num: '5.3', topic: 'The marginal rate of technical substitution', short: 'MRTS calculator', model: MR,
-    axes: { xtitle: 'Workers L', ytitle: 'Machines K' }, aspect: 0.86, narrowAspect: 1.02,
+    axes: { xtitle: 'Cooks L', ytitle: 'Oven-hours K' }, aspect: 0.86, narrowAspect: 1.02,
     // SWITCHOVER rule 4: the page's "MRTS live calculator" is a read-off (slide, read MRTS), like 4.2's elasticity
     // along demand, and with rule 1's coordinate tag the old question "where is MRTS = 4?" was only K/L read off
     // the tag. So it opens in Explore: the tag and the readout show MRTS at every point, and the round's target
     // (the textbook's point A, MRTS = 4, by default) stays as a light challenge in the hint, without a score.
     exploreFirst: true,
-    question: 'Slide the point along the isoquant: how many machines can one more worker replace?',
+    question: 'Slide the point along the isoquant: how many oven-hours can one more cook replace?',
     setup: function (f) {
       var q = f.p.q;
-      return 'Output is <b>Q = K<sup>0.5</sup>L<sup>0.5</sup></b>, and the curve is the Q = ' + q + ' isoquant, K = ' + (q * q) + '/L. MRTS = MPL/MPK is how many machines one more worker can replace with output unchanged; on the graph it is the steepness of the isoquant (the dashed tangent). Slide the point: its tag shows L, K and the MRTS there.';
+      return 'Maria\'s output is <b>q = &radic;(KL)</b>, and the curve is the q = ' + q + ' isoquant, K = ' + (q * q) + '/L. MRTS = &minus;MP<sub>L</sub>/MP<sub>K</sub> = &minus;K/L is the slope of the isoquant (the dashed tangent), so it is negative; its size |MRTS| is how many oven-hours one more cook can replace with output unchanged. Slide the point: its tag shows L, K and the MRTS there.';
     },
     steps: [],
     kbdHint: 'Keyboard: arrow keys slide the point along the isoquant.',
     // rule 2: output and MRTS = K/L at any bundle (off the curve too: MRTS depends only on the ratio K/L)
-    hover: { snap: 0.1, value: function (f, x, y) { return x > 0 ? 'Q = ' + fixed(Math.sqrt(x * y), 2) + ', MRTS = K/L = ' + fixed(y / x, 2) : null; } },
+    hover: { snap: 0.1, value: function (f, x, y) { return x > 0 ? 'q = ' + fixed(Math.sqrt(x * y), 2) + ', MRTS = −K/L = ' + neg(y / x) : null; } },
     initGuess: function () { return {}; },
     handles: function (f) {
       if (!f.exploring) return [];
       return [hypHandle(f, function (f) { return f.ex.L; }, function (f, L) { f.ex.L = L; }, { c: BUN, active: true,
-        tag: function (f) { var q = f.p.q, L = f.ex.L, Kv = q * q / L; return xy(L, Kv) + '\nMRTS = K/L = ' + fixed(Kv / L, 2); } })];
+        tag: function (f) { var q = f.p.q, L = f.ex.L, Kv = q * q / L; return xy(L, Kv) + '\nMRTS = −K/L = ' + neg(Kv / L); } })];
     },
     render: function (f, S, D) {
       var p = f.p, b = f.base(), q = p.q, Kf = function (L) { return q * q / L; };
       D.fn(Kf, q * q / (S.Y * 3), S.X, { c: BLUE, w: 5, pr: b });
-      if (b > 0.9) D.curveLabel('Q = ' + num(q, 2), Kf, [0.82, 0.9, 0.7], { c: BLT, pref: 'aboveOnly' });
+      if (b > 0.9) D.curveLabel('q = ' + num(q, 2), Kf, [0.82, 0.9, 0.7], { c: BLT, pref: 'aboveOnly' });
       if (!f.exploring) return;
       var L = f.ex.L, Kv = Kf(L), t = tanSeg(S, L, Kv, Kv / L, S.narrow ? 90 : 140), op = seg(b, 0.5, 1);
+      // Maria's bundles A, B, C on her 400-meal isoquant (Example 5.3's table)
+      if (q === 4) [[2, 8, 'A'], [4, 4, 'B'], [8, 2, 'C']].forEach(function (z) { if (Math.abs(L - z[0]) > 0.3) { D.dot(z[0], z[1], { c: C.ink, r: 6, op: 0.8 * op }); D.near(z[0], z[1], z[2], { c: C.soft, d: 14, prio: 2, ring: 50, op: op }); } });
       D.line(t[0], t[1], t[2], t[3], { c: MARG, w: 3.5, dash: '8 6', op: op, layer: 'over' });
       D.drop(L, Kv, { op: op });
-      if (!busy(f, isEx)) D.near(L, Kv, 'MRTS = K/L = ' + num(Kv / L, 2), { c: MARGT, d: 22, prio: 0, ring: 100, op: op });
+      if (!busy(f, isEx)) D.near(L, Kv, 'MRTS = −K/L = ' + neg(Kv / L), { c: MARGT, d: 22, prio: 0, ring: 100, op: op });
     },
     verdict: function (f) {
       var q = f.p.q;
       return {
-        why: 'MRTS = MPL/MPK = (0.5K<sup>0.5</sup>L<sup>-0.5</sup>)/(0.5K<sup>-0.5</sup>L<sup>0.5</sup>) = K/L. On this isoquant K = ' + (q * q) + '/L, so MRTS = ' + (q * q) + '/L<sup>2</sup>: it falls as you move right. ' +
-          'The more labor-intensive the firm, the fewer machines each extra worker replaces: diminishing MRTS, which is why isoquants bow toward the origin.'
+        why: 'MRTS = &minus;MP<sub>L</sub>/MP<sub>K</sub> = &minus;(&frac12;K<sup>1/2</sup>L<sup>&minus;1/2</sup>)/(&frac12;K<sup>&minus;1/2</sup>L<sup>1/2</sup>) = &minus;K/L. On this isoquant K = ' + (q * q) + '/L, so |MRTS| = ' + (q * q) + '/L<sup>2</sup>: it falls as you move right' + (q === 4 ? ', from 4 at A = (2, 8) to 1 at B = (4, 4) and 0.25 at C = (8, 2)' : '') + '. ' +
+          'The more cooks and the less oven time, the fewer oven-hours each extra cook replaces: diminishing MRTS, which is why isoquants bow toward the origin.'
       };
     },
     explore: {
       // the page's start: L = K = Q, MRTS 1 (the kit draws the curve in on first view, explore-first or not)
       init: function (f) { f.ex.L = f.p.q; },
-      hint: function (f) { var m = f.p.m; return 'Drag the green point along the isoquant, or change the output level. Can you find where one more worker replaces ' + mTxt(m) + ' machine' + (m === 1 ? '' : 's') + ' (MRTS = ' + mTxt(m) + ')?'; },
-      controls: [{ kind: 'stepper', label: 'Output Q', get: function (f) { return f.p.q; }, set: function (f, v, fin) { f.p.q = fin ? Math.round(v) : v; }, step: 1, min: 2, max: 6, fmt: function (v) { return num(v, 0); }, dur: 400 }],
+      hint: function (f) { var m = f.p.m; return 'Drag the green point along the isoquant, or change the output level. Can you find where one more cook replaces ' + mTxt(m) + ' oven-hour' + (m === 1 ? '' : 's') + ' (MRTS = &minus;' + mTxt(m) + ')?'; },
+      controls: [{ kind: 'stepper', label: 'Output q', get: function (f) { return f.p.q; }, set: function (f, v, fin) { f.p.q = fin ? Math.round(v) : v; }, step: 1, min: 2, max: 6, fmt: function (v) { return num(v, 0); }, dur: 400 }],
       readout: function (f) {
         // the target is hit when the point is on the 0.05 grid step nearest to L* = Q / sqrt(m)
         var q = f.p.q, L = f.ex.L, Kv = q * q / L, m = Kv / L, Ls = q / Math.sqrt(f.p.m), hit = Math.abs(L - Ls) <= 0.025 + 1e-9;
-        return 'At L = ' + num(L, 2) + ', K = ' + num(Kv, 2) + ': MRTS = K/L = <b class="c-orange">' + num(m, 2) + '</b>. One more worker can replace about ' + num(m, 2) + ' machine' + (Math.abs(m - 1) < 0.005 ? '' : 's') + ' with output held at Q = ' + num(q, 2) + '.' +
-          (hit ? ' <span class="good">' + (Math.abs(L - Ls) < 1e-9 ? 'There it is: ' : 'Right there: ') + 'MRTS = ' + mTxt(f.p.m) + ' exactly at L = ' + num(Ls, 2) + ', K = ' + num(q * Math.sqrt(f.p.m), 2) + '.</span>' : '');
+        return 'At L = ' + num(L, 2) + ', K = ' + num(Kv, 2) + ': MRTS = &minus;K/L = <b class="c-orange">&minus;' + num(m, 2) + '</b>. One more cook can replace about ' + num(m, 2) + ' oven-hour' + (Math.abs(m - 1) < 0.005 ? '' : 's') + ' with output held at q = ' + num(q, 2) + '.' +
+          (hit ? ' <span class="good">' + (Math.abs(L - Ls) < 1e-9 ? 'There it is: ' : 'Right there: ') + 'MRTS = &minus;' + mTxt(f.p.m) + ' exactly at L = ' + num(Ls, 2) + ', K = ' + num(q * Math.sqrt(f.p.m), 2) + (q === 4 && f.p.m === 4 ? ', Maria\'s bundle A' : '') + '.</span>' : '');
       }
     }
   };
 
   /* =====================================================================
-     5.4  Diminishing MPL vs returns to scale
+     5.4  Diminishing marginal product vs returns to scale (textbook section 5.7.3)
      ===================================================================== */
   var DR = M.dimret;
   function vHandle(f, x, get, put, o) {
@@ -386,29 +389,29 @@
       set: function (f, X, y) { put(f, clamp(r2(y), o.lo == null ? 0.05 : o.lo, Y)); } };
   }
   var f54 = {
-    key: 'f54', num: '5.4', topic: 'Diminishing MPL vs returns to scale', short: 'MPL vs scale', model: DR,
-    axes: { xtitle: 'Scale factor λ', ytitle: 'Output Q', xfmt: function (v) { return num(v, 1); } }, aspect: 0.8, narrowAspect: 1.05,
+    key: 'f54', num: '5.4', topic: 'Diminishing marginal product vs returns to scale', short: 'MP vs scale', model: DR,
+    axes: { xtitle: 'Scale factor λ', ytitle: 'Output q', xfmt: function (v) { return num(v, 1); } }, aspect: 0.8, narrowAspect: 1.05,
     // rule 2: coordinates only (output against the scale factor: no function of the point beyond its own Q)
     hover: { snap: { x: 0.05, y: 0.1 } },
     question: 'Double both inputs, then double only labor. Where does output land each time?',
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'Technology <b>' + cdHTML(1, p.a, p.b) + '</b>. Today the firm uses K = 4 and L = 4, so Q = 4<sup>' + exps(p.a + p.b) + '</sup> = <b>' + num(s.Q1, 2) + '</b> (the dot at &lambda; = 1). The gold line marks double that output.';
+      return 'Technology <b>' + cdHTML(1, p.a, p.b) + '</b>. Today the firm uses K = 1 and L = 1, so q = <b>' + num(s.Q1, 2) + '</b> (the dot at &lambda; = 1). The gold line marks double that output.' + (p.a === 0.6 && p.b === 0.6 ? ' This is the textbook&rsquo;s example in &sect;5.7.3.' : '');
     },
     steps: [
-      { kind: 'drag', label: 'Both inputs &times;2 (K = 8, L = 8)', prompt: 'Drag the plum point at &lambda; = 2 to the output with twice the machines and twice the workers.',
+      { kind: 'drag', label: 'Both inputs &times;2 (K = 2, L = 2)', prompt: 'Drag the plum point at &lambda; = 2 to the output with twice the capital and twice the labor.',
         check: function (f) { if (Math.abs(f.g.qb - f.sol.Q1) < 0.2 * f.sol.Q1) return 'Drag it: output changes when both inputs double.'; if (f.g.ql == null) f.g.ql = r2(f.sol.Q1); return true; } },
-      { kind: 'drag', label: 'Only labor &times;2 (K = 4, L = 8)', prompt: 'Now drag the second point to the output with twice the workers but the same 4 machines.',
-        check: function (f) { return Math.abs(f.g.ql - f.sol.Q1) < 0.05 * f.sol.Q1 ? 'Drag it: more workers do add some output.' : true; } }
+      { kind: 'drag', label: 'Only labor &times;2 (K = 1, L = 2)', prompt: 'Now drag the second point to the output with twice the labor but the same capital.',
+        check: function (f) { return Math.abs(f.g.ql - f.sol.Q1) < 0.05 * f.sol.Q1 ? 'Drag it: more labor does add some output.' : true; } }
     ],
     kbdHint: 'Keyboard: up and down arrows move the point (Shift for bigger steps), Enter confirms and moves to the next step.',
     initGuess: function (f) { return { qb: r2(f.sol.Q1), ql: null }; },
     handles: function (f) {
       if (f.predicting) {
-        // rule 1: the tag names which doubling the point is ("both ×2: Q = 12.13"), at the labels' 2 decimals
-        var hb = vHandle(f, 2, function (f) { return f.g.qb; }, function (f, v) { f.g.qb = v; }, { step: 0, active: f.cur === 0, tag: function (f) { return 'both ×2: Q = ' + fixed(f.g.qb, 2); } });
+        // rule 1: the tag names which doubling the point is ("both ×2: q = 12.13"), at the labels' 2 decimals
+        var hb = vHandle(f, 2, function (f) { return f.g.qb; }, function (f, v) { f.g.qb = v; }, { step: 0, active: f.cur === 0, tag: function (f) { return 'both ×2: q = ' + fixed(f.g.qb, 2); } });
         if (f.g.ql == null) return [hb];
-        var hl = vHandle(f, 2, function (f) { return f.g.ql; }, function (f, v) { f.g.ql = v; }, { step: 1, active: f.cur === 1, tag: function (f) { return 'only L ×2: Q = ' + fixed(f.g.ql, 2); } });
+        var hl = vHandle(f, 2, function (f) { return f.g.ql; }, function (f, v) { f.g.ql = v; }, { step: 1, active: f.cur === 1, tag: function (f) { return 'only L ×2: q = ' + fixed(f.g.ql, 2); } });
         return f.cur === 1 ? [hl, hb] : [hb, hl];
       }
       if (f.exploring) {
@@ -425,7 +428,7 @@
       D.line(0, dbl, S.X, dbl, { c: C.gold, w: 3, dash: '10 7', pr: b });
       if (b > 0.9) D.label('double: ' + num(dbl, 2), [{ x: S.x0 + 10, y: S.y(dbl) - 10, anchor: 'start' }, { x: S.x0 + 10, y: S.y(dbl) + 24, anchor: 'start' }], { c: C.tGold, prio: 0 });
       D.dot(1, s.Q1, { c: C.ink, r: 9, pr: b });
-      if (b > 0.5) D.near(1, s.Q1, 'now: Q = ' + num(s.Q1, 2), { c: C.ink, d: 20, prio: 0, ring: 90 });
+      if (b > 0.5) D.near(1, s.Q1, 'now: q = ' + num(s.Q1, 2), { c: C.ink, d: 20, prio: 0, ring: 90 });
       var tb = f.t('both'), tl = f.t('only'), tv = f.t('vals');
       var both = function (l) { return DR.both(p, l); }, only = function (l) { return DR.onlyL(p, l); };
       if (f.predicting) {
@@ -437,7 +440,7 @@
       D.fn(both, 0, S.X, { c: BLUE, w: 5, pr: tb });
       D.fn(only, 0, S.X, { c: MARG, w: 5, pr: tl });
       if (tb > 0.9) D.label(S.narrow ? 'both ×λ' : 'K and L both ×λ', D.along(both, [2.3, 2.2, 2.4, 1.6].map(function (x) { return x; }), 12, 'aboveOnly').filter(function (c) { return c.anchor === 'end'; }).concat(D.along(both, [1.6, 1.4], 12, 'aboveOnly')), { c: BLT, size: S.fs, ring: 80 });
-      if (tl > 0.9) D.label(S.narrow ? 'only L ×λ' : 'only L ×λ (K = 4)', D.along(only, [2.3, 2.2, 2.4, 1.6], 12, 'belowOnly').filter(function (c) { return c.anchor === 'end'; }).concat(D.along(only, [1.6, 1.4], 12, 'belowOnly')), { c: MARGT, size: S.fs, ring: 80 });
+      if (tl > 0.9) D.label(S.narrow ? 'only L ×λ' : 'only L ×λ (K = 1)', D.along(only, [2.3, 2.2, 2.4, 1.6], 12, 'belowOnly').filter(function (c) { return c.anchor === 'end'; }).concat(D.along(only, [1.6, 1.4], 12, 'belowOnly')), { c: MARGT, size: S.fs, ring: 80 });
       if (tv > 0 && !f.exploring) {
         D.dot(2, s.Qb, { c: BLUE, r: 9, pr: tv }); D.dot(2, s.Ql, { c: MARG, r: 9, pr: tv });
         D.near(2, s.Qb, num(s.Qb, 2) + ' (×' + num(s.rb, 2) + ')', { c: BLT, op: tv, d: 22, prio: 0, ring: 100 });
@@ -457,7 +460,7 @@
       return {
         rows: [['Both inputs &times;2', num(g.qb, 2), num(s.Qb, 2) + ' (' + times(s.rb) + ')'], ['Only labor &times;2', g.ql == null ? '' : num(g.ql, 2), num(s.Ql, 2) + ' (' + times(s.rl) + ')']],
         why: 'Doubling everything multiplies output by 2<sup>a+b</sup> = 2<sup>' + S1 + '</sup> = ' + num(s.rb, 2) + ': ' + rtsName(p.a + p.b) + (s.rts === 'CRS' ? ', exactly double' : s.rts === 'IRS' ? ', more than double' : ', less than double') + '. Doubling only labor multiplies it by 2<sup>b</sup> = 2<sup>' + exps(p.b) + '</sup> = ' + num(s.rl, 2) +
-          ', less than double because b &lt; 1: diminishing marginal product. ' + (s.rts === 'IRS' ? 'No contradiction: diminishing MPL is about one input, returns to scale about all of them together.' : 'Diminishing MPL is about one input; returns to scale is about all of them together.')
+          ', less than double because b &lt; 1: diminishing marginal product. ' + (s.rts === 'IRS' ? 'No contradiction: diminishing marginal product is about one input, returns to scale about all of them together (&sect;5.7.3).' : 'Diminishing marginal product is about one input; returns to scale is about all of them together (&sect;5.7.3).')
       };
     },
     explore: {
@@ -469,7 +472,7 @@
       ],
       readout: function (f) {
         var p = f.p, s = f.sol, lam = f.ex.lam;
-        return 'a + b = <b>' + num(p.a + p.b, 2) + '</b>: ' + rtsShort(p.a + p.b) + '. At &lambda; = ' + num(lam, 2) + ': both inputs give Q = <b>' + num(DR.both(p, lam), 2) + '</b> (' + times(Math.pow(lam, p.a + p.b)) + '), only labor gives <b>' + num(DR.onlyL(p, lam), 2) + '</b> (' + times(Math.pow(lam, p.b)) + ').';
+        return 'a + b = <b>' + num(p.a + p.b, 2) + '</b>: ' + rtsShort(p.a + p.b) + '. At &lambda; = ' + num(lam, 2) + ': both inputs give q = <b>' + num(DR.both(p, lam), 2) + '</b> (' + times(Math.pow(lam, p.a + p.b)) + '), only labor gives <b>' + num(DR.onlyL(p, lam), 2) + '</b> (' + times(Math.pow(lam, p.b)) + ').';
       }
     }
   };
@@ -490,23 +493,23 @@
     key: 'f55', num: '5.5', topic: 'Returns to scale and isoquant spacing', short: 'Isoquant spacing', model: SP,
     axes: AXLK, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: coordinates always; output at the bundle in Explore only: in the question Q at a point on the ray
-    // IS the test (slide until Q = 2), and the Q = 2 and Q = 3 isoquants are hidden on purpose (like week 2's 2.6)
-    hover: { snap: 0.05, value: function (f, x, y) { return f.exploring ? Math.pow(y, f.p.a) * Math.pow(x, f.p.b) : null; }, label: 'Q', dp: 2 },
-    question: 'The Q = 1 isoquant crosses the ray at L = K = 1. Where do Q = 2 and Q = 3 cross it?',
+    // IS the test (slide until q = 2), and the q = 2 and q = 3 isoquants are hidden on purpose (like week 2's 2.6)
+    hover: { snap: 0.05, value: function (f, x, y) { return f.exploring ? Math.pow(y, f.p.a) * Math.pow(x, f.p.b) : null; }, label: 'q', dp: 2 },
+    question: 'The q = 1 isoquant crosses the ray at L = K = 1. Where do q = 2 and q = 3 cross it?',
     setup: function (f) {
       var p = f.p;
-      return 'Technology <b>' + cdHTML(1, p.a, p.b) + '</b>. The dashed ray is L = K: along it both inputs grow in the same proportion. Each step from Q = 1 to 2 to 3 is the same step in output; how far apart are the isoquants?';
+      return 'Technology <b>' + cdHTML(1, p.a, p.b) + '</b>. The dashed ray is L = K: along it both inputs grow in the same proportion. Each step from q = 1 to 2 to 3 is the same step in output; how far apart are the isoquants?';
     },
     steps: [
-      { kind: 'drag', label: 'Where Q = 2 crosses', prompt: 'Slide the plum point along the ray to where output is 2.',
+      { kind: 'drag', label: 'Where q = 2 crosses', prompt: 'Slide the plum point along the ray to where output is 2.',
         check: function (f) {
           if (Math.abs(f.g.L2 - SP.start(f.p).L2) < 0.05) return 'Slide it along the ray first.';
-          if (f.g.L2 <= 1.02) return 'Q = 2 needs more inputs than Q = 1.';
-          if (f.g.L3 == null) f.g.L3 = r2(Math.min(f.dom.X * 0.98, f.g.L2 + 0.15 * f.dom.X));   // starts just beyond your Q = 2
+          if (f.g.L2 <= 1.02) return 'q = 2 needs more inputs than q = 1.';
+          if (f.g.L3 == null) f.g.L3 = r2(Math.min(f.dom.X * 0.98, f.g.L2 + 0.15 * f.dom.X));   // starts just beyond your q = 2
           return true;
         } },
-      { kind: 'drag', label: 'Where Q = 3 crosses', prompt: 'Now slide the second point to where output is 3.',
-        check: function (f) { return f.g.L3 > f.g.L2 + 0.02 ? true : 'Q = 3 needs more inputs than Q = 2.'; } }
+      { kind: 'drag', label: 'Where q = 3 crosses', prompt: 'Now slide the second point to where output is 3.',
+        check: function (f) { return f.g.L3 > f.g.L2 + 0.02 ? true : 'q = 3 needs more inputs than q = 2.'; } }
     ],
     kbdHint: 'Keyboard: arrow keys slide the point along the ray, Enter confirms and moves to the next step.',
     initGuess: function (f) { return { L2: SP.start(f.p).L2, L3: null }; },
@@ -523,18 +526,18 @@
       if (b > 0.9) D.label('ray L = K', [{ x: S.x(S.X * 0.86) - 12, y: S.y(S.X * 0.86) + 4, anchor: 'end' }, { x: S.x(S.X * 0.8) + 12, y: S.y(S.X * 0.8) + 20, anchor: 'start' }], { c: C.soft, size: S.ss });
       D.fn(isoQ(p, 1), 0.01, S.X, { c: MAP[0], w: 4.5, pr: b });
       D.dot(1, 1, { c: MAP[0], r: 8, pr: b });
-      if (b > 0.9) D.near(1, 1, 'Q = 1', { c: '#3b6f96', d: 18, prio: 0, ring: 70 });
+      if (b > 0.9) D.near(1, 1, 'q = 1', { c: '#3b6f96', d: 18, prio: 0, ring: 70 });
       var cv = f.t('curves'), dt = f.t('dots'), gp = f.t('gaps');
       if (f.predicting) {
-        D.near(g.L2, g.L2, 'Q = 2?', { c: PLUM, d: 22, ring: 90 });
-        if (g.L3 != null) D.near(g.L3, g.L3, 'Q = 3?', { c: PLUM, d: 22, ring: 90 });
+        D.near(g.L2, g.L2, 'q = 2?', { c: PLUM, d: 22, ring: 90 });
+        if (g.L3 != null) D.near(g.L3, g.L3, 'q = 3?', { c: PLUM, d: 22, ring: 90 });
         return;
       }
       if (f.ghostOn()) { D.ghost(g.L2, g.L2, { op: f.gOp() }); if (g.L3 != null) D.ghost(g.L3, g.L3, { op: f.gOp() }); }
       [[2, s.L2, MAP[1]], [3, s.L3, MAP[2]]].forEach(function (z, i) {
         D.fn(isoQ(p, z[0]), 0.01, S.X, { c: z[2], w: 4.5, pr: seg(cv, i * 0.3, 0.7 + i * 0.3) });
         D.dot(z[1], z[1], { c: z[2], r: 8, pr: seg(dt, i * 0.4, 0.6 + i * 0.4) });
-        if (dt > 0.5) D.near(z[1], z[1], 'Q = ' + z[0], { c: i ? BLT : '#3b6f96', d: 18, prio: 0, ring: 70, op: dt });
+        if (dt > 0.5) D.near(z[1], z[1], 'q = ' + z[0], { c: i ? BLT : '#3b6f96', d: 18, prio: 0, ring: 70, op: dt });
       });
       if (gp > 0) {
         var yy = S.y(S.Y * 0.5);
@@ -546,8 +549,8 @@
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g, e = num(p.a + p.b, 2);
       return {
-        rows: [['Q = 2 at L = K =', num(g.L2, 2), num(s.L2, 2)], ['Q = 3 at L = K =', g.L3 == null ? '' : num(g.L3, 2), num(s.L3, 2)]],
-        why: 'On the ray L = K = t, output is t<sup>a</sup>t<sup>b</sup> = t<sup>' + e + '</sup>, so Q = n where t = n<sup>1/' + e + '</sup>: <b>' + num(s.L2, 2) + '</b> for Q = 2 and <b>' + num(s.L3, 2) + '</b> for Q = 3. a + b = ' + e + ' means ' + rtsName(p.a + p.b) +
+        rows: [['q = 2 at L = K =', num(g.L2, 2), num(s.L2, 2)], ['q = 3 at L = K =', g.L3 == null ? '' : num(g.L3, 2), num(s.L3, 2)]],
+        why: 'On the ray L = K = t, output is t<sup>a</sup>t<sup>b</sup> = t<sup>' + e + '</sup>, so q = n where t = n<sup>1/' + e + '</sup>: <b>' + num(s.L2, 2) + '</b> for q = 2 and <b>' + num(s.L3, 2) + '</b> for q = 3. a + b = ' + e + ' means ' + rtsName(p.a + p.b) +
           (s.rts === 'CRS' ? ': equal steps in output need equal steps in inputs, so the isoquants are evenly spaced.' : s.rts === 'IRS' ? ': each extra unit of output needs a smaller step in inputs, so the isoquants bunch up.' : ': each extra unit of output needs a bigger step in inputs, so the isoquants spread out.')
       };
     },
@@ -559,7 +562,7 @@
       ],
       readout: function (f) {
         var p = f.p, s = f.sol;
-        return 'a + b = <b>' + num(p.a + p.b, 2) + '</b> (' + rtsShort(p.a + p.b) + '). Along L = K: Q = 1 at 1, Q = 2 at <b>' + num(s.L2, 2) + '</b>, Q = 3 at <b>' + num(s.L3, 2) + '</b>.';
+        return 'a + b = <b>' + num(p.a + p.b, 2) + '</b> (' + rtsShort(p.a + p.b) + '). Along L = K: q = 1 at 1, q = 2 at <b>' + num(s.L2, 2) + '</b>, q = 3 at <b>' + num(s.L3, 2) + '</b>.';
       }
     }
   };
@@ -568,26 +571,29 @@
      5.6  Input substitution vs technological change
      ===================================================================== */
   var TC = M.tech;
+  // technology level as text: the chapter's 4/3 shows as a fraction
+  function aTxt(A) { return Math.abs(A - 4 / 3) < 1e-9 ? '4/3' : num(A, 2); }
+  function maria56(p) { return p.L1 === 3 && Math.abs(p.A - 4 / 3) < 1e-9; }
   var f56 = {
     key: 'f56', num: '5.6', topic: 'Input substitution vs technological change', short: 'Substitution vs tech', model: TC,
-    axes: AXLK, aspect: 0.86, narrowAspect: 1.02,
-    // rule 2: coordinates always; output A K^0.5 L^0.5 in Explore only (in the question "the K that makes Q = 4"
+    axes: AXM, aspect: 0.86, narrowAspect: 1.02,
+    // rule 2: coordinates always; output A K^0.5 L^0.5 in Explore only (in the question "the K that makes q = 4"
     // would be read off the hover)
-    hover: { snap: 0.05, value: function (f, x, y) { return f.exploring ? f.p.A * Math.sqrt(x * y) : null; }, label: 'Q', dp: 2 },
-    question: function (f) { return 'The firm moves to L = ' + num(f.p.L1, 2) + ' workers, then its technology improves. How much capital does it need at each stage?'; },
+    hover: { snap: 0.05, value: function (f, x, y) { return f.exploring ? f.p.A * Math.sqrt(x * y) : null; }, label: 'q', dp: 2 },
+    question: function (f) { return 'Maria moves to ' + num(f.p.L1, 2) + ' cooks, then her technology improves. How many oven-hours does she need at each stage?'; },
     setup: function (f) {
       var p = f.p;
-      return 'The firm always makes <b>Q = 4</b> with Q = A K<sup>0.5</sup>L<sup>0.5</sup>. It starts at L = 4, K = 4 with A = 1. First it ' + (p.L1 < 4 ? 'switches to a more capital-intensive mix' : 'switches to a more labor-intensive mix') + ' with the same technology, ending at L = ' + num(p.L1, 2) +
-        '. Then a better technology arrives: A rises from 1 to <b>' + num(p.A, 2) + '</b>, and it keeps L = ' + num(p.L1, 2) + '.';
+      return 'Maria always makes <b>q = 4</b> (400 meals) with q = A&radic;(KL). She starts at A = (2, 8) with A = 1. First she ' + (p.L1 < 2 ? 'switches to fewer cooks and more oven time' : 'switches to more cooks and less oven time') + ' with the same recipe, ending at L = ' + num(p.L1, 2) +
+        '. Then ' + (maria56(p) ? 'a new batch-cooking method raises output by a third from any bundle: <b>q = (4/3)&radic;(KL)</b>' : 'a better technology arrives: A rises from 1 to <b>' + aTxt(p.A) + '</b>') + ', and she keeps L = ' + num(p.L1, 2) + '.';
     },
     steps: [
       { kind: 'drag', label: 'Same technology, L = %L', prompt: 'Drag the plum point up or down to the capital that keeps output at 4.',
-        check: function (f) { if (Math.abs(f.g.K1 - 4) < 0.1) return 'Drag it: with a new L, K has to change too.'; if (f.g.K2 == null) f.g.K2 = f.g.K1; return true; } },
+        check: function (f) { if (Math.abs(f.g.K1 - TC.K0) < 0.1) return 'Drag it: with a new L, K has to change too.'; if (f.g.K2 == null) f.g.K2 = f.g.K1; return true; } },
       { kind: 'drag', label: 'Better technology, A = %A', prompt: 'Now drag the point to the capital it needs with the better technology.',
         check: function (f) { return Math.abs(f.g.K2 - f.g.K1) < 0.05 ? 'Drag it: better technology changes what it needs.' : true; } }
     ],
     kbdHint: 'Keyboard: up and down arrows move the point (Shift for bigger steps), Enter confirms and moves to the next step.',
-    initGuess: function () { return { K1: 4, K2: null }; },
+    initGuess: function () { return { K1: TC.K0, K2: null }; },
     handles: function (f) {
       if (f.predicting) {
         var h1 = vHandle(f, f.p.L1, function (f) { return f.g.K1; }, function (f, v) { f.g.K1 = v; }, { step: 0, active: f.cur === 0, kstep: 0.05 });
@@ -598,7 +604,7 @@
       if (f.exploring) {
         var A = f.p.A, L = f.ex.L, pts = []; for (var i = 0; i <= 200; i++) { var x = 0.3 + 9.7 * i / 200; pts.push([x, TC.K(A, x)]); }
         return [{ x: L, y: TC.K(A, L), c: BUN, active: true, kstep: 0.05,
-          tag: function (f) { var L = f.ex.L; return xy(L, TC.K(f.p.A, L)) + '\nQ = ' + fixed(4, 2) + ' with A = ' + num(f.p.A, 2); },
+          tag: function (f) { var L = f.ex.L; return xy(L, TC.K(f.p.A, L)) + '\nq = ' + fixed(4, 2) + ' with A = ' + aTxt(f.p.A); },
           set: function (f, X, Y) { f.ex.L = clamp(Math.round(nearestOn(f.S, pts, X, Y).x * 20) / 20, 0.5, 9.8); },
           key: function (f, dx, dy) { f.ex.L = clamp(Math.round((L + (dx - dy) * 0.05) * 20) / 20, 0.5, 9.8); f.ex.touched = true; } }];
       }
@@ -609,11 +615,11 @@
       var sb = f.t('sub'), sh = f.t('shift'), vl = f.t('vals');
       var oldOp = f.exploring || sh > 0 ? 0.55 : 1;
       D.fn(old, 0.3, S.X, { c: BLUE, w: f.exploring || sh > 0 ? 3.5 : 5, pr: b, op: oldOp });
-      if (b > 0.9) D.curveLabel(f.exploring || sh > 0 ? 'A = 1' : 'Q = 4 with A = 1', old, [0.88, 0.8, 0.94], { c: BLT, pref: 'aboveOnly', op: oldOp });
+      if (b > 0.9) D.curveLabel(f.exploring || sh > 0 ? 'A = 1' : 'q = 4 with A = 1', old, [0.88, 0.8, 0.94], { c: BLT, pref: 'aboveOnly', op: oldOp });
       D.line(p.L1, 0, p.L1, S.Y, { c: C.grey, w: 2, dash: '4 6', pr: b, reg: false });
-      if (b > 0.9) D.xval(p.L1, 'L = ' + num(p.L1, 2), { c: C.soft, anchor: p.L1 < 4 ? 'end' : 'start', dx: p.L1 < 4 ? -8 : 8 });
-      D.dot(4, 4, { c: C.ink, r: 9, pr: b });
-      if (b > 0.5 && !f.exploring) D.near(4, 4, 'start (4, 4)', { c: C.ink, d: 20, prio: 0, ring: 90 });
+      if (b > 0.9) D.xval(p.L1, 'L = ' + num(p.L1, 2), { c: C.soft, anchor: p.L1 < TC.L0 ? 'end' : 'start', dx: p.L1 < TC.L0 ? -8 : 8 });
+      D.dot(TC.L0, TC.K0, { c: C.ink, r: 9, pr: b });
+      if (b > 0.5 && !f.exploring) D.near(TC.L0, TC.K0, 'A (2, 8)', { c: C.ink, d: 20, prio: 0, ring: 90 });
       if (f.predicting) {
         if (!busy(f, onStep(0))) D.near(p.L1, g.K1, (g.K2 != null ? 'same tech: ' : '') + 'K = ' + num(g.K1, 2), { c: PLUM, d: 22, ring: 100 });
         if (g.K2 != null && Math.abs(g.K2 - g.K1) > 1e-9 && !busy(f, onStep(1))) D.near(p.L1, g.K2, 'new tech: K = ' + num(g.K2, 2), { c: PLUM, d: 22, ring: 100 });
@@ -623,13 +629,13 @@
       if (f.exploring) {
         var A = p.A, L = f.ex.L, Kv = TC.K(A, L), cur = function (x) { return TC.K(A, x); };
         D.fn(cur, 0.3, S.X, { c: BLUE, w: 5 });
-        D.curveLabel('Q = 4 with A = ' + num(A, 2), cur, [0.3, 0.22, 0.4], { c: BLT, pref: 'belowOnly' });
+        D.curveLabel('q = 4 with A = ' + aTxt(A), cur, [0.3, 0.22, 0.4], { c: BLT, pref: 'belowOnly' });
         D.drop(L, Kv, {});
         if (!busy(f, isEx)) D.near(L, Kv, pt(L, Kv), { c: BUNT, d: 22, prio: 0, ring: 100 });
         return;
       }
       if (sb > 0) {
-        var Lt = lerp(4, p.L1, sb), trail = []; for (var i = 0; i <= 40; i++) { var x = lerp(4, Lt, i / 40); trail.push([x, old(x)]); }
+        var Lt = lerp(TC.L0, p.L1, sb), trail = []; for (var i = 0; i <= 40; i++) { var x = lerp(TC.L0, Lt, i / 40); trail.push([x, old(x)]); }
         D.path(trail, { c: MARG, w: 4.5, layer: 'over' });
         D.dot(Lt, old(Lt), { c: MARG, r: 9 });
         if (sb > 0.6) D.near(p.L1, s.K1, 'substitution: K = ' + num(s.K1, 2), { c: MARGT, op: seg(sb, 0.6, 1), d: 22, prio: 0, ring: 110 });
@@ -639,7 +645,7 @@
         D.fn(nw, 0.3, S.X, { c: C.gold, w: 5 });
         D.arrow(p.L1, s.K1, p.L1, TC.K(At, p.L1) + (sh > 0.2 ? 0.15 : 0), { c: C.gold, w: 4, op: sh });
         D.dot(p.L1, TC.K(At, p.L1), { c: C.gold, r: 9 });
-        if (sh > 0.9) D.curveLabel('Q = 4 with A = ' + num(p.A, 2), nw, [0.3, 0.22, 0.4, 0.5], { c: C.tGold, pref: 'belowOnly' });
+        if (sh > 0.9) D.curveLabel('q = 4 with A = ' + aTxt(p.A), nw, [0.3, 0.22, 0.4, 0.5], { c: C.tGold, pref: 'belowOnly' });
       }
       if (vl > 0) D.near(p.L1, s.K2, 'new tech: K = ' + num(s.K2, 2), { c: C.tGold, op: vl, d: 22, prio: 0, ring: 110 });
     },
@@ -648,33 +654,37 @@
       var p = f.p, s = f.sol, g = f.g, A2 = p.A * p.A;
       return {
         rows: [['K after substituting', num(g.K1, 2), num(s.K1, 2)], ['K after the new technology', g.K2 == null ? '' : num(g.K2, 2), num(s.K2, 2)]],
-        why: 'Substitution is a move along the same isoquant: K<sup>0.5</sup>L<sup>0.5</sup> = 4 means K = 16/L = 16/' + num(p.L1, 2) + ' = <b>' + num(s.K1, 2) + '</b>. Better technology shifts the isoquant in: A K<sup>0.5</sup>L<sup>0.5</sup> = 4 gives K = 16/(A<sup>2</sup>L) = 16/(' + num(A2, 4) + ' &times; ' + num(p.L1, 2) + ') = <b>' + num(s.K2, 2) +
-          '</b>. A enters squared because K has exponent 0.5, so K falls by more than the 1/A guess (' + num(s.Kwrong, 2) + ').'
+        why: 'Input substitution is a move along the same isoquant: &radic;(KL) = 4 means K = 16/L = 16/' + num(p.L1, 2) + ' = <b>' + num(s.K1, 2) + '</b>. Technological change shifts the isoquant in: A&radic;(KL) = 4 gives K = 16/(A<sup>2</sup>L) = 16/(' + (maria56(p) ? '16/9' : num(A2, 4)) + ' &times; ' + num(p.L1, 2) + ') = <b>' + num(s.K2, 2) +
+          '</b>. A enters squared because K has exponent 0.5, so K falls by more than the 1/A guess (' + num(s.Kwrong, 2) + ').' +
+          (maria56(p) ? ' This is textbook Fig 5.5: with the new method the 400-meal isoquant is K = 9/L, so 3 cooks need 3 oven-hours instead of 5.33. Moving from A = (2, 8) to (6, 2.67) on the old isoquant, by contrast, is input substitution.' : '')
       };
     },
     explore: {
       init: function (f) { f.ex.L = f.p.L1; },
-      hint: 'Raise or lower technology A: the isoquant for Q = 4 shifts. Drag the green bundle along it: that is substitution, and the curve stays put.',
+      hint: 'Raise or lower technology A: the isoquant for q = 4 shifts. Drag the green bundle along it: that is substitution, and the curve stays put.',
       controls: [{ kind: 'stepper', label: 'Technology A', get: function (f) { return f.p.A; }, set: function (f, v, fin) { f.p.A = fin ? Math.round(v * 10) / 10 : v; }, step: 0.1, min: 0.8, max: 2.5, fmt: function (v) { return num(v, 2); } }],
       readout: function (f) {
         var p = f.p, L = f.ex.L, Kv = TC.K(p.A, L);
-        return 'With A = ' + num(p.A, 2) + ', Q = 4 at L = ' + num(L, 2) + ' needs K = <b>' + num(Kv, 2) + '</b> (with A = 1 it needed ' + num(TC.K(1, L), 2) + '). Output stays 4 everywhere on the curve.';
+        return 'With A = ' + aTxt(p.A) + ', q = 4 at L = ' + num(L, 2) + ' needs K = <b>' + num(Kv, 2) + '</b> (with A = 1 it needed ' + num(TC.K(1, L), 2) + '). Output stays 4 everywhere on the curve.';
       }
     }
   };
   // step labels with numbers
   f56.steps[0].label = function (f) { return 'Same technology, L = ' + num(f.p.L1, 2); };
-  f56.steps[1].label = function (f) { return 'Better technology, A = ' + num(f.p.A, 2); };
+  f56.steps[1].label = function (f) { return 'Better technology, A = ' + aTxt(f.p.A); };
 
   /* =====================================================================
      5.7  Consumer-production analogy: the cheapest bundle
      ===================================================================== */
   var AN = M.analogy;
+  // costs in hundreds of dollars, as in Chapter 6 (w = 4 is $400 a cook-day, C = 16 is $1,600)
+  function cst(v) { return num(v, 2); }
+  function maria57(p) { return p.q === 4 && p.w === 4 && p.r === 1; }
   function anPlace(f, X, Y) { var q = f.p.q, n = nearestOn(f.S, hypPts(q, f.dom.X, f.dom.Y), X, Y), L = clamp(r2(n.x), q * q / f.dom.Y, f.dom.X); f.g.pt = { x: L, y: q * q / L }; }
   function anWords(f) {
     var ic = f.exploring && f.ex.mode === 'ic';
     return ic ? { x: 'X', y: 'Y', Q: 'U', curve: 'indifference curve', line: 'budget', w: 'P_X', r: 'P_Y', C: 'income', m: 'MRS' }
-      : { x: 'L', y: 'K', Q: 'Q', curve: 'isoquant', line: 'isocost', w: 'w', r: 'r', C: 'cost', m: 'MRTS' };
+      : { x: 'L', y: 'K', Q: 'q', curve: 'isoquant', line: 'isocost', w: 'w', r: 'r', C: 'cost', m: 'MRTS' };
   }
   // rule 3: the isocost line, pulled in until it just touches the isoquant (levels and start in models.js analogy.pull)
   var pull57 = Kit.pull({ key: 'cost', active: true,
@@ -683,17 +693,19 @@
     range: function (f) { return AN.pull(f.p).range; },
     start: function (f) { return AN.pull(f.p).start; },
     step: 1,
-    label: function (f, C) { return 'cost = ' + money(C); } });
+    label: function (f, C) { return 'C = ' + cst(C); } });
   var f57 = {
-    key: 'f57', num: '5.7', topic: 'The consumer and the firm, side by side', short: 'Consumer-firm analogy', model: AN,
-    axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : AXLK; }, aspect: 0.86, narrowAspect: 1.02,
+    key: 'f57', num: '5.7', topic: 'The consumer and the firm, side by side (a Chapter 6 preview)', short: 'Consumer-firm analogy', model: AN,
+    axes: function (f) { return f.exploring && f.ex.mode === 'ic' ? { xtitle: 'Good X', ytitle: 'Good Y' } : AXM; }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: output and cost at the bundle under the pointer, always: computing both is what a student does by
     // hand here (week 2's 2.5 shows U and cost the same way)
-    hover: { snap: 0.1, value: function (f, x, y) { return anWords(f).Q + ' = ' + fixed(Math.sqrt(x * y), 2) + ', costs ' + money(AN.cost(f.p, x, y)); } },
-    question: function (f) { return 'What is the cheapest way to make Q = ' + f.p.q + '? Tap the bundle on the isoquant.'; },
+    hover: { snap: 0.1, value: function (f, x, y) { return anWords(f).Q + ' = ' + fixed(Math.sqrt(x * y), 2) + ', C = ' + cst(AN.cost(f.p, x, y)); } },
+    question: function (f) { return 'What is the cheapest way to make q = ' + f.p.q + '? Tap the bundle on the isoquant.'; },
     setup: function (f) {
       var p = f.p;
-      return 'Technology Q = K<sup>0.5</sup>L<sup>0.5</sup>, so the isoquant is L K = ' + (p.q * p.q) + '. A worker costs <b>w = ' + money(p.w) + '</b> and a machine <b>r = ' + money(p.r) + '</b>. This is the consumer\'s problem in reverse: the budget line becomes the isocost line wL + rK, and MRS becomes MRTS. Pull the dashed isocost line by its knob: every bundle on it costs the same.';
+      return (maria57(p) ? 'A preview of Chapter 6 (textbook Fig 6.2b): Maria must make q = 4, 400 meals, with q = &radic;(KL), so the isoquant is LK = 16. A cook costs <b>w = 4</b> and an oven-hour <b>r = 1</b> (hundreds of dollars: $400 and $100). '
+        : 'A preview of Chapter 6. Technology q = &radic;(KL), so the isoquant is LK = ' + (p.q * p.q) + '. Labor costs <b>w = ' + cst(p.w) + '</b> and capital <b>r = ' + cst(p.r) + '</b> (hundreds of dollars). ') +
+        'This is the consumer\'s problem with the objective and the constraint swapped: the budget line becomes the isocost line wL + rK = C, and the firm looks for the lowest isocost that still touches its isoquant. Pull the dashed isocost line by its knob: every bundle on it costs the same.';
     },
     steps: [{ kind: 'place', key: 'pt', handle: false, label: 'The cheapest bundle', prompt: 'Pull the dashed isocost line in until it just touches the isoquant, then tap that bundle. Drag it to fine-tune.', place: anPlace,
       kstart: function (f) { var q = f.p.q, L = Math.min(f.dom.X * 0.85, q * 2.4); return { x: L, y: q * q / L }; } }],
@@ -720,29 +732,30 @@
       var ln = f.t('line'), op = f.t('opt'), yl = f.t('yours');
       var C0 = s.C;
       D.line(0, C0 / p.r, C0 / p.w, 0, { c: MARG, w: 5, pr: ln });
-      if (ln > 0.9) D.label(w.line + ': ' + money(C0), D.along(function (L) { return (C0 - p.w * L) / p.r; }, [0.15 * C0 / p.w, 0.25 * C0 / p.w, 0.75 * C0 / p.w], 14, 'below'), { c: MARGT, size: S.ls, ring: 100 });
+      if (ln > 0.9) D.label(w.line + ': ' + cst(C0), D.along(function (L) { return (C0 - p.w * L) / p.r; }, [0.15 * C0 / p.w, 0.25 * C0 / p.w, 0.75 * C0 / p.w], 14, 'below'), { c: MARGT, size: S.ls, ring: 100 });
       if (f.ghostOn() && g.pt) {
         D.ghost(g.pt.x, g.pt.y, { op: f.gOp() });
         var Cg = AN.cost(p, g.pt.x, g.pt.y);
         if (yl > 0 && Cg - C0 > 0.005 * C0) {
           D.line(0, Cg / p.r, Cg / p.w, 0, { c: PLUM, w: 3, dash: '7 7', op: yl * 0.8, layer: 'over' });
-          D.near(g.pt.x, g.pt.y, 'yours costs ' + money(Cg), { c: PLUM, op: yl, d: 22, ring: 110 });
+          D.near(g.pt.x, g.pt.y, 'yours: C = ' + cst(Cg), { c: PLUM, op: yl, d: 22, ring: 110 });
         }
       }
       if (op > 0) {
         var L = f.exploring ? s.L : s.L, Kv = s.K;
         D.drop(L, Kv, { pr: op });
         D.dot(L, Kv, { c: f.exploring ? BUN : C.ink, r: 10, pr: op });
-        D.near(L, Kv, pt(L, Kv) + ': ' + w.m + ' = ' + num(Kv / L, 2), { c: f.exploring ? BUNT : C.ink, op: op, d: 22, prio: 0, ring: 110 });
+        D.near(L, Kv, pt(L, Kv) + ': ' + w.m + ' = −' + num(Kv / L, 2), { c: f.exploring ? BUNT : C.ink, op: op, d: 22, prio: 0, ring: 110 });
       }
     },
     reveal: function () { return [['ghost', 0, 400], ['line', 300, 1000], ['opt', 1200, 600], ['yours', 1700, 600]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g, Cg = g.pt ? AN.cost(p, g.pt.x, g.pt.y) : NaN;
       return {
-        rows: [['Bundle (L, K)', g.pt ? pt(g.pt.x, g.pt.y) : '', pt(s.L, s.K)], ['Cost', g.pt ? money(Cg) : '', money(s.C)]],
-        why: 'The cheapest bundle is where the isocost line just touches the isoquant: MRTS = w/r, as the consumer sets MRS = P<sub>X</sub>/P<sub>Y</sub>. Here MRTS = K/L, so K/L = ' + money(p.w) + '/' + money(p.r) + ' = ' + num(s.ratio, 2) + ' and L K = ' + (p.q * p.q) +
-          ', giving <b>L = ' + num(s.L, 2) + ', K = ' + num(s.K, 2) + '</b> at a cost of ' + money(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + money(p.r) + ' &times; ' + num(s.K, 2) + ' = <b>' + money(s.C) + '</b>. Any other point on the isoquant sits on a higher isocost line.'
+        rows: [['Bundle (L, K)', g.pt ? pt(g.pt.x, g.pt.y) : '', pt(s.L, s.K)], ['Cost C', g.pt ? cst(Cg) : '', cst(s.C)]],
+        why: 'The cheapest bundle is where the isocost line just touches the isoquant: MRTS = &minus;w/r, that is MP<sub>L</sub>/MP<sub>K</sub> = w/r, as the consumer sets |MRS| = P<sub>X</sub>/P<sub>Y</sub>. Here MP<sub>L</sub>/MP<sub>K</sub> = K/L, so K/L = ' + cst(p.w) + '/' + cst(p.r) + ' = ' + num(s.ratio, 2) + ' and LK = ' + (p.q * p.q) +
+          ', giving <b>L = ' + num(s.L, 2) + ', K = ' + num(s.K, 2) + '</b> at a cost of ' + cst(p.w) + ' &times; ' + num(s.L, 2) + ' + ' + cst(p.r) + ' &times; ' + num(s.K, 2) + ' = <b>' + cst(s.C) + '</b>. Any other point on the isoquant sits on a higher isocost line' +
+          (maria57(p) ? ': bundle B = (4, 4) also makes 400 meals but costs 4(4) + 1(4) = 20, $2,000 a day instead of $1,600 (Chapter 6, Examples 6.2 and 6.3).' : '.')
       };
     },
     explore: {
@@ -752,14 +765,14 @@
         var q = f.p.q, r = f.p.r;
         return [
           { kind: 'stepper', label: function (f) { return anWords(f).w + ' (' + (f.ex.mode === 'ic' ? 'price of X' : 'wage') + ')'; }, get: function (f) { return f.p.w; }, set: function (f, v, fin) { f.p.w = fin ? Math.round(v) : v; }, step: 1,
-            min: Math.max(1, Math.ceil(r * q * q / 81)), max: Math.min(60, Math.floor(r * 81 / (q * q))), fmt: money },
+            min: Math.max(1, Math.ceil(r * q * q / 81)), max: Math.min(60, Math.floor(r * 81 / (q * q))), fmt: cst },
           { kind: 'seg', label: 'Read it as', options: [['iq', 'A firm'], ['ic', 'A consumer']], get: function (f) { return f.ex.mode; }, set: function (f, v) { f.ex.mode = v; f.buildExplore(); } }
         ];
       },
       readout: function (f) {
         var p = f.p, s = f.sol, w = anWords(f), ic = f.ex.mode === 'ic';
-        return (ic ? 'Consumer: P<sub>X</sub> = ' + money(p.w) + ', P<sub>Y</sub> = ' + money(p.r) + ', income ' + money(s.C) + '. Best bundle X = ' + num(s.L, 2) + ', Y = ' + num(s.K, 2) + ', where MRS = P<sub>X</sub>/P<sub>Y</sub> = '
-          : 'Firm: w = ' + money(p.w) + ', r = ' + money(p.r) + '. Cheapest way to make Q = ' + p.q + ': L = ' + num(s.L, 2) + ', K = ' + num(s.K, 2) + ', cost <b>' + money(s.C) + '</b>, where MRTS = w/r = ') + '<b class="c-orange">' + num(s.ratio, 2) + '</b>.';
+        return (ic ? 'Consumer: P<sub>X</sub> = ' + cst(p.w) + ', P<sub>Y</sub> = ' + cst(p.r) + ', income ' + cst(s.C) + '. Best bundle X = ' + num(s.L, 2) + ', Y = ' + num(s.K, 2) + ', where |MRS| = P<sub>X</sub>/P<sub>Y</sub> = '
+          : 'Firm: w = ' + cst(p.w) + ', r = ' + cst(p.r) + '. Cheapest way to make q = ' + p.q + ': L = ' + num(s.L, 2) + ', K = ' + num(s.K, 2) + ', cost C = <b>' + cst(s.C) + '</b>, where |MRTS| = w/r = ') + '<b class="c-orange">' + num(s.ratio, 2) + '</b>.';
       }
     }
   };
@@ -788,14 +801,14 @@
     key: 'f58', num: '5.8', topic: 'Cobb-Douglas production lab', short: 'Cobb-Douglas lab', model: LB,
     axes: AXLK, aspect: 0.86, narrowAspect: 1.02,
     // rule 4 considered: not a read-off (the isoquant is hidden; the skill is MRTS = (b/a)(K/L) with general
-    // exponents), so it stays a question. Rule 3: no pull, a pullable isoquant would draw the hidden answer.
+    // exponents), so it stays a question. The default is Maria at A = (2, 8) (textbook Example 5.3: MRTS = -4). Rule 3: no pull, a pullable isoquant would draw the hidden answer.
     // Rule 2: coordinates always, output Q(L, K) in Explore only: in the question, hovering for bundles with
     // P's output would trace the hidden isoquant (week 2's 2.6 gates U for the same reason).
-    hover: { snap: 0.1, value: function (f, x, y) { return f.exploring ? LB.Q(f.p, x, y) : null; }, label: 'Q', dp: 2 },
+    hover: { snap: 0.1, value: function (f, x, y) { return f.exploring ? LB.Q(f.p, x, y) : null; }, label: 'q', dp: 2 },
     question: function (f) { return 'How steep is the isoquant through P = ' + pt(f.p.L, f.p.K, 0) + '? Turn the line until it matches.'; },
     setup: function (f) {
       var p = f.p;
-      return 'Technology <b>' + cdHTML(p.A, p.a, p.b) + '</b>. At P, MPL = &part;Q/&part;L and MPK = &part;Q/&part;K. The isoquant through P is hidden; its slope there is &minus;MRTS = &minus;MPL/MPK.';
+      return 'Technology <b>' + cdHTML(p.A, p.a, p.b) + '</b>' + (p.A === 1 && p.a === 0.5 && p.b === 0.5 && p.L === 2 && p.K === 8 ? ' (Maria&rsquo;s kitchen; P is her bundle A)' : '') + '. At P, MP<sub>L</sub> = &part;q/&part;L and MP<sub>K</sub> = &part;q/&part;K. The isoquant through P is hidden; its slope there is the MRTS = &minus;MP<sub>L</sub>/MP<sub>K</sub>.';
     },
     steps: [{ kind: 'drag', label: 'The tangent at P', prompt: 'Drag the round handle to turn the plum line through P until it has the isoquant\'s slope.',
       check: function (f) { return Math.abs(Math.log(f.g.m / f.sol.start)) > 0.04 ? true : 'Turn the line first.'; } }],
@@ -806,7 +819,7 @@
       if (f.exploring) {
         var p = f.p;
         return [{ x: p.L, y: p.K, c: BUN, active: true, snap: 0.5, set: function (f, X, Y) { f.p.L = clamp(X, 1, 9); f.p.K = clamp(Y, 1, 9); },
-          tag: function (f) { var s = f.sol; return xy(f.p.L, f.p.K, 1) + '\nQ = ' + fixed(s.Q, 2) + ', MRTS = ' + fixed(s.mrts, 2); } }];
+          tag: function (f) { var s = f.sol; return xy(f.p.L, f.p.K, 1) + '\nq = ' + fixed(s.Q, 2) + ', MRTS = −' + fixed(s.mrts, 2); } }];
       }
       return [];
     },
@@ -814,14 +827,14 @@
       var p = f.p, s = f.sol, b = f.base(), g = f.g;
       var io = f.t('iso'), tn = f.t('tan'), mp = f.t('map'), vl = f.t('vals');
       if (mp > 0) [0.5, 2].forEach(function (z) { D.fn(function (L) { return LB.Kiso(p, L, z * s.Q); }, 0.05, S.X, { c: MAP[0], w: 3, op: mp }); });
-      if (mp > 0.9) [0.5, 2].forEach(function (z) { D.curveLabel('Q = ' + num(z * s.Q, 2), function (L) { return LB.Kiso(p, L, z * s.Q); }, z < 1 ? [0.08, 0.12, 0.05] : [0.88, 0.8, 0.94, 0.7], { c: '#3b6f96', size: S.ss, ring: 45 }); });
-      if (io > 0) { var Kf = function (L) { return LB.Kiso(p, L); }; D.fn(Kf, 0.05, S.X, { c: BLUE, w: 5, pr: io }); if (io > 0.9) D.curveLabel('Q = ' + num(s.Q, 2), Kf, [0.86, 0.78, 0.93, 0.15], { c: BLT }); }
+      if (mp > 0.9) [0.5, 2].forEach(function (z) { D.curveLabel('q = ' + num(z * s.Q, 2), function (L) { return LB.Kiso(p, L, z * s.Q); }, z < 1 ? [0.08, 0.12, 0.05] : [0.88, 0.8, 0.94, 0.7], { c: '#3b6f96', size: S.ss, ring: 45 }); });
+      if (io > 0) { var Kf = function (L) { return LB.Kiso(p, L); }; D.fn(Kf, 0.05, S.X, { c: BLUE, w: 5, pr: io }); if (io > 0.9) D.curveLabel('q = ' + num(s.Q, 2), Kf, [0.86, 0.78, 0.93, 0.15], { c: BLT }); }
       if (f.exploring) {
         var lam = f.ex.lam;
         if (Math.abs(lam - 1) > 1e-9) {
           D.line(p.L, p.K, lam * p.L, lam * p.K, { c: C.grey, w: 2.5, dash: '5 6', layer: 'over' });
           D.dot(lam * p.L, lam * p.K, { c: MARG, r: 8 });
-          D.near(lam * p.L, lam * p.K, 'λ = ' + num(lam, 2) + ': Q = ' + num(LB.Q(p, lam * p.L, lam * p.K), 2), { c: MARGT, d: 22, prio: 0, ring: 100 });
+          D.near(lam * p.L, lam * p.K, 'λ = ' + num(lam, 2) + ': q = ' + num(LB.Q(p, lam * p.L, lam * p.K), 2), { c: MARGT, d: 22, prio: 0, ring: 100 });
         }
       }
       var line = function (m, o) { D.line(p.L - 40, p.K + 40 * m, p.L + 40, p.K - 40 * m, o); };
@@ -831,15 +844,15 @@
       D.dot(p.L, p.K, { c: f.exploring ? BUN : C.ink, r: 9, pr: b });
       if (b > 0.5 && !busy(f, isEx)) D.near(p.L, p.K, 'P ' + pt(p.L, p.K, 1), { c: f.exploring ? BUNT : C.ink, d: 22, prio: 0, ring: 100 });
       if (f.predicting) { var h = slopeHandle(f); if (!busy(f, function (h) { return h.turn; })) D.label('slope −' + num(g.m, 2), D.aroundP(h.px[0], h.px[1], 24), { c: PLUM, ring: 90 }); return; }
-      if (vl > 0 || f.exploring) D.label('MRTS = ' + num(s.mrts, 2), [{ x: S.x1 - 6, y: S.y1 + 14, anchor: 'end' }], { c: MARGT, op: f.exploring ? 1 : vl, prio: 0, fixed: true });
+      if (vl > 0 || f.exploring) D.label('MRTS = −' + num(s.mrts, 2), [{ x: S.x1 - 6, y: S.y1 + 14, anchor: 'end' }], { c: MARGT, op: f.exploring ? 1 : vl, prio: 0, fixed: true });
     },
     reveal: function () { return [['ghost', 0, 400], ['iso', 300, 1100], ['tan', 1300, 700], ['map', 1900, 600], ['vals', 2000, 500]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, g = f.g;
       return {
-        rows: [['MRTS (steepness)', num(g.m, 2), num(s.mrts, 2)]],
-        why: 'MPL = bQ/L = ' + num(p.b, 2) + ' &times; ' + num(s.Q, 3) + '/' + num(p.L, 2) + ' = ' + num(s.MPL, 3) + ' and MPK = aQ/K = ' + num(p.a, 2) + ' &times; ' + num(s.Q, 3) + '/' + num(p.K, 2) + ' = ' + num(s.MPK, 3) + ', so MRTS = MPL/MPK = (b/a)(K/L) = <b>' + num(s.mrts, 2) +
-          '</b>. A cancels out: total factor productivity scales output, not the trade-off between inputs. a + b = ' + num(p.a + p.b, 2) + ': ' + rtsName(p.a + p.b) + ', which you can see in the spacing of the lighter isoquants (half and double the output).'
+        rows: [['MRTS (slope at P)', '&minus;' + num(g.m, 2), '&minus;' + num(s.mrts, 2)]],
+        why: 'MP<sub>L</sub> = bq/L = ' + num(p.b, 2) + ' &times; ' + num(s.Q, 3) + '/' + num(p.L, 2) + ' = ' + num(s.MPL, 3) + ' and MP<sub>K</sub> = aq/K = ' + num(p.a, 2) + ' &times; ' + num(s.Q, 3) + '/' + num(p.K, 2) + ' = ' + num(s.MPK, 3) + ', so MRTS = &minus;MP<sub>L</sub>/MP<sub>K</sub> = &minus;(b/a)(K/L) = <b>&minus;' + num(s.mrts, 2) +
+          '</b>' + (Math.abs(s.mrts - 4) < 1e-9 && p.L === 2 && p.K === 8 ? ': one more cook replaces 4 oven-hours (textbook Example 5.3)' : '') + '. A cancels out: total factor productivity scales output, not the trade-off between inputs. a + b = ' + num(p.a + p.b, 2) + ': ' + rtsName(p.a + p.b) + ', which you can see in the spacing of the lighter isoquants (half and double the output).'
       };
     },
     explore: {
@@ -853,28 +866,30 @@
       ],
       readout: function (f) {
         var p = f.p, s = f.sol, lam = f.ex.lam, Ql = LB.Q(p, lam * p.L, lam * p.K);
-        return 'Q = <b>' + num(s.Q, 3) + '</b>, MPL = ' + num(s.MPL, 3) + ', MPK = ' + num(s.MPK, 3) + ', MRTS = <b class="c-orange">' + num(s.mrts, 3) + '</b>. a + b = ' + num(p.a + p.b, 2) + ' (' + rtsShort(p.a + p.b) + ')' +
-          (Math.abs(lam - 1) > 1e-9 ? '; scaling by &lambda; = ' + num(lam, 2) + ' gives Q = ' + num(Ql, 3) + ', ' + times(Ql / s.Q) + ' = &lambda;<sup>' + num(p.a + p.b, 2) + '</sup>.' : '.');
+        return 'q = <b>' + num(s.Q, 3) + '</b>, MP<sub>L</sub> = ' + num(s.MPL, 3) + ', MP<sub>K</sub> = ' + num(s.MPK, 3) + ', MRTS = <b class="c-orange">&minus;' + num(s.mrts, 3) + '</b>. a + b = ' + num(p.a + p.b, 2) + ' (' + rtsShort(p.a + p.b) + ')' +
+          (Math.abs(lam - 1) > 1e-9 ? '; scaling by &lambda; = ' + num(lam, 2) + ' gives q = ' + num(Ql, 3) + ', ' + times(Ql / s.Q) + ' = &lambda;<sup>' + num(p.a + p.b, 2) + '</sup>.' : '.');
       }
     }
   };
 
   /* =====================================================================
-     5.9  Bakery: a new machine shifts TP
+     5.9  Maria's kitchen: more oven time shifts TP (textbook section 5.3.3)
      ===================================================================== */
   var BK = M.bakery;
   function bin(f, L) { var d = f.drawn('curve'), i = Math.round(L / (f.dom.X / BK.BINS)); return d[i] ? d[i].y : null; }
+  function hrs(K) { return K + ' oven-hour' + (K === 1 ? '' : 's'); }
+  function ord(n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
   var f59 = {
-    key: 'f59', num: '5.9', topic: 'The bakery: adding a machine', short: 'Bakery simulator', model: BK,
-    axes: { xtitle: 'Workers L', ytitle: 'Output (units)', xname: 'L', yname: 'Q' }, aspect: 0.74, narrowAspect: 1.0,
+    key: 'f59', num: '5.9', topic: 'More capital helps labor: the TP curve shifts', short: 'Kitchen simulator', model: BK,
+    axes: { xtitle: 'Cooks L', ytitle: 'TP (hundreds of meals)', xname: 'L', yname: 'TP' }, aspect: 0.74, narrowAspect: 1.0,
     // rule 2: coordinates (on touch they ride on the pen while drawing); a point of this plot has no value of its own
     hover: { snap: 0.1 },
-    question: function (f) { var p = f.p; return p.K1 > p.K0 ? 'The bakery buys ' + (p.K1 - p.K0 === 1 ? 'another oven' : (p.K1 - p.K0) + ' more ovens') + '. Draw its new total product curve.' : 'The bakery loses ' + (p.K0 - p.K1 === 1 ? 'an oven' : (p.K0 - p.K1) + ' ovens') + '. Draw its new total product curve.'; },
+    question: function (f) { var p = f.p; return 'Maria ' + (p.K1 > p.K0 ? 'raises' : 'cuts') + ' her oven time from ' + p.K0 + ' to ' + hrs(p.K1) + ' a day. Draw her new total product curve.'; },
     setup: function (f) {
       var p = f.p;
-      return 'Output is <b>Q = K<sup>0.5</sup>L<sup>0.5</sup></b>. With K = ' + p.K0 + ' oven' + (p.K0 === 1 ? '' : 's') + ' the blue curve shows output as bakers are hired: each one adds less than the one before. Now K becomes <b>' + p.K1 + '</b>.';
+      return 'Maria&rsquo;s kitchen: <b>q = &radic;(KL)</b>, L cooks and K oven-hours, q in hundreds of meals. With K&#772; = ' + p.K0 + ' the blue curve is her total product TP = &radic;(' + p.K0 + 'L): each cook adds less than the one before. Now K becomes <b>' + p.K1 + '</b>.';
     },
-    steps: [{ kind: 'draw', key: 'curve', bins: 48, label: function (f) { return 'TP with K = ' + f.p.K1; }, prompt: 'Draw the new curve with your finger or mouse, from 0 to 12 workers.',
+    steps: [{ kind: 'draw', key: 'curve', bins: 48, label: function (f) { return 'TP with K = ' + f.p.K1; }, prompt: 'Draw the new curve with your finger or mouse, from 0 to 12 cooks.',
       kstart: function (f, x) { return BK.TP(f.p.K0, x); },
       check: function (f) { return f.coverage('curve', 0, 12) >= 0.5 ? true : 'Keep going: draw across more of the graph.'; } }],
     kbdHint: 'Keyboard: arrow keys raise or lower a copy of the blue curve, Enter accepts it.',
@@ -906,7 +921,7 @@
         D.fn(cur2, 0, S.X, { c: BLUE, w: 5, pr: nw });
         if (nw > 0.9) D.curveLabel('K = ' + p.K1, cur2, [0.9, 0.82, 0.95], { c: BLT, pref: p.K1 > p.K0 ? 'aboveOnly' : 'belowOnly' });
       }
-      if (ar > 0) [4, 9].forEach(function (L) {
+      if (ar > 0) [2, 8].forEach(function (L) {
         var y0 = BK.TP(p.K0, L), y1 = BK.TP(p.K1, L);
         D.arrow(L, y0, L, y1, { c: C.gold, w: 4, op: ar });
         D.label((y1 > y0 ? '+' : '') + num(y1 - y0, 2), D.around(L, (y0 + y1) / 2, 14).slice(0, 2), { c: C.tGold, op: ar, size: S.ss, ring: 60 });
@@ -914,24 +929,24 @@
     },
     reveal: function () { return [['ghost', 0, 300], ['new', 200, 1200], ['gap', 1400, 600]]; },
     verdict: function (f) {
-      var p = f.p, s = f.sol, y4 = bin(f, 4), y9 = bin(f, 9), up = p.K1 > p.K0;
+      var p = f.p, s = f.sol, y2 = bin(f, 2), y8 = bin(f, 8), up = p.K1 > p.K0;
       return {
-        rows: [['Output with 4 bakers', y4 == null ? '' : num(y4, 2), num(s.at4, 2)], ['Output with 9 bakers', y9 == null ? '' : num(y9, 2), num(s.at9, 2)]],
-        why: 'TP = (' + p.K1 + 'L)<sup>0.5</sup>: every point on the curve is &radic;(' + p.K1 + '/' + p.K0 + ') = ' + num(Math.sqrt(p.K1 / p.K0), 3) + ' times the old one, so the curve ' + (up ? 'shifts up' : 'shifts down') + ', more at large L (by ' + num(Math.abs(s.at4 - s.old4), 2) + ' at L = 4 and ' + num(Math.abs(s.at9 - s.old9), 2) +
-          ' at L = 9). MPL = 0.5(K/L)<sup>0.5</sup> ' + (up ? 'rises' : 'falls') + ' at every L: each baker has ' + (up ? 'more' : 'less') + ' capital to work with. It still falls as L grows (diminishing MPL), and it never turns negative here.'
+        rows: [['TP with 2 cooks', y2 == null ? '' : num(y2, 2), num(s.at2, 2)], ['TP with 8 cooks', y8 == null ? '' : num(y8, 2), num(s.at8, 2)]],
+        why: 'TP = &radic;(' + p.K1 + 'L): every point on the curve is &radic;(' + p.K1 + '/' + p.K0 + ') = ' + num(Math.sqrt(p.K1 / p.K0), 3) + ' times the old one, so the curve ' + (up ? 'shifts up' : 'shifts down') + ', more at large L (by ' + num(Math.abs(s.at2 - s.old2), 2) + ' at L = 2 and ' + num(Math.abs(s.at8 - s.old8), 2) +
+          ' at L = 8). MP<sub>L</sub> = &frac12;&radic;(K/L) ' + (up ? 'rises' : 'falls') + ' at every L: each cook has ' + (up ? 'more' : 'less') + ' oven time to work with' + (p.K0 === 8 && p.K1 === 16 ? '; with two cooks it rises from 1 to &radic;2 &asymp; 1.41, as in textbook &sect;5.3.3' : '') + '. It still falls as L grows (diminishing marginal product), and it never turns negative here.'
       };
     },
     explore: {
-      init: function (f) { f.ex.K = f.p.K1; f.ex.L = 4; f.ex.w = 15; },
-      hint: 'Hire and fire bakers, buy or sell ovens, and set the wage. The orange bar is what the last baker added.',
+      init: function (f) { f.ex.K = f.p.K1; f.ex.L = 3; f.ex.w = 4; },
+      hint: 'Add and remove cooks, change the oven time, and set the wage. The orange bar is what the last cook added, &Delta;TP, a whole one-cook step.',
       controls: [
-        { kind: 'stepper', label: 'Bakers L', get: function (f) { return f.ex.L; }, set: function (f, v, fin) { f.ex.L = Math.round(v); }, step: 1, min: 0, max: 12, fmt: function (v) { return num(v, 0); }, dur: 1 },
-        { kind: 'stepper', label: 'Ovens K', get: function (f) { return f.ex.K; }, set: function (f, v, fin) { f.ex.K = Math.round(v); }, step: 1, min: 1, max: 7, fmt: function (v) { return num(v, 0); }, dur: 1 },
-        { kind: 'stepper', label: 'Wage w', get: function (f) { return f.ex.w; }, set: function (f, v, fin) { f.ex.w = Math.round(v); }, step: 5, min: 5, max: 50, fmt: money, dur: 1 }
+        { kind: 'stepper', label: 'Cooks L', get: function (f) { return f.ex.L; }, set: function (f, v, fin) { f.ex.L = Math.round(v); }, step: 1, min: 0, max: 12, fmt: function (v) { return num(v, 0); }, dur: 1 },
+        { kind: 'stepper', label: 'Oven-hours K', get: function (f) { return f.ex.K; }, set: function (f, v, fin) { f.ex.K = Math.round(v); }, step: 1, min: 1, max: 20, fmt: function (v) { return num(v, 0); }, dur: 1 },
+        { kind: 'stepper', label: 'Wage w', get: function (f) { return f.ex.w; }, set: function (f, v, fin) { f.ex.w = Math.round(v); }, step: 1, min: 1, max: 10, fmt: function (v) { return num(v, 0); }, dur: 1 }
       ],
       readout: function (f) {
-        var K = f.ex.K, L = f.ex.L, w = f.ex.w, tp = BK.TP(K, L), last = BK.MPL(K, L), next = BK.TP(K, L + 1) - tp;
-        return 'TP = <b>' + num(tp, 2) + '</b>. ' + (L > 0 ? 'The last baker added <b class="c-orange">' + num(last, 3) + '</b>; ' : '') + 'the next would add ' + num(next, 3) + '. Wage bill ' + money(w * L) + ' (the wage changes costs, not the TP curve).';
+        var K = f.ex.K, L = f.ex.L, w = f.ex.w, tp = BK.TP(K, L), last = BK.dTP(K, L), next = BK.TP(K, L + 1) - tp;
+        return 'TP = <b>' + num(tp, 2) + '</b> (' + num(100 * tp, 0) + ' meals). ' + (L > 0 ? 'The ' + ord(L) + ' cook added &Delta;TP = <b class="c-orange">' + num(last, 3) + '</b>, between MP<sub>L</sub> at L = ' + L + ' (' + num(BK.MPL(K, L), 3) + ')' + (L > 1 ? ' and at L = ' + (L - 1) + ' (' + num(BK.MPL(K, L - 1), 3) + ')' : '') + '; ' : '') + 'the next would add ' + num(next, 3) + '. Wage bill wL = ' + num(w * L, 0) + ' (hundreds of dollars; the wage changes costs, not the TP curve).';
       }
     }
   };
@@ -957,11 +972,11 @@
     axes: { xtitle: 'L', ytitle: 'K' }, aspect: 0.86, narrowAspect: 1.02,
     // rule 2: output Q(L, K) at the bundle under the pointer, always, like week 2's 2.9 (draw the IC through B,
     // U always): checking a few bundles' output is the honest way to find the shape; on touch it rides on the pen
-    hover: { snap: 0.1, value: function (f, x, y) { return SH.Q(f.sol.F, x, y); }, label: 'Q', dp: 2 },
+    hover: { snap: 0.1, value: function (f, x, y) { return SH.Q(f.sol.F, x, y); }, label: 'q', dp: 2 },
     question: function (f) { return 'Sketch the isoquant of ' + fnHTML(SH.FUNS[f.p.i].fn) + ' through P.'; },
     setup: function (f) {
       var p = f.p, s = f.sol;
-      return 'P uses L = ' + p.L + ' and K = ' + p.K + ', so it makes Q = ' + num(s.q, 2) + '. Draw every bundle that makes the same output: is it a smooth curve, a straight line, or an L? Point at any bundle to see its output.';
+      return 'P uses L = ' + p.L + ' and K = ' + p.K + ', so it makes q = ' + num(s.q, 2) + '. Draw every bundle that makes the same output: is it a smooth curve, a straight line, or an L? Point at any bundle to see its output.';
     },
     steps: [{ kind: 'draw', key: 'curve', mode: 'free', single: true, label: 'The isoquant through P', prompt: 'Draw it in one stroke with your finger or mouse. Drawing again replaces it.',
       kshapes: sketches,
@@ -985,15 +1000,15 @@
       D.drawing('curve');
       D.dot(p.L, p.K, { c: C.ink, r: 9, pr: b });
       if (b > 0.5) D.near(p.L, p.K, 'P (' + p.L + ', ' + p.K + ')', { c: C.ink, d: 20, prio: 0, ring: 90 });
-      if (cv > 0.9) D.label('Q = ' + num(s.q, 2) + ': ' + (F.kind === 'cd' ? 'smooth, bowed in' : F.kind === 'linear' ? 'straight line' : 'L-shaped'), [{ x: S.x1 - 6, y: S.y1 + 14, anchor: 'end' }], { c: BLT, op: cv, prio: 0, fixed: true });
+      if (cv > 0.9) D.label('q = ' + num(s.q, 2) + ': ' + (F.kind === 'cd' ? 'smooth, bowed in' : F.kind === 'linear' ? 'straight line' : 'L-shaped'), [{ x: S.x1 - 6, y: S.y1 + 14, anchor: 'end' }], { c: BLT, op: cv, prio: 0, fixed: true });
     },
     reveal: function () { return [['ghost', 0, 300], ['curve', 200, 1300], ['map', 1500, 600]]; },
     verdict: function (f) {
       var p = f.p, s = f.sol, F = s.F, res = f.result;
-      var mr = F.kind === 'cd' ? 'MRTS = (' + num(F.b, 2) + '/' + num(F.a, 2) + ')(K/L), falling along the curve (' + num(s.mrts, 2) + ' at P)' : F.kind === 'linear' ? 'MRTS = ' + num(F.cL, 2) + '/' + num(F.cK, 2) + ' = ' + num(s.mrts, 2) + ' everywhere' : 'no substitution: infinite on the vertical arm, 0 on the horizontal one';
+      var mr = F.kind === 'cd' ? 'MRTS = &minus;(' + num(F.b, 2) + '/' + num(F.a, 2) + ')(K/L), and |MRTS| falls along the curve (MRTS = &minus;' + num(s.mrts, 2) + ' at P)' : F.kind === 'linear' ? 'MRTS = &minus;MP<sub>L</sub>/MP<sub>K</sub> = &minus;' + num(F.cL, 2) + '/' + num(F.cK, 2) + ' = &minus;' + num(s.mrts, 2) + ' everywhere' : 'no substitution: MRTS = 0 on the horizontal arm, and on the vertical arm no amount of extra capital replaces a worker';
       var why = F.kind === 'cd' ? 'Cobb-Douglas: inputs substitute, but at a falling rate, so the isoquant is smooth and bowed toward the origin. Here it is K = ' + (F.A === 1 ? '' : '(1/' + num(F.A, 2) + ')<sup>' + num(1 / F.a, 3) + '</sup> ') + num(s.q, 2) + '<sup>' + num(1 / F.a, 3) + '</sup> / L<sup>' + num(F.b / F.a, 3) + '</sup>.'
-        : F.kind === 'linear' ? 'Linear: perfect substitutes at a fixed rate, so the isoquant is the straight line ' + num(F.cL, 2) + 'L + ' + num(F.cK, 2) + 'K = ' + num(s.q, 2) + ', from K = ' + num(s.kI, 2) + ' on the K axis to L = ' + num(s.lI, 2) + ' on the L axis.'
-          : 'Leontief: inputs are used in fixed proportions, so extra L or extra K alone adds nothing. The isoquant is an L with its corner at (' + num(s.cL, 2) + ', ' + num(s.cK, 2) + ')' + (Math.abs(s.cL - p.L) > 1e-9 || Math.abs(s.cK - p.K) > 1e-9 ? ': P sits on an arm, wasting some ' + (p.L > s.cL + 1e-9 ? 'labor' : 'capital') + '.' : ', exactly at P.');
+        : F.kind === 'linear' ? 'Linear: perfect substitutes at a fixed rate, so the isoquant is the straight line ' + num(F.cK, 2) + 'K + ' + num(F.cL, 2) + 'L = ' + num(s.q, 2) + ', from K = ' + num(s.kI, 2) + ' on the K axis to L = ' + num(s.lI, 2) + ' on the L axis.'
+          : 'Fixed proportions: extra L or extra K alone adds nothing. The isoquant is an L with its corner on the ray ' + num(F.cL, 2) + 'L = ' + num(F.cK, 2) + 'K, at (' + num(s.cL, 2) + ', ' + num(s.cK, 2) + ')' + (Math.abs(s.cL - p.L) > 1e-9 || Math.abs(s.cK - p.K) > 1e-9 ? ': P sits on an arm, wasting some ' + (p.L > s.cL + 1e-9 ? 'labor' : 'capital') + '.' : ', exactly at P.');
       return {
         rows: [['Average gap from the isoquant', res ? num(res.err * 10, 2) : '', '0'], ['Shape', '', F.kind === 'cd' ? 'smooth, bowed in' : F.kind === 'linear' ? 'straight line' : 'L-shaped']],
         why: why + ' ' + mr.charAt(0).toUpperCase() + mr.slice(1) + '.'
@@ -1002,7 +1017,7 @@
     explore: {
       hint: 'Try the other functions from the quiz list. Each shows the isoquant through P and the ones for half and 1.5 times the output.',
       controls: [{ kind: 'seg', label: 'Function', options: SH.FUNS.map(function (F, i) { return [i, fnHTML(F.fn)]; }), get: function (f) { return f.p.i; }, set: function (f, v) { f.p.i = v; } }],
-      readout: function (f) { var s = f.sol; return Kit.rich(fnHTML(s.F.fn)) + ' through P makes Q = <b>' + num(s.q, 2) + '</b>: the isoquant is ' + shapeName(s.F.kind) + '.'; }
+      readout: function (f) { var s = f.sol; return Kit.rich(fnHTML(s.F.fn)) + ' through P makes q = <b>' + num(s.q, 2) + '</b>: the isoquant is ' + shapeName(s.F.kind) + '.'; }
     }
   };
 
