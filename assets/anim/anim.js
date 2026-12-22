@@ -199,7 +199,7 @@
     var lectureHref = opts.lectureHref ? opts.lectureHref.replace('{fig}', spec.fig) : null;
     root.innerHTML =
       '<div class="an-hd">' +
-        '<p class="an-k">' + (spec.kicker || ((look === 'studio' ? 'Figure ' : 'Animation ') + spec.fig)) + '</p>' +
+        '<p class="an-k">' + (spec.kicker || ((look === 'studio' ? 'Figure ' : 'Animation ') + (spec.num || spec.fig))) + '</p>' +
         '<h3 class="an-t">' + spec.title + '</h3>' +
         (spec.sub ? '<p class="an-sub">' + spec.sub + '</p>' : '') +
       '</div>' +
@@ -427,12 +427,12 @@
     opts = opts || {};
     if (!el) return;
     var specs = (window.ANIMS || []).filter(function (s) { return document.getElementById('an-' + s.fig.replace(/\./g, '')); })
-      .sort(function (a, b) { return parseFloat(a.fig) - parseFloat(b.fig); });
+      .sort(function (a, b) { return parseFloat(a.num || a.fig) - parseFloat(b.num || b.fig); });
     if (!specs.length) return;
     if (!el.id) el.id = 'an-contents';
     var items = specs.map(function (s) {
       var id = 'an-' + s.fig.replace(/\./g, '');
-      return '<li><a href="#' + id + '"><span class="an-toc-n">' + s.fig + '</span><span class="an-toc-t">' + s.title + '</span>' +
+      return '<li><a href="#' + id + '"><span class="an-toc-n">' + (s.num || s.fig) + '</span><span class="an-toc-t">' + s.title + '</span>' +
         '<span class="an-toc-go" aria-hidden="true">&rarr;</span></a></li>';
     }).join('');
     el.classList.add('an-toc');

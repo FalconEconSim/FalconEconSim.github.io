@@ -363,7 +363,7 @@
   var UP = [2, 4, PSD, 13, 20, BE.P, 35, 45];   // $6 shutdown, $26 break-even; 2, 3, 4, 5 units at $6, $13, $26, $45 (Example 7.3)
   var PB = 4;                                     // the last price below the shutdown price
   window.ANIMS.push({
-    fig: '7.5',
+    fig: '7.5', num: '7.4',
     title: 'The price rises: the supply curve appears',
     blurb: 'Raise the price step by step and mark how much the firm makes. The dots trace the supply curve: q = 0 below $6, then SMC.',
     sub: 'Raise the market price step by step. At each price the firm makes the quantity where <i>P</i> = <i>SMC</i>, or nothing if the price is below <i>AVC</i>. Each (quantity, price) pair leaves a dot on the supply graph.',

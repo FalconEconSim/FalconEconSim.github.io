@@ -294,7 +294,7 @@
   }
 
   (window.ANIMS = window.ANIMS || []).push({
-    fig: '7.7',
+    fig: '7.7', num: '7.6',
     title: 'A demand shock, panel by panel',
     blurb: 'One shock, one link at a time: consumer demand, market demand, the price, then the price-taking firm and its profit.',
     sub: 'The textbook\'s honey market, three views: a typical farm (one of 100), the market and a typical consumer (one of 50). They start in long-run equilibrium at <i>P</i> = $26, the minimum of each farm\'s <i>ATC</i>, with demand <i>Q</i> = 504 &minus; 4<i>P</i>. Follow one shock through, one link at a time.',
@@ -457,7 +457,7 @@
   var STRIPE = ['#a8431f', '#d4875f'];
 
   (window.ANIMS = window.ANIMS || []).push({
-    fig: '7.8',
+    fig: '7.8', num: '7.5',
     title: 'Add one more firm',
     blurb: 'Market supply built one identical firm at a time: at every price, add the quantities. Q = n \u00d7 q.',
     sub: 'Every firm has the textbook\'s benchmark costs, so each one supplies <i>q</i> = (4 + &radic;(3<i>P</i> &minus; 14)) / 3 units at any price from $6 (its shutdown price) up, and nothing below $6. Add identical firms one at a time and watch market supply, the horizontal sum, move out.',
@@ -602,7 +602,7 @@
 
 
   (window.ANIMS = window.ANIMS || []).push({
-    fig: '7.9',
+    fig: '7.9', num: '7.7',
     title: 'Demand rises: firms enter',
     blurb: 'Profit draws firms in, wave by wave, until price is back at minimum average cost: the long-run supply curve is flat.',
     sub: 'The textbook\'s honey market (section 7.8): every farm has the benchmark costs (minimum <i>ATC</i> = minimum <i>LAC</i> = $26 at <i>q</i> = 4), and in the long run farms can enter or leave. Demand rises from <i>D</i> (<i>Q</i> = 504 &minus; 4<i>P</i>) to <i>D</i>&prime; (<i>Q</i> = 680 &minus; 4<i>P</i>). Step through the short run, then each wave of entry.',
